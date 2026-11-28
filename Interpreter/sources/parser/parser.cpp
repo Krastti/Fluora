@@ -62,7 +62,7 @@ Parser::ParsedFile Parser::parseFile(const Array<Token>& tokens, const SourceKin
     // ReSharper disable once CppLocalVariableMayBeConst
     auto parsedStatement = type == TokenType::Function
       ? parseFunction(tokens, position)
-      : parseStatement(tokens, position);
+      : parseStatement(tokens, position, false);
     requireStatementEnd(tokens, parsedStatement.nextPosition);
     file.statements.push_back(std::move(parsedStatement.statement));
     position = parsedStatement.nextPosition;
@@ -70,7 +70,8 @@ Parser::ParsedFile Parser::parseFile(const Array<Token>& tokens, const SourceKin
   throw std::invalid_argument("Ожидался токен конца файла");
 }
 
-Parser::ParsedStatement Parser::parseStatement(const Array<Token>& tokens, const std::size_t position) {
+Parser::ParsedStatement Parser::parseStatement(const Array<Token>& tokens, const std::size_t position,
+                                               const bool inFunction) {
   switch (tokens[position].type) {
     case TokenType::Remember: {
       const Token& name = requireToken(tokens, position + 1, TokenType::Identifier,
@@ -125,7 +126,7 @@ Parser::ParsedStatement Parser::parseStatement(const Array<Token>& tokens, const
                    "Ожидался перевод строки после условия when");
 
       auto thenBranch = parseBody(tokens, condition.nextPosition + 1,
-                                  {TokenType::Otherwise, TokenType::End}, "when");
+                                  {TokenType::Otherwise, TokenType::End}, "when", inFunction);
       std::size_t endPosition = thenBranch.nextPosition;
 
       Array<UniquePtr<ast::Statement>> otherwiseBranch;
@@ -133,7 +134,7 @@ Parser::ParsedStatement Parser::parseStatement(const Array<Token>& tokens, const
         requireToken(tokens, endPosition + 1, TokenType::Newline,
                      "Ожидался перевод строки после otherwise");
 
-        auto branch = parseBody(tokens, endPosition + 2, {TokenType::End}, "when");
+        auto branch = parseBody(tokens, endPosition + 2, {TokenType::End}, "when", inFunction);
         otherwiseBranch = std::move(branch.statements);
         endPosition = branch.nextPosition;
       }
@@ -157,7 +158,7 @@ Parser::ParsedStatement Parser::parseStatement(const Array<Token>& tokens, const
       requireToken(tokens, condition.nextPosition, TokenType::Newline,
                    "Ожидался перевод строки после условия repeat while");
 
-      auto body = parseBody(tokens, condition.nextPosition + 1, {TokenType::End}, "repeat while");
+      auto body = parseBody(tokens, condition.nextPosition + 1, {TokenType::End}, "repeat while", inFunction);
       return {.statement = UniquePtr<ast::Statement>(
         new ast::RepeatWhile(std::move(condition.expression), std::move(body.statements))),
         .nextPosition = body.nextPosition + 1
@@ -175,7 +176,7 @@ Parser::ParsedStatement Parser::parseStatement(const Array<Token>& tokens, const
       requireToken(tokens, stop.nextPosition + 1, TokenType::Newline,
                    "Ожидался перевод строки после заголовка for");
 
-      auto body = parseBody(tokens, stop.nextPosition + 2, {TokenType::End}, "for");
+      auto body = parseBody(tokens, stop.nextPosition + 2, {TokenType::End}, "for", inFunction);
       return {.statement = UniquePtr<ast::Statement>(
         new ast::For(name.lexeme, std::move(stop.expression), std::move(body.statements))),
         .nextPosition = body.nextPosition + 1
@@ -185,8 +186,17 @@ Parser::ParsedStatement Parser::parseStatement(const Array<Token>& tokens, const
       throw std::invalid_argument("using допускается только в начале файла на верхнем уровне");
     case TokenType::Function:
       throw std::invalid_argument("Объявление функции допустимо только на верхнем уровне программы");
-    case TokenType::Return:
-      throw std::invalid_argument("return допустим только в конце многострочного тела функции");
+    case TokenType::Return: {
+      if (!inFunction) throw std::invalid_argument("return допустим только внутри функции");
+      if (position + 1 >= tokens.size() || tokens[position + 1].type == TokenType::Newline ||
+          tokens[position + 1].type == TokenType::End || tokens[position + 1].type == TokenType::EndOfFile) {
+        throw std::invalid_argument("Ожидалось выражение после return");
+      }
+      auto value = parseEquality(tokens, position + 1);
+      return {.statement = UniquePtr<ast::Statement>(new ast::Return(std::move(value.expression))),
+        .nextPosition = value.nextPosition
+      };
+    }
     case TokenType::Otherwise:
       throw std::invalid_argument("Неожиданный otherwise вне блока when");
     case TokenType::End:
@@ -225,35 +235,27 @@ Parser::ParsedStatement Parser::parseFunction(const Array<Token>& tokens, const 
                "Ожидалась стрелка -> после списка параметров");
 
   next += 2;
-  Array<UniquePtr<ast::Statement>> body;
-  const bool multiline = next < tokens.size() && tokens[next].type == TokenType::Newline;
-  if (multiline) {
-    auto parsedBody = parseBody(tokens, next + 1, {TokenType::Return, TokenType::End}, "function");
-    requireToken(tokens, parsedBody.nextPosition, TokenType::Return,
-                 "Ожидался итоговый return в теле функции");
-    body = std::move(parsedBody.statements);
-    next = parsedBody.nextPosition + 1;
+  if (next < tokens.size() && tokens[next].type == TokenType::Newline) {
+    auto body = parseBody(tokens, next + 1, {TokenType::End}, "function", true);
+    return {
+      .statement = UniquePtr<ast::Statement>(
+        new ast::Function(name.lexeme, std::move(parameters), {}, std::move(body.statements))),
+      .nextPosition = body.nextPosition + 1
+    };
   }
 
   auto result = parseEquality(tokens, next);
-  next = result.nextPosition;
-  if (multiline) {
-    requireToken(tokens, next, TokenType::Newline, "Ожидался перевод строки после return");
-    do {
-      ++next;
-    } while (next < tokens.size() && tokens[next].type == TokenType::Newline);
-  }
-  requireToken(tokens, next, TokenType::End, "Ожидался end после выражения функции");
+  requireToken(tokens, result.nextPosition, TokenType::End, "Ожидался end после выражения функции");
   return {
     .statement = UniquePtr<ast::Statement>(
-      new ast::Function(name.lexeme, std::move(parameters), std::move(result.expression), std::move(body))),
-    .nextPosition = next + 1
+      new ast::Function(name.lexeme, std::move(parameters), std::move(result.expression))),
+    .nextPosition = result.nextPosition + 1
   };
 }
 
 Parser::ParsedBody Parser::parseBody(const Array<Token>& tokens, std::size_t position,
                                      const std::initializer_list<TokenType> terminators,
-                                     const char* blockName) {
+                                     const char* blockName, const bool inFunction) {
   Array<UniquePtr<ast::Statement>> statements;
   while (position < tokens.size()) {
     const TokenType type = tokens[position].type;
@@ -269,7 +271,7 @@ Parser::ParsedBody Parser::parseBody(const Array<Token>& tokens, std::size_t pos
       throw std::invalid_argument(std::string("Неожиданный otherwise в блоке ") + blockName);
     }
 
-    auto statement = parseStatement(tokens, position);
+    auto statement = parseStatement(tokens, position, inFunction);
     position = statement.nextPosition;
     if (position == tokens.size() || tokens[position].type == TokenType::EndOfFile) break;
     requireToken(tokens, position, TokenType::Newline,

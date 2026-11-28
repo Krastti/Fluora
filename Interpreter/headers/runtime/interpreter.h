@@ -38,6 +38,7 @@ public:
   void visit(const ast::Remember& node) override;
   void visit(const ast::UpdateStatement& node) override;
   void visit(const ast::Print& node) override;
+  void visit(const ast::Return& node) override;
   void visit(const ast::When& node) override;
   void visit(const ast::RepeatWhile& node) override;
   void visit(const ast::For& node) override;
@@ -51,6 +52,8 @@ private:
 
   // visit возвращает void, поэтому результат выражения сохраняем отдельно.
   Optional<Value> lastValue;
+  // Слот принадлежит активному вызову и восстанавливается при выходе из него
+  Optional<Value>* currentReturn = nullptr;
   std::ostream* output = nullptr;
   Observer* observer = nullptr;
 

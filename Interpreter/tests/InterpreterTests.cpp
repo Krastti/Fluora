@@ -33,6 +33,146 @@ TEST(InterpreterTests, ExecutesSpecificationExample) {
             "36.0\ntrue\n18.0\n");
 }
 
+TEST(InterpreterTests, ReturnsFromWhenWithoutExecutingFollowingStatements) {
+  EXPECT_EQ(runProgram(
+      "function abs(x) ->\n"
+      "  when x < 0\n"
+      "    return 0 - x\n"
+      "    print \"unreachable\"\n"
+      "  end\n"
+      "  return x\n"
+      "  print \"unreachable\"\n"
+      "end\n"
+      "print abs(0 - 5)\nprint abs(0)\nprint abs(3)\nprint \"done\""),
+      "5.0\n0.0\n3.0\ndone\n");
+}
+
+TEST(InterpreterTests, ReturnsFromNestedBranchesWithoutFinalReturn) {
+  EXPECT_EQ(runProgram(
+      "function choose(x) ->\n"
+      "  when x < 0\n"
+      "    when x < 0 - 10\nreturn 1\notherwise\nreturn 2\nend\n"
+      "    print \"unreachable\"\n"
+      "  otherwise\nreturn 3\nend\n"
+      "  print \"unreachable\"\nend\n"
+      "print choose(0 - 20)\nprint choose(0 - 5)\nprint choose(1)"),
+      "1.0\n2.0\n3.0\n");
+}
+
+TEST(InterpreterTests, ReturnsFromForBeforeNextIteration) {
+  EXPECT_EQ(runProgram(
+      "function first() ->\n"
+      "  for i in range(3)\n"
+      "    print i\n"
+      "    when i == 0\nreturn i\nend\n"
+      "  end\n"
+      "  return 99\nend\n"
+      "print first()"), "0.0\n0.0\n");
+}
+
+TEST(InterpreterTests, ReturnsFromRepeatBeforeRecheckingCondition) {
+  EXPECT_EQ(runProgram(
+      "function probe(x) ->\nprint x\nreturn x < 3\nend\n"
+      "function first() ->\n"
+      "  remember i = 0\n"
+      "  repeat while probe(i++)\n"
+      "    when i == 1\nreturn 7\nend\n"
+      "  end\n"
+      "  return 99\nend\n"
+      "print first()"), "0.0\n7.0\n");
+}
+
+TEST(InterpreterTests, EvaluatesConditionalReturnExpressionOnce) {
+  EXPECT_EQ(runProgram(
+      "function first() ->\n"
+      "  remember n = 0\n"
+      "  when n == 0\nreturn ++n\nend\n"
+      "  return 99\nend\n"
+      "print first()"), "1.0\n");
+}
+
+TEST(InterpreterTests, PreservesAllValueTypesThroughConditionalReturn) {
+  EXPECT_EQ(runProgram(
+      "function identity(value) ->\nwhen 1 < 2\nreturn value\nend\nend\n"
+      "print identity(2)\nprint identity(\"ready\")\nprint identity(2 < 3)"),
+      "2.0\nready\ntrue\n");
+}
+
+TEST(InterpreterTests, IsolatesNestedAndRecursiveEarlyReturns) {
+  EXPECT_EQ(runProgram(
+      "function sum(n) ->\n"
+      "  when n <= 0\nreturn 0\nend\n"
+      "  return sum(n - 1) + n\nend\n"
+      "function outer(n) ->\n"
+      "  remember total = sum(n)\n"
+      "  print \"continued\"\n"
+      "  return total + 1\nend\n"
+      "print outer(4)"), "continued\n11.0\n");
+}
+
+TEST(InterpreterTests, KeepsLegacyFunctionResultUnlessBodyReturnsExplicitly) {
+  const auto number = [](const std::string& text) {
+    return ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new ast::NumberLiteral(text)));
+  };
+  Array<UniquePtr<ast::Statement>> body;
+  body.push_back(UniquePtr<ast::Statement>(new ast::Print(number("2"))));
+  auto program = parseProgram("function legacy() -> 3 end\nprint legacy()");
+  program[0] = UniquePtr<ast::Statement>(
+      new ast::Function("legacy", {}, number("3"), std::move(body)));
+  Interpreter interpreter;
+  std::ostringstream output;
+  interpreter.execute(program, output);
+  auto* function = dynamic_cast<ast::Function*>(program[0].get());
+  ASSERT_NE(function, nullptr);
+  function->body.push_back(UniquePtr<ast::Statement>(new ast::Return(number("4"))));
+  interpreter.execute(program, output);
+  EXPECT_EQ(output.str(), "2.0\n3.0\n2.0\n4.0\n");
+}
+
+TEST(InterpreterTests, ReportsReturnFailuresAndRestoresNextExecution) {
+  const struct {
+    const char* source;
+    const char* message;
+  } cases[] = {
+    {"function missing(x) ->\nwhen x < 0\nreturn x\nend\nend\nprint missing(1)",
+     "функция завершилась без return: missing"},
+    {"function broken() ->\nprint 7\nreturn 1 / 0\nreturn 2\nend\nprint broken()",
+     "деление на ноль"}
+  };
+  for (const auto& [source, message] : cases) {
+    Interpreter interpreter;
+    std::ostringstream output;
+    try {
+      interpreter.execute(parseProgram(source), output);
+      ADD_FAILURE() << source;
+    } catch (const std::invalid_argument& error) {
+      EXPECT_NE(std::string(error.what()).find(message), std::string::npos);
+      EXPECT_EQ(std::string(error.what()).find("Ошибка выполнения: "), 0u);
+    }
+    const auto before = output.str();
+    EXPECT_EQ(before, std::string(message) == "деление на ноль" ? "7.0\n" : "");
+    interpreter.execute(parseProgram("function good() ->\nreturn 3\nend\nprint good()"), output);
+    EXPECT_EQ(output.str(), before + "3.0\n");
+  }
+}
+
+TEST(InterpreterTests, RejectsInvalidReturnNodesInManuallyBuiltAst) {
+  Interpreter interpreter;
+  std::ostringstream output;
+  Array<UniquePtr<ast::Statement>> outside;
+  outside.push_back(UniquePtr<ast::Statement>(new ast::Return(
+      ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new ast::NumberLiteral("1"))))));
+  EXPECT_THROW(interpreter.execute(outside, output), std::invalid_argument);
+
+  auto program = parseProgram("function invalid() ->\nreturn 1\nend\nprint invalid()");
+  auto* function = dynamic_cast<ast::Function*>(program[0].get());
+  ASSERT_NE(function, nullptr);
+  function->body[0] = UniquePtr<ast::Statement>(new ast::Return({}));
+  EXPECT_THROW(interpreter.execute(program, output), std::invalid_argument);
+  interpreter.execute(parseProgram("print 5"), output);
+  EXPECT_EQ(output.str(), "5.0\n");
+}
+
 TEST(EnvironmentTests, IsolatesParametersAndLocalNamesAcrossFunctionCalls) {
   minilang::Environment environment;
   environment.assign("x", 9.0);
@@ -420,6 +560,55 @@ TEST(InterpreterTests, ClearsNestedForScopesAfterAnError) {
       "remember i = 10\nremember j = 20\n"
       "for i in range(1)\nprint i + j\nend\nprint i\nprint j"), output);
   EXPECT_EQ(output.str(), "20.0\n10.0\n20.0\n");
+}
+
+TEST(InterpreterTests, BalancesObserverEventsAndCleansScopesAfterEarlyReturn) {
+  struct RecordingObserver : Interpreter::Observer {
+    int depth = 0;
+    int entered = 0;
+    int left = 0;
+    int prints = 0;
+    bool balanced = true;
+
+    void enterStatement(const ast::Statement& node) override {
+      ++depth;
+      ++entered;
+      if (dynamic_cast<const ast::Print*>(&node)) ++prints;
+    }
+    void enterExpression(const ast::Expr&) override {
+      ++depth;
+      ++entered;
+    }
+    void leaveCall(const Interpreter::Value*) override {
+      if (depth <= 0) balanced = false;
+      --depth;
+      ++left;
+    }
+  } observer;
+
+  Interpreter interpreter;
+  std::ostringstream output;
+  interpreter.execute(parseProgram(
+      "remember i = 42\n"
+      "function first() ->\n"
+      "  remember local = 9\n"
+      "  for i in range(2)\n"
+      "    when i == 0\nreturn i + local\nend\n"
+      "    print \"unreachable\"\n"
+      "  end\n"
+      "  print \"unreachable\"\nend\n"
+      "print first()\nprint i"), output, &observer);
+  EXPECT_EQ(output.str(), "9.0\n42.0\n");
+  EXPECT_TRUE(observer.balanced);
+  EXPECT_EQ(observer.depth, 0);
+  EXPECT_EQ(observer.entered, observer.left);
+  EXPECT_EQ(observer.prints, 2);
+
+  const int entered = observer.entered;
+  EXPECT_THROW(interpreter.execute(parseProgram("print local"), output), std::invalid_argument);
+  interpreter.execute(parseProgram("print 5"), output);
+  EXPECT_EQ(output.str(), "9.0\n42.0\n5.0\n");
+  EXPECT_EQ(observer.entered, entered);
 }
 
 TEST(InterpreterTests, ReportsObserverEventsInOrderAcrossForScope) {

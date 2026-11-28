@@ -387,6 +387,11 @@ private:
     addExpression("forOutput", node.forOutput);
   }
 
+  void visit(const ast::Return& node) override {
+    addStatement(node, "Return");
+    addExpression("expression", node.expression);
+  }
+
   void visit(const ast::When& node) override {
     addStatement(node, "When");
     addExpression("condition", node.condition);
@@ -424,7 +429,7 @@ private:
       statementItem = statementParent;
       astItem = astParent;
     }
-    addExpression("result", node.result);
+    if (node.result.getRoot()) addExpression("result", node.result);
   }
 
   void visit(const ast::NumberLiteral& node) override {

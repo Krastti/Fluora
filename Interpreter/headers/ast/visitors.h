@@ -9,6 +9,7 @@ struct StringLiteral;
 struct Binary;
 struct Remember;
 struct Print;
+struct Return;
 struct When;
 struct RepeatWhile;
 struct For;
@@ -33,6 +34,7 @@ struct StatementVisitor {
 
   virtual void visit(const Remember& node) = 0;
   virtual void visit(const Print& node) = 0;
+  virtual void visit(const Return& node) = 0;
   virtual void visit(const When& node) = 0;
   virtual void visit(const RepeatWhile& node) = 0;
   virtual void visit(const For& node) = 0;

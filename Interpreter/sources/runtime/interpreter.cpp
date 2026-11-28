@@ -55,6 +55,7 @@ void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, st
   FunctionTable declarations;
   environment.reset();
   lastValue.reset();
+  currentReturn = nullptr;
   functions = &declarations;
   output = &outputStream;
   observer = trace;
@@ -67,18 +68,21 @@ void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, st
     output = nullptr;
     observer = nullptr;
     lastValue.reset();
+    currentReturn = nullptr;
     throw;
   }
   functions = nullptr;
   output = nullptr;
   observer = nullptr;
   lastValue.reset();
+  currentReturn = nullptr;
 }
 
 void Interpreter::executeStatements(const Array<UniquePtr<ast::Statement>>& statements) {
   for (std::size_t i = 0; i < statements.size(); ++i) {
     if (!statements[i]) throw std::invalid_argument("Ошибка выполнения: пустая инструкция");
     executeStatement(*statements[i]);
+    if (currentReturn && currentReturn->has_value()) return;
   }
 }
 
@@ -158,12 +162,30 @@ void Interpreter::visit(const ast::Call& node) {
     arguments.push_back(evaluate(*argument));
   }
 
-  const auto* result = function.result.getRoot();
-  if (!result) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение функции: " + node.name);
-  lastValue = environment.withFunctionScope(function.parameters, arguments, [&] {
+  lastValue = environment.withFunctionScope(function.parameters, arguments, [&]() -> Value {
+    Optional<Value> returnValue;
+    // Вложенный вызов временно использует свой слот, не затрагивая результат внешнего
+    struct RestoreReturn {
+      Optional<Value>*& current;
+      Optional<Value>* previous;
+      ~RestoreReturn() { current = previous; }
+    } guard{currentReturn, currentReturn};
+    currentReturn = &returnValue;
+
     executeStatements(function.body);
-    return evaluate(*result);
+    if (returnValue.has_value()) return std::move(returnValue.value());
+    if (const auto* result = function.result.getRoot()) return evaluate(*result);
+    throw std::invalid_argument("Ошибка выполнения: функция завершилась без return: " + node.name);
   });
+}
+
+void Interpreter::visit(const ast::Return& node) {
+  if (!currentReturn) throw std::invalid_argument("Ошибка выполнения: return вне вызова функции");
+  const auto* expression = node.expression.getRoot();
+  if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение return");
+  // Вычисление может вызвать другую функцию, поэтому записываем результат после его завершения
+  Value result = evaluate(*expression);
+  *currentReturn = std::move(result);
 }
 
 void Interpreter::visit(const ast::Binary& node) {
@@ -237,6 +259,7 @@ void Interpreter::visit(const ast::When& node) {
 void Interpreter::visit(const ast::RepeatWhile& node) {
   while (evaluateCondition(node.condition, "repeat while")) {
     executeStatements(node.body);
+    if (currentReturn && currentReturn->has_value()) return;
   }
 }
 
@@ -266,6 +289,7 @@ void Interpreter::visit(const ast::For& node) {
     for (std::uint64_t index = 0; index < limit; ++index) {
       counter = static_cast<double>(index);
       executeStatements(node.body);
+      if (currentReturn && currentReturn->has_value()) return;
     }
   });
 }

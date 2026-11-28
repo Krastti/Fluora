@@ -39,6 +39,13 @@ struct Print : Statement {
   void accept(StatementVisitor& visitor) const override;
 };
 
+struct Return : Statement {
+  ExpressionTree expression;
+
+  explicit Return(ExpressionTree expression);
+  void accept(StatementVisitor& visitor) const override;
+};
+
 struct When : Statement {
   ExpressionTree condition;
   Array<UniquePtr<Statement>> thenBranch;

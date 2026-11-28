@@ -34,7 +34,6 @@ private:
   };
 
   // Хранит разобранную инструкцию и позицию для продолжения разбора.
-  // nextPosition — индекс первого непрочитанного токена после инструкции.
   struct ParsedStatement {
     UniquePtr<ast::Statement> statement;
     std::size_t nextPosition;
@@ -55,14 +54,16 @@ private:
   // Проверяет, что после инструкции идёт перевод строки или EOF.
   static void requireStatementEnd(const Array<Token>& tokens, std::size_t position);
 
-  // Разбирает одну инструкцию и возвращает позицию после неё.
-  static ParsedStatement parseStatement(const Array<Token>& tokens, std::size_t position);
+  // Контекст функции разрешает return и передаётся во вложенные блоки
+  static ParsedStatement parseStatement(const Array<Token>& tokens, std::size_t position,
+                                       bool inFunction);
 
   static ParsedStatement parseFunction(const Array<Token>& tokens, std::size_t position);
 
-  // Собирает инструкции блока и оставляет позицию на маркере его окончания.
+  // Собирает инструкции до маркера окончания, сохраняя контекст функции
   static ParsedBody parseBody(const Array<Token>& tokens, std::size_t position,
-                              std::initializer_list<TokenType> terminators, const char* blockName);
+                              std::initializer_list<TokenType> terminators, const char* blockName,
+                              bool inFunction);
 
   // Создаёт лист дерева из токена числа, строки или имени переменной.
   static ast::ExpressionTree parseOperand(const Array<Token>& tokens, std::size_t position);

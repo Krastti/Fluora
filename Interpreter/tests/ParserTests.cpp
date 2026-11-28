@@ -146,7 +146,7 @@ TEST(ParserTests, AcceptsFunctionEndImmediatelyBeforeEof) {
   EXPECT_EQ(parse("function f() -> 1 end").size(), 1u);
 }
 
-TEST(ParserTests, SeparatesMultilineFunctionBodyFromFinalReturnExpression) {
+TEST(ParserTests, StoresFinalReturnAsMultilineFunctionStatement) {
   const auto program = parse(
       "function f(x) ->\r\n"
       "  remember y = x + 1\r\n"
@@ -159,24 +159,68 @@ TEST(ParserTests, SeparatesMultilineFunctionBodyFromFinalReturnExpression) {
   ASSERT_EQ(program.size(), 1u);
   const auto* function = dynamic_cast<const ast::Function*>(program[0].get());
   ASSERT_NE(function, nullptr);
-  ASSERT_EQ(function->body.size(), 2u);
+  ASSERT_EQ(function->body.size(), 3u);
   EXPECT_NE(dynamic_cast<const ast::Remember*>(function->body[0].get()), nullptr);
   EXPECT_NE(dynamic_cast<const ast::When*>(function->body[1].get()), nullptr);
-  const auto* result = dynamic_cast<const ast::Identifier*>(function->result.getRoot());
+  EXPECT_EQ(function->result.getRoot(), nullptr);
+  const auto* returned = dynamic_cast<const ast::Return*>(function->body[2].get());
+  ASSERT_NE(returned, nullptr);
+  const auto* result = dynamic_cast<const ast::Identifier*>(returned->expression.getRoot());
   ASSERT_NE(result, nullptr);
   EXPECT_EQ(result->name, "y");
 }
 
-TEST(ParserTests, RejectsMissingMisplacedOrRepeatedFunctionReturn) {
+TEST(ParserTests, ParsesReturnInsideWhenAndFollowingReturn) {
+  const auto program = parse(
+      "function abs(x) ->\n"
+      "when x < 0\nreturn 0 - x\nend\nreturn x\nend");
+  ASSERT_EQ(program.size(), 1u);
+  const auto* function = dynamic_cast<const ast::Function*>(program[0].get());
+  ASSERT_NE(function, nullptr);
+  ASSERT_EQ(function->body.size(), 2u);
+  EXPECT_EQ(function->result.getRoot(), nullptr);
+  const auto* branch = dynamic_cast<const ast::When*>(function->body[0].get());
+  ASSERT_NE(branch, nullptr);
+  ASSERT_EQ(branch->thenBranch.size(), 1u);
+  const auto* returned = dynamic_cast<const ast::Return*>(branch->thenBranch[0].get());
+  ASSERT_NE(returned, nullptr);
+  EXPECT_NE(dynamic_cast<const ast::Binary*>(returned->expression.getRoot()), nullptr);
+  EXPECT_NE(dynamic_cast<const ast::Return*>(function->body[1].get()), nullptr);
+}
+
+TEST(ParserTests, ParsesNestedReturningBranchesWithoutFinalReturn) {
+  const auto program = parse(
+      "function choose(x) ->\n"
+      "when x < 0\n"
+      "  when x < 0 - 10\nreturn 1\notherwise\nreturn 2\nend\n"
+      "otherwise\nreturn 3\nend\nend\nprint choose(1)");
+  ASSERT_EQ(program.size(), 2u);
+  const auto* function = dynamic_cast<const ast::Function*>(program[0].get());
+  ASSERT_NE(function, nullptr);
+  EXPECT_EQ(function->result.getRoot(), nullptr);
+  ASSERT_EQ(function->body.size(), 1u);
+  const auto* outer = dynamic_cast<const ast::When*>(function->body[0].get());
+  ASSERT_NE(outer, nullptr);
+  ASSERT_EQ(outer->thenBranch.size(), 1u);
+  ASSERT_EQ(outer->otherwiseBranch.size(), 1u);
+  EXPECT_NE(dynamic_cast<const ast::Return*>(outer->otherwiseBranch[0].get()), nullptr);
+  const auto* inner = dynamic_cast<const ast::When*>(outer->thenBranch[0].get());
+  ASSERT_NE(inner, nullptr);
+  ASSERT_EQ(inner->thenBranch.size(), 1u);
+  ASSERT_EQ(inner->otherwiseBranch.size(), 1u);
+  EXPECT_NE(dynamic_cast<const ast::Return*>(inner->thenBranch[0].get()), nullptr);
+  EXPECT_NE(dynamic_cast<const ast::Return*>(inner->otherwiseBranch[0].get()), nullptr);
+  EXPECT_NE(dynamic_cast<const ast::Print*>(program[1].get()), nullptr);
+}
+
+TEST(ParserTests, RejectsMalformedOrOutOfFunctionReturn) {
   for (const char* source : {
       "return 1",
-      "function f() ->\nremember x = 1\nend",
-      "function f() ->\nwhen 1 < 2\nreturn 1\nend\nreturn 0\nend",
-      "function f() ->\nfor i in range(1)\nreturn i\nend\nreturn 0\nend",
+      "when 1 > 2\nreturn 1\nend",
       "function f() ->\nreturn\nend",
+      "function f() ->\nwhen 1 > 2\nreturn\nend\nreturn 1\nend",
+      "function f() ->\nreturn 1\nprint (\nend",
       "function f() ->\nreturn 1 end",
-      "function f() ->\nreturn 1\nreturn 2\nend",
-      "function f() ->\nreturn 1\nprint 2\nend",
       "function f() ->\nreturn 1\n"}) {
     EXPECT_THROW(parse(source), std::invalid_argument) << source;
   }
@@ -569,6 +613,12 @@ public:
     if (visitChildren) node.forOutput.getRoot()->accept(*this);
   }
 
+  void visit(const ast::Return& node) override {
+    lastStatement = &node;
+    events.push_back("return");
+    if (visitChildren) node.expression.getRoot()->accept(*this);
+  }
+
   void visit(const ast::When& node) override {
     lastStatement = &node;
     events.push_back("when");
@@ -602,7 +652,7 @@ public:
     events.push_back("function:" + node.name);
     if (visitChildren) {
       for (std::size_t i = 0; i < node.body.size(); ++i) node.body[i]->accept(*this);
-      node.result.getRoot()->accept(*this);
+      if (const auto* result = node.result.getRoot()) result->accept(*this);
     }
   }
 };

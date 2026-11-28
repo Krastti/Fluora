@@ -1,3 +1,12 @@
 using "math.mini"
 
-print sqrt(4)
+function message() ->
+    when sqrt(3) == 2.0
+        return "Вызвался блок when"
+    otherwise
+        return "Вызвался блок otherwise"
+    end
+end
+
+remember message = message()
+print message
