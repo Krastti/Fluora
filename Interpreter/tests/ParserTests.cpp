@@ -607,6 +607,9 @@ public:
     if (visitChildren) node.expression.getRoot()->accept(*this);
   }
 
+  void visit(const ast::BreakStatement&) override { events.push_back("break"); }
+  void visit(const ast::ContinueStatement&) override { events.push_back("continue"); }
+
   void visit(const ast::Print& node) override {
     lastStatement = &node;
     events.push_back("print");

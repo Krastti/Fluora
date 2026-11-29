@@ -38,20 +38,20 @@ TEST(LexerTests, TokenizesRepeatWhileWhenOtherwiseEnd) {
 
 TEST(LexerTests, RecognizesEveryOperatorAndParenthesis) {
   Lexer lexer;
-  const auto tokens = lexer.tokenize("+ - * / = == != < <= > >= ( )");
+  const auto tokens = lexer.tokenize("+ - * / % = == != < <= > >= ( )");
   const TokenType types[] = {
-    TokenType::Plus, TokenType::Minus, TokenType::Star, TokenType::Slash,
+    TokenType::Plus, TokenType::Minus, TokenType::Star, TokenType::Slash, TokenType::Percent,
     TokenType::Equals, TokenType::EqualEqual, TokenType::BangEqual,
     TokenType::Less, TokenType::LessEqual, TokenType::Greater,
     TokenType::GreaterEqual, TokenType::LeftParen, TokenType::RightParen
   };
-  const std::string lexemes[] = {"+", "-", "*", "/", "=", "==", "!=", "<", "<=", ">", ">=", "(", ")"};
-  ASSERT_EQ(tokens.size(), 14u);
-  for (std::size_t i = 0; i < 13; ++i) {
+  const std::string lexemes[] = {"+", "-", "*", "/", "%", "=", "==", "!=", "<", "<=", ">", ">=", "(", ")"};
+  ASSERT_EQ(tokens.size(), 15u);
+  for (std::size_t i = 0; i < 14; ++i) {
     EXPECT_EQ(tokens[i].type, types[i]);
     EXPECT_EQ(tokens[i].lexeme, lexemes[i]);
   }
-  EXPECT_EQ(tokens[13].type, TokenType::EndOfFile);
+  EXPECT_EQ(tokens[14].type, TokenType::EndOfFile);
 }
 
 TEST(LexerTests, RecognizesArrowOnlyWithAdjacentSymbols) {

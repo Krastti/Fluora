@@ -81,6 +81,14 @@ void UpdateStatement::accept(StatementVisitor& visitor) const {
   visitor.visit(*this);
 }
 
+void BreakStatement::accept(StatementVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
+void ContinueStatement::accept(StatementVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
 void Print::accept(StatementVisitor& visitor) const {
   visitor.visit(*this);
 }

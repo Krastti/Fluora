@@ -17,6 +17,8 @@ struct Call;
 struct Function;
 struct Update;
 struct UpdateStatement;
+struct BreakStatement;
+struct ContinueStatement;
 
 struct ExprVisitor {
   virtual ~ExprVisitor() = default;
@@ -40,6 +42,8 @@ struct StatementVisitor {
   virtual void visit(const For& node) = 0;
   virtual void visit(const Function& node) = 0;
   virtual void visit(const UpdateStatement& node) = 0;
+  virtual void visit(const BreakStatement& node) = 0;
+  virtual void visit(const ContinueStatement& node) = 0;
 };
 
 }

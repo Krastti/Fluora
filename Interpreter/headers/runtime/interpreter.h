@@ -43,6 +43,8 @@ public:
   void visit(const ast::RepeatWhile& node) override;
   void visit(const ast::For& node) override;
   void visit(const ast::Function& node) override;
+  void visit(const ast::BreakStatement& node) override;
+  void visit(const ast::ContinueStatement& node) override;
 
 private:
   using FunctionTable = Map<std::string, const ast::Function*>;
@@ -54,6 +56,8 @@ private:
   Optional<Value> lastValue;
   // Слот принадлежит активному вызову и восстанавливается при выходе из него
   Optional<Value>* currentReturn = nullptr;
+  enum class LoopControl { None, Break, Continue };
+  LoopControl loopControl = LoopControl::None;
   std::ostream* output = nullptr;
   Observer* observer = nullptr;
 

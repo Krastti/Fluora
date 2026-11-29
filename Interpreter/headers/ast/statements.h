@@ -16,6 +16,14 @@ struct Statement {
   virtual void accept(StatementVisitor& visitor) const = 0;
 };
 
+struct BreakStatement : Statement {
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct ContinueStatement : Statement {
+  void accept(StatementVisitor& visitor) const override;
+};
+
 struct Remember : Statement {
   std::string variable;
   ExpressionTree right;

@@ -2,7 +2,9 @@
 cmake-build-debug
 tmp
 .codegraph
+.agents
+.specify
 DataStructures/docs/reports/
 TEMPLATE.md
-
+docs/specs
 Labs/FirstLab/docs/theory

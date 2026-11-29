@@ -27,6 +27,24 @@ std::string runProgram(const std::string& source) {
 }
 }
 
+TEST(InterpreterTests, CalculatesIntegerRemainderWithTruncatingSignRules) {
+  EXPECT_EQ(runProgram("print 17 % 5\nprint -17 % 5\nprint 17 % -5\nprint -17 % -5"),
+            "2.0\n-2.0\n2.0\n-2.0\n");
+}
+
+TEST(InterpreterTests, RejectsRemainderByZero) {
+  try {
+    runProgram("print 7 % 0");
+    FAIL() << "Ожидалась ошибка деления на ноль";
+  } catch (const std::invalid_argument& error) {
+    EXPECT_NE(std::string(error.what()).find("деление на ноль"), std::string::npos);
+  }
+}
+
+TEST(InterpreterTests, RejectsFractionalRemainderOperands) {
+  EXPECT_THROW(runProgram("print 7.5 % 2"), std::invalid_argument);
+}
+
 TEST(InterpreterTests, ExecutesSpecificationExample) {
   EXPECT_EQ(runProgram("remember x = 10\nremember y = (x + 2) * 3\nprint y\n"
                        "print y >= 30\nremember x = y / 2\nprint x"),

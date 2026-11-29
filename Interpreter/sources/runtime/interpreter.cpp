@@ -39,6 +39,18 @@ Interpreter::Value applyNumericOperation(const TokenType operation, const double
     case TokenType::Slash:
       if (right == 0.0) throw std::invalid_argument("Ошибка выполнения: деление на ноль");
       return left / right;
+    case TokenType::Percent: {
+      if (right == 0.0) throw std::invalid_argument("Ошибка выполнения: деление на ноль");
+      if (!std::isfinite(left) || !std::isfinite(right) || std::trunc(left) != left || std::trunc(right) != right ||
+          left < static_cast<double>(INT64_MIN) || left >= -static_cast<double>(INT64_MIN) ||
+          right < static_cast<double>(INT64_MIN) || right >= -static_cast<double>(INT64_MIN)) {
+        throw std::invalid_argument("Ошибка выполнения: оператор % ожидает целые числа");
+      }
+      const auto lhs = static_cast<std::int64_t>(left);
+      const auto rhs = static_cast<std::int64_t>(right);
+      if (lhs == INT64_MIN && rhs == -1) return 0.0;
+      return static_cast<double>(lhs % rhs);
+    }
     case TokenType::Less: return left < right;
     case TokenType::LessEqual: return left <= right;
     case TokenType::Greater: return left > right;
@@ -56,6 +68,7 @@ void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, st
   environment.reset();
   lastValue.reset();
   currentReturn = nullptr;
+  loopControl = LoopControl::None;
   functions = &declarations;
   output = &outputStream;
   observer = trace;
@@ -69,6 +82,7 @@ void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, st
     observer = nullptr;
     lastValue.reset();
     currentReturn = nullptr;
+    loopControl = LoopControl::None;
     throw;
   }
   functions = nullptr;
@@ -76,6 +90,7 @@ void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, st
   observer = nullptr;
   lastValue.reset();
   currentReturn = nullptr;
+  loopControl = LoopControl::None;
 }
 
 void Interpreter::executeStatements(const Array<UniquePtr<ast::Statement>>& statements) {
@@ -83,12 +98,18 @@ void Interpreter::executeStatements(const Array<UniquePtr<ast::Statement>>& stat
     if (!statements[i]) throw std::invalid_argument("Ошибка выполнения: пустая инструкция");
     executeStatement(*statements[i]);
     if (currentReturn && currentReturn->has_value()) return;
+    if (loopControl != LoopControl::None) return;
   }
 }
 
 void Interpreter::executeStatement(const ast::Statement& statement) {
   if (observer) observer->enterStatement(statement);
-  statement.accept(*this);
+  try {
+    statement.accept(*this);
+  } catch (...) {
+    if (observer) observer->leaveCall(nullptr);
+    throw;
+  }
   if (observer) observer->leaveCall(nullptr);
 }
 
@@ -170,12 +191,23 @@ void Interpreter::visit(const ast::Call& node) {
       Optional<Value>* previous;
       ~RestoreReturn() { current = previous; }
     } guard{currentReturn, currentReturn};
+    const LoopControl callerControl = loopControl;
+    loopControl = LoopControl::None;
     currentReturn = &returnValue;
-
-    executeStatements(function.body);
-    if (returnValue.has_value()) return std::move(returnValue.value());
-    if (const auto* result = function.result.getRoot()) return evaluate(*result);
-    throw std::invalid_argument("Ошибка выполнения: функция завершилась без return: " + node.name);
+    try {
+      executeStatements(function.body);
+      loopControl = callerControl;
+      if (returnValue.has_value()) return std::move(returnValue.value());
+      if (const auto* result = function.result.getRoot()) {
+        const Value value = evaluate(*result);
+        loopControl = callerControl;
+        return value;
+      }
+      throw std::invalid_argument("Ошибка выполнения: функция завершилась без return: " + node.name);
+    } catch (...) {
+      loopControl = callerControl;
+      throw;
+    }
   });
 }
 
@@ -260,6 +292,9 @@ void Interpreter::visit(const ast::RepeatWhile& node) {
   while (evaluateCondition(node.condition, "repeat while")) {
     executeStatements(node.body);
     if (currentReturn && currentReturn->has_value()) return;
+    const LoopControl control = loopControl;
+    loopControl = LoopControl::None;
+    if (control == LoopControl::Break) return;
   }
 }
 
@@ -290,6 +325,12 @@ void Interpreter::visit(const ast::For& node) {
       counter = static_cast<double>(index);
       executeStatements(node.body);
       if (currentReturn && currentReturn->has_value()) return;
+      const LoopControl control = loopControl;
+      loopControl = LoopControl::None;
+      if (control == LoopControl::Break) return;
     }
   });
 }
+
+void Interpreter::visit(const ast::BreakStatement&) { loopControl = LoopControl::Break; }
+void Interpreter::visit(const ast::ContinueStatement&) { loopControl = LoopControl::Continue; }

@@ -56,14 +56,14 @@ private:
 
   // Контекст функции разрешает return и передаётся во вложенные блоки
   static ParsedStatement parseStatement(const Array<Token>& tokens, std::size_t position,
-                                       bool inFunction);
+                                       bool inFunction, bool inLoop = false);
 
   static ParsedStatement parseFunction(const Array<Token>& tokens, std::size_t position);
 
   // Собирает инструкции до маркера окончания, сохраняя контекст функции
   static ParsedBody parseBody(const Array<Token>& tokens, std::size_t position,
                               std::initializer_list<TokenType> terminators, const char* blockName,
-                              bool inFunction);
+                              bool inFunction, bool inLoop = false);
 
   // Создаёт лист дерева из токена числа, строки или имени переменной.
   static ast::ExpressionTree parseOperand(const Array<Token>& tokens, std::size_t position);

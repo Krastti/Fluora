@@ -13,6 +13,7 @@ enum class TokenType {
   Minus,
   Star,
   Slash,
+  Percent,
 
   Equals,
   EqualEqual,
@@ -46,6 +47,8 @@ enum class TokenType {
   PlusEquals,
   MinusEquals,
   Using,
+  Break,
+  Continue,
 };
 
 #endif // DATASTRUCTURES_TOKEN_TYPE_H

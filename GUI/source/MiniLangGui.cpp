@@ -382,6 +382,9 @@ private:
     addExpression("expression", node.expression);
   }
 
+  void visit(const ast::BreakStatement& node) override { addStatement(node, "Break"); }
+  void visit(const ast::ContinueStatement& node) override { addStatement(node, "Continue"); }
+
   void visit(const ast::Print& node) override {
     addStatement(node, "Print");
     addExpression("forOutput", node.forOutput);

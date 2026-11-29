@@ -44,6 +44,7 @@ LexerEvent classify(const char symbol) {
       return LexerEvent::Bang;
     case '*':
     case '/':
+    case '%':
     case '(':
     case ')':
     case ',':
@@ -160,6 +161,8 @@ Array<Token> Lexer::tokenize(const std::string& source) {
         else if (source.compare(start, length, "function") == 0) type = TokenType::Function;
         else if (source.compare(start, length, "return") == 0) type = TokenType::Return;
         else if (source.compare(start, length, "using") == 0) type = TokenType::Using;
+        else if (source.compare(start, length, "break") == 0) type = TokenType::Break;
+        else if (source.compare(start, length, "continue") == 0) type = TokenType::Continue;
         break;
       case State::StringClosed:
         type = TokenType::String;
@@ -205,6 +208,7 @@ TokenType Lexer::singleSymbolType(const char symbol) {
     case '-': return TokenType::Minus;
     case '*': return TokenType::Star;
     case '/': return TokenType::Slash;
+    case '%': return TokenType::Percent;
     case '=': return TokenType::Equals;
     case '<': return TokenType::Less;
     case '>': return TokenType::Greater;
