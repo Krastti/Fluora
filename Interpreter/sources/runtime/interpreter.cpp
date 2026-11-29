@@ -224,6 +224,14 @@ void Interpreter::visit(const ast::Binary& node) {
   // Сохраняем левое значение до обхода правого: тот тоже использует lastValue.
   const Value leftValue = evaluate(*node.leftOperand());
   const Value rightValue = evaluate(*node.rightOperand());
+
+  // holds_alternative проверяет тип внутри Value: строка с любой стороны включает конкатенацию
+  if (node.operation == TokenType::Plus &&
+      (std::holds_alternative<std::string>(leftValue) || std::holds_alternative<std::string>(rightValue))) {
+    lastValue = formatValue(leftValue) + formatValue(rightValue);
+    return;
+  }
+
   const auto* left = std::get_if<double>(&leftValue);
   const auto* right = std::get_if<double>(&rightValue);
   if (!left || !right) {

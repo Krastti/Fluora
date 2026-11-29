@@ -732,7 +732,7 @@ TEST(InterpreterTests, ReportsUnknownAndCaseSensitiveVariableNames) {
 }
 
 TEST(InterpreterTests, RejectsNonNumericOperandsWithoutImplicitConversions) {
-  for (const auto* source : {"print \"a\" + 1", "print 1 + \"a\"", "print \"a\" == \"a\"",
+  for (const auto* source : {"print \"a\" == \"a\"",
       "print (1 < 2) + 1", "print 1 == (1 < 2)", "print 1 < 2 < 3"}) {
     EXPECT_THROW(runProgram(source), std::invalid_argument) << source;
   }
@@ -889,4 +889,64 @@ TEST(InterpreterTests, AcceptsNegativeFunctionArgumentsAndLoopBounds) {
   EXPECT_EQ(runProgram("function identity(x) -> x end\nprint identity(-3.5)\n"
                        "for i in range(-3)\nprint 123\nend\nprint identity(-2)"),
             "-3.5\n-2.0\n");
+}
+
+TEST(InterpreterTests, ConcatenatesStringsWithEveryValueType) {
+  EXPECT_EQ(runProgram(
+      "remember text = \"Ответ: \"\nremember number = 42\nremember flag = 1 < 2\n"
+      "print text + number\nprint number + text\n"
+      "print text + flag\nprint flag + text\n"
+      "print \"a\" + \"b\"\nprint \"\" + \"\"\n"
+      "print \"x\" + (2 < 1)\nprint (2 < 1) + \"x\""),
+      "Ответ: 42.0\n42.0Ответ: \nОтвет: true\ntrueОтвет: \nab\n\nxfalse\nfalsex\n");
+}
+
+TEST(InterpreterTests, ConcatenationPreservesGroupingAndEvaluationOrder) {
+  EXPECT_EQ(runProgram(
+      "function identity(x) -> x end\n"
+      "print \"x\" + 1 + 2\nprint 1 + 2 + \"x\"\n"
+      "print \"x\" + (1 + 2)\nprint \"x\" + 2 * 3\n"
+      "print identity(\"x\") + identity(0.25)\n"
+      "remember n = 0\nprint \"\" + n++ + n++"),
+      "x1.02.0\n3.0x\nx3.0\nx6.0\nx0.25\n0.01.0\n");
+}
+
+TEST(InterpreterTests, ConcatenationUsesPrintNumberFormatting) {
+  for (const auto* expression : {"42", "0.125", "-0.0", "1000000000000000000000"}) {
+    EXPECT_EQ(runProgram(std::string("print \"\" + (") + expression + ")"),
+              runProgram(std::string("print ") + expression));
+  }
+}
+
+TEST(InterpreterTests, AdditionKeepsNumericSumAndRejectsBooleansWithoutStrings) {
+  EXPECT_EQ(runProgram("print 1 + 2\nprint 0.25 + 0.5"), "3.0\n0.75\n");
+  for (const auto* source : {"print (1 < 2) + 1", "print 1 + (1 < 2)",
+                             "print (1 < 2) + (2 < 3)"}) {
+    EXPECT_THROW(runProgram(source), std::invalid_argument) << source;
+  }
+}
+
+TEST(InterpreterTests, ConcatenationDoesNotConvertOtherOperatorsOrCompoundAssignments) {
+  for (const auto* source : {
+      "print \"x\" - 1", "print \"x\" * 2", "print \"x\" / 2", "print \"x\" % 2",
+      "print \"x\" < 2", "print \"x\" <= 2", "print \"x\" > 2", "print \"x\" >= 2",
+      "print \"x\" == \"x\"", "print \"x\" != \"y\"",
+      "remember x = \"x\"\nx += 1",
+      "remember x = 1\nx += \"x\"",
+      "remember x = 1\nx -= \"x\""}) {
+    EXPECT_THROW(runProgram(source), std::invalid_argument) << source;
+  }
+  EXPECT_EQ(runProgram("remember x = 2\nx += 3\nx -= 1\nprint x"), "4.0\n");
+}
+
+TEST(InterpreterTests, FailedConcatenationPreservesOnlyCompletedPrints) {
+  for (const auto* expression : {"\"prefix\" + missing", "\"prefix\" + (1 / 0)",
+                                 "(1 < 2) + 1 + \"suffix\""}) {
+    Interpreter interpreter;
+    std::ostringstream output;
+    EXPECT_THROW(interpreter.execute(
+        parseProgram(std::string("print \"before\"\nprint ") + expression), output),
+        std::invalid_argument);
+    EXPECT_EQ(output.str(), "before\n");
+  }
 }

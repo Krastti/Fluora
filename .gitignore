@@ -8,3 +8,21 @@ DataStructures/docs/reports/
 TEMPLATE.md
 docs/specs
 Labs/FirstLab/docs/theory
+# Артефакты сборки и временные файлы
+build/
+bin/
+obj/
+out/
+.build-*/
+*.o
+*.so
+*.a
+*.exe
+*.dll
+*.log
+.env*
+.DS_Store
+Thumbs.db
+*.tmp
+*.swp
+.vscode/
