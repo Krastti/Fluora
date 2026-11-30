@@ -1,16 +1,14 @@
-function checkAge(age) ->
-    when age < 18
-        return "Действительно только для совершеннолетних."
-    otherwise
-        return "Доступ разрешен."
-    end
+struct Point
+    x = 5
+    y
 end
 
-print "Как  зовут?"
-remember name = readLine()
-print "Привет, " + name + "!"
+remember point = Point()
 
-print "Сколько вам лет?"
-remember age = readNumber()
+print point.x
 
-print checkAge(age)
+remember newPoint = point
+
+remember newPoint.y = 67
+
+print newPoint.y
