@@ -887,3 +887,23 @@ TEST(ParserTests, RejectsMalformedIoCalls) {
     EXPECT_THROW(parse(source), std::invalid_argument) << source;
   }
 }
+
+TEST(ParserTests, StartsEachParseWithFreshCursorAfterSuccessAndFailure) {
+  Parser parser;
+  const auto tokens = Lexer::tokenize("print 7");
+  ASSERT_EQ(parser.parse(tokens).size(), 1u);
+  try {
+    parser.parse(Lexer::tokenize("when 1\nprint 2"));
+    FAIL() << "Ожидалась ошибка незакрытого блока";
+  } catch (const std::invalid_argument& error) {
+    EXPECT_EQ(std::string(error.what()), "Ожидался end для блока when");
+  }
+  const auto program = parser.parse(tokens);
+  ASSERT_EQ(program.size(), 1u);
+  const auto* print = dynamic_cast<const ast::Print*>(program[0].get());
+  ASSERT_NE(print, nullptr);
+  const auto* number = dynamic_cast<const ast::NumberLiteral*>(print->forOutput.getRoot());
+  ASSERT_NE(number, nullptr);
+  EXPECT_EQ(number->lexeme, "7");
+  EXPECT_EQ(parser.parseFile(Lexer::tokenize("")).statements.size(), 0u);
+}

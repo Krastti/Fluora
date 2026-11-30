@@ -108,6 +108,9 @@ add_library(MiniLangCore STATIC
         Labs/FirstLab/headers/BinaryTreeBase.tpp
         Interpreter/sources/lexer/lexer.cpp
         Interpreter/sources/parser/parser.cpp
+        Interpreter/sources/parser/modules/parseContext.cpp
+        Interpreter/sources/parser/modules/expressionParser.cpp
+        Interpreter/sources/parser/modules/statementParser.cpp
         Interpreter/headers/loader/loadState.h
         Interpreter/headers/loader/programLoader.h
         Interpreter/sources/loader/programLoader.cpp

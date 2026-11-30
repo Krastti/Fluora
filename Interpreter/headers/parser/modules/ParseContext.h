@@ -1,0 +1,32 @@
+#ifndef DATASTRUCTURES_PARSECONTEXT_H
+#define DATASTRUCTURES_PARSECONTEXT_H
+
+#include "Array/Array.h"
+#include "lexer/token.h"
+#include <cstddef>
+
+class ParseContext {
+public:
+  explicit ParseContext(const Array<Token>& tokens);
+
+  ParseContext(const ParseContext&) = delete;
+  ParseContext& operator=(const ParseContext&) = delete;
+
+  [[nodiscard]] const Array<Token>& tokens() const {
+    return tokens_;
+  }
+
+  [[nodiscard]] std::size_t position() const {
+    return position_;
+  }
+
+  void moveTo(std::size_t position);
+
+  [[nodiscard]] const Token& at(std::size_t position) const;
+
+private:
+  const Array<Token>& tokens_;
+  std::size_t position_ = 0;
+};
+
+#endif

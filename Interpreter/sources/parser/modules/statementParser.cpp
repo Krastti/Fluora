@@ -1,0 +1,248 @@
+#include "parser/modules/StatementParser.h"
+
+#include <algorithm>
+#include <stdexcept>
+#include <string>
+#include <utility>
+
+namespace {
+bool isUpdateOperator(const TokenType type) {
+  return type == TokenType::Increment || type == TokenType::Decrement;
+}
+}
+
+UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction, const bool inLoop) {
+  const auto& tokens = context.tokens();
+  const std::size_t position = context.position();
+  switch (context.at(position).type) {
+    case TokenType::Remember: {
+      const Token& name = requireToken(position + 1, TokenType::Identifier,
+                                      "Ожидалось имя переменной после remember");
+      requireToken(position + 2, TokenType::Equals,
+                   "Ожидался знак = после имени переменной");
+      context.moveTo(position + 3);
+      auto value = expressions.parseEquality();
+
+      return finish(UniquePtr<ast::Statement>(
+        new ast::Remember(name.lexeme, std::move(value))), context.position());
+    }
+    case TokenType::Identifier:
+    case TokenType::Increment:
+    case TokenType::Decrement: {
+      if (context.at(position).type == TokenType::Identifier) {
+        const TokenType operation = context.at(position + 1).type;
+        if (operation == TokenType::PlusEquals || operation == TokenType::MinusEquals) {
+          context.moveTo(position + 2);
+          auto value = expressions.parseEquality();
+          return finish(UniquePtr<ast::Statement>(
+              new ast::Remember(context.at(position).lexeme, std::move(value), operation)), context.position());
+        }
+        if (context.at(position).lexeme == "writeText" && operation == TokenType::LeftParen) {
+          context.moveTo(position);
+          auto call = expressions.parsePrimary();
+          return finish(UniquePtr<ast::Statement>(new ast::UpdateStatement(std::move(call))), context.position());
+        }
+        if (!isUpdateOperator(operation)) {
+          throw std::invalid_argument("Ожидался оператор изменения переменной после имени");
+        }
+      }
+      context.moveTo(position);
+      auto update = expressions.parseUnary();
+      return finish(UniquePtr<ast::Statement>(new ast::UpdateStatement(std::move(update))), context.position());
+    }
+    case TokenType::Print: {
+      context.moveTo(position + 1);
+      auto value = expressions.parseEquality();
+      return finish(UniquePtr<ast::Statement>(
+        new ast::Print(std::move(value))), context.position());
+    }
+    case TokenType::When: {
+      const TokenType firstConditionToken = context.at(position + 1).type;
+      if (firstConditionToken == TokenType::Newline || firstConditionToken == TokenType::EndOfFile) {
+        throw std::invalid_argument("Ожидалось условие после when");
+      }
+
+      context.moveTo(position + 1);
+      auto condition = expressions.parseEquality();
+      requireToken(context.position(), TokenType::Newline,
+                   "Ожидался перевод строки после условия when");
+
+      context.moveTo(context.position() + 1);
+      auto thenBranch = parseBody({TokenType::Otherwise, TokenType::End}, "when", inFunction, inLoop);
+      std::size_t endPosition = context.position();
+
+      Array<UniquePtr<ast::Statement>> otherwiseBranch;
+      if (context.at(endPosition).type == TokenType::Otherwise) {
+        requireToken(endPosition + 1, TokenType::Newline,
+                     "Ожидался перевод строки после otherwise");
+
+        context.moveTo(endPosition + 2);
+        auto branch = parseBody({TokenType::End}, "when", inFunction, inLoop);
+        otherwiseBranch = std::move(branch);
+        endPosition = context.position();
+      }
+
+      requireToken(endPosition, TokenType::End, "Ожидался end для блока when");
+      return finish(UniquePtr<ast::Statement>(
+        new ast::When(std::move(condition), std::move(thenBranch),
+                      std::move(otherwiseBranch))), endPosition + 1);
+    }
+    case TokenType::Repeat: {
+      requireToken(position + 1, TokenType::While, "Ожидался while после repeat");
+
+      const TokenType firstConditionToken = context.at(position + 2).type;
+      if (firstConditionToken == TokenType::Newline || firstConditionToken == TokenType::EndOfFile) {
+        throw std::invalid_argument("Ожидалось условие после repeat while");
+      }
+
+      context.moveTo(position + 2);
+      auto condition = expressions.parseEquality();
+      requireToken(context.position(), TokenType::Newline,
+                   "Ожидался перевод строки после условия repeat while");
+
+      context.moveTo(context.position() + 1);
+      auto body = parseBody({TokenType::End}, "repeat while", inFunction, true);
+      return finish(UniquePtr<ast::Statement>(
+        new ast::RepeatWhile(std::move(condition), std::move(body))), context.position() + 1);
+    }
+    case TokenType::For: {
+      const Token& name = requireToken(position + 1, TokenType::Identifier,
+                                      "Ожидалось имя переменной после for");
+      requireToken(position + 2, TokenType::In, "Ожидалось in после имени переменной");
+      requireToken(position + 3, TokenType::Range, "Ожидалось range после in");
+      requireToken(position + 4, TokenType::LeftParen, "Ожидалась открывающая скобка после range");
+
+      context.moveTo(position + 5);
+      auto stop = expressions.parseEquality();
+      requireToken(context.position(), TokenType::RightParen, "Ожидалась закрывающая скобка после аргумента range");
+      requireToken(context.position() + 1, TokenType::Newline,
+                   "Ожидался перевод строки после заголовка for");
+
+      context.moveTo(context.position() + 2);
+      auto body = parseBody({TokenType::End}, "for", inFunction, true);
+      return finish(UniquePtr<ast::Statement>(
+        new ast::For(name.lexeme, std::move(stop), std::move(body))), context.position() + 1);
+    }
+    case TokenType::Using:
+      throw std::invalid_argument("using допускается только в начале файла на верхнем уровне");
+    case TokenType::Function:
+      throw std::invalid_argument("Объявление функции допустимо только на верхнем уровне программы");
+    case TokenType::Return: {
+      if (!inFunction) throw std::invalid_argument("return допустим только внутри функции");
+      if (position + 1 >= tokens.size() || context.at(position + 1).type == TokenType::Newline ||
+          context.at(position + 1).type == TokenType::End || context.at(position + 1).type == TokenType::EndOfFile) {
+        throw std::invalid_argument("Ожидалось выражение после return");
+      }
+      context.moveTo(position + 1);
+      auto value = expressions.parseEquality();
+      return finish(UniquePtr<ast::Statement>(new ast::Return(std::move(value))), context.position());
+    }
+    case TokenType::Break:
+    case TokenType::Continue: {
+      const bool isBreak = context.at(position).type == TokenType::Break;
+      if (!inLoop) throw std::invalid_argument(std::string(isBreak ? "break" : "continue") + " допустим только внутри цикла");
+      context.moveTo(position + 1);
+      requireStatementEnd();
+      if (isBreak) return finish(UniquePtr<ast::Statement>(new ast::BreakStatement()), position + 1);
+      return finish(UniquePtr<ast::Statement>(new ast::ContinueStatement()), position + 1);
+    }
+    case TokenType::Otherwise:
+      throw std::invalid_argument("Неожиданный otherwise вне блока when");
+    case TokenType::End:
+      throw std::invalid_argument("Неожиданный end вне блока");
+    default:
+      throw std::invalid_argument("Неожиданный токен в начале инструкции");
+  }
+}
+
+UniquePtr<ast::Statement> StatementParser::parseFunction() {
+  const auto& tokens = context.tokens();
+  const std::size_t position = context.position();
+  const Token& name = requireToken(position + 1, TokenType::Identifier,
+                                  "Ожидалось имя функции после function");
+  requireToken(position + 2, TokenType::LeftParen,
+               "Ожидалась открывающая скобка после имени функции");
+
+  Array<std::string> parameters;
+  std::size_t next = position + 3;
+  if (next < tokens.size() && context.at(next).type != TokenType::RightParen) {
+    while (true) {
+      const Token& parameter = requireToken(next, TokenType::Identifier,
+                                           "Ожидалось имя параметра функции");
+      for (std::size_t i = 0; i < parameters.size(); ++i) {
+        if (parameters[i] == parameter.lexeme) {
+          throw std::invalid_argument("Повторяющееся имя параметра: " + parameter.lexeme);
+        }
+      }
+      parameters.push_back(parameter.lexeme);
+      ++next;
+      if (next >= tokens.size() || context.at(next).type != TokenType::Comma) break;
+      ++next;
+    }
+  }
+  requireToken(next, TokenType::RightParen,
+               "Ожидалась закрывающая скобка после списка параметров");
+  requireToken(next + 1, TokenType::Arrow,
+               "Ожидалась стрелка -> после списка параметров");
+
+  next += 2;
+  if (next < tokens.size() && context.at(next).type == TokenType::Newline) {
+    context.moveTo(next + 1);
+    auto body = parseBody({TokenType::End}, "function", true, false);
+    return finish(UniquePtr<ast::Statement>(
+        new ast::Function(name.lexeme, std::move(parameters), {}, std::move(body))), context.position() + 1);
+  }
+
+  context.moveTo(next);
+  auto result = expressions.parseEquality();
+  requireToken(context.position(), TokenType::End, "Ожидался end после выражения функции");
+  return finish(UniquePtr<ast::Statement>(
+      new ast::Function(name.lexeme, std::move(parameters), std::move(result))), context.position() + 1);
+}
+
+Array<UniquePtr<ast::Statement>> StatementParser::parseBody(const std::initializer_list<TokenType> terminators,
+                                     const char* blockName, const bool inFunction, const bool inLoop) {
+  const auto& tokens = context.tokens();
+  Array<UniquePtr<ast::Statement>> statements;
+  while (context.position() < tokens.size()) {
+    const std::size_t position = context.position();
+    const TokenType type = context.at(position).type;
+    if (type == TokenType::EndOfFile) break;
+    if (type == TokenType::Newline) {
+      context.moveTo(context.position() + 1);
+      continue;
+    }
+    if (std::ranges::find(terminators, type) != terminators.end()) {
+      return finish(std::move(statements), position);
+    }
+    if (type == TokenType::Otherwise) {
+      throw std::invalid_argument(std::string("Неожиданный otherwise в блоке ") + blockName);
+    }
+
+    context.moveTo(position);
+    auto statement = parseStatement(inFunction, inLoop);
+    statements.push_back(std::move(statement));
+    if (context.position() == tokens.size() || context.at(context.position()).type == TokenType::EndOfFile) break;
+    requireToken(context.position(), TokenType::Newline,
+                 "Ожидался перевод строки после инструкции в блоке");
+    context.moveTo(context.position() + 1);
+  }
+  throw std::invalid_argument(std::string("Ожидался end для блока ") + blockName);
+}
+
+void StatementParser::requireStatementEnd() {
+  const auto& tokens = context.tokens();
+  const std::size_t position = context.position();
+  if (position < tokens.size()) {
+    const TokenType type = context.at(position).type;
+    if (type == TokenType::Newline || type == TokenType::EndOfFile) return;
+  }
+  throw std::invalid_argument("Ожидался перевод строки или конец файла");
+}
+
+const Token& StatementParser::requireToken(const std::size_t position, const TokenType expected, const char* message) {
+  if (position >= context.tokens().size() || context.at(position).type != expected) {
+    throw std::invalid_argument(message);
+  }
+  return context.at(position);
+}
