@@ -24,6 +24,11 @@ public:
 
   [[nodiscard]] const Token& at(std::size_t position) const;
 
+  // Проверяет токен без сдвига курсора, сообщение задаёт вызывающий компонент
+  const Token& requireToken(
+    std::size_t position, TokenType expected, const char* message
+  );
+
 private:
   const Array<Token>& tokens_;
   std::size_t position_ = 0;

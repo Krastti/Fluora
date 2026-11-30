@@ -22,8 +22,6 @@ public:
 
   ast::ExpressionTree parseBinaryChain(OperandParser parseOperandAtNextLevel, std::initializer_list<TokenType> operations);
 private:
-  const Token& requireToken(std::size_t position, TokenType expected, const char* message) const;
-
   ParseContext& context;
 
   [[nodiscard]] ast::ExpressionTree finish(ast::ExpressionTree value, const std::size_t next) const {

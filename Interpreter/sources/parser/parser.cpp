@@ -3,15 +3,6 @@
 #include <stdexcept>
 #include <utility>
 
-namespace {
-const Token& requireToken(ParseContext& context, const std::size_t position, const TokenType expected, const char* message) {
-  if (position >= context.tokens().size() || context.at(position).type != expected) {
-    throw std::invalid_argument(message);
-  }
-  return context.at(position);
-}
-}
-
 Array<UniquePtr<ast::Statement>> Parser::parse(const Array<Token>& tokens) {
   auto file = parseFile(tokens);
   if (file.imports.size() != 0) {
@@ -30,40 +21,51 @@ Parser::ParsedFile Parser::parseFile(const Array<Token>& tokens, const SourceKin
   while (context.position() < tokens.size()) {
     const std::size_t position = context.position();
     const TokenType type = tokens[position].type;
-    if (type == TokenType::Newline) {
-      context.moveTo(context.position() + 1);
-      continue;
-    }
-    if (type == TokenType::EndOfFile) {
-      if (position != tokens.size() - 1) {
-        throw std::invalid_argument("Лишние токены после конца файла");
+
+    switch (type) {
+      case TokenType::Newline:
+        context.moveTo(context.position() + 1);
+        continue;
+      case TokenType::EndOfFile:
+        if (position != tokens.size() - 1) {
+          throw std::invalid_argument("Лишние токены после конца файла");
+        }
+        return file;
+      case TokenType::Using: {
+        if (file.statements.size() != 0) {
+          throw std::invalid_argument("using допускается только перед инструкциями и объявлениями функций");
+        }
+        const auto& path = context.requireToken(position + 1, TokenType::String,
+                                        "Ожидался путь в двойных кавычках после using");
+        if (path.lexeme.size() < 3 || path.lexeme.front() != '"' || path.lexeme.back() != '"') {
+          throw std::invalid_argument("Ожидался непустой путь в двойных кавычках после using");
+        }
+        context.moveTo(position + 2);
+        statements.requireStatementEnd();
+        file.imports.push_back(path.lexeme.substr(1, path.lexeme.size() - 2));
+        continue;
       }
-      return file;
-    }
-    if (type == TokenType::Using) {
-      if (file.statements.size() != 0) {
-        throw std::invalid_argument("using допускается только перед инструкциями и объявлениями функций");
-      }
-      const auto& path = requireToken(context, position + 1, TokenType::String,
-                                      "Ожидался путь в двойных кавычках после using");
-      if (path.lexeme.size() < 3 || path.lexeme.front() != '"' || path.lexeme.back() != '"') {
-        throw std::invalid_argument("Ожидался непустой путь в двойных кавычках после using");
-      }
-      context.moveTo(position + 2);
-      statements.requireStatementEnd();
-      file.imports.push_back(path.lexeme.substr(1, path.lexeme.size() - 2));
-      continue;
+      default:
+        break;
     }
     if (kind == SourceKind::Library && type != TokenType::Function && type != TokenType::Struct) {
       throw std::invalid_argument("На верхнем уровне библиотеки допускаются только using, объявления функций и структур");
     }
 
     context.moveTo(position);
-    // ReSharper disable once CppLocalVariableMayBeConst
-    auto parsedStatement = type == TokenType::Function
-      ? statements.parseFunction()
-      : type == TokenType::Struct ? statements.parseStruct()
-      : statements.parseStatement(false, false);
+    UniquePtr<ast::Statement> parsedStatement;
+    switch (type) {
+      case TokenType::Function:
+        parsedStatement = statements.parseFunction();
+        break;
+      case TokenType::Struct:
+        parsedStatement = statements.parseStruct();
+        break;
+      default:
+        parsedStatement = statements.parseStatement(false, false);
+        break;
+    }
+
     statements.requireStatementEnd();
     file.statements.push_back(std::move(parsedStatement));
   }

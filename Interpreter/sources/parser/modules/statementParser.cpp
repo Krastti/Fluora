@@ -17,25 +17,25 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
 
   switch (context.at(position).type) {
     case TokenType::Remember: {
-      const Token& name = requireToken(position + 1, TokenType::Identifier,
+      const Token& name = context.requireToken(position + 1, TokenType::Identifier,
                                       "Ожидалось имя переменной после remember");
       std::size_t next = position + 2;
       if (context.at(next).type == TokenType::Dot) {
         context.moveTo(position + 1);
         auto target = expressions.parseOperand();
         while (next < tokens.size() && context.at(next).type == TokenType::Dot) {
-          const auto& field = requireToken(next + 1, TokenType::Identifier,
+          const auto& field = context.requireToken(next + 1, TokenType::Identifier,
                                            "Ожидалось имя поля после точки");
           target = ast::ExpressionTree::makeField(std::move(target), field.lexeme);
           next += 2;
         }
-        requireToken(next, TokenType::Equals, "Ожидался знак = после поля");
+        context.requireToken(next, TokenType::Equals, "Ожидался знак = после поля");
         context.moveTo(next + 1);
         auto value = expressions.parseEquality();
         return finish(UniquePtr<ast::Statement>(
           new ast::FieldAssignment(std::move(target), std::move(value))), context.position());
       }
-      requireToken(position + 2, TokenType::Equals,
+      context.requireToken(position + 2, TokenType::Equals,
                    "Ожидался знак = после имени переменной");
       context.moveTo(position + 3);
       auto value = expressions.parseEquality();
@@ -81,7 +81,7 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
 
       context.moveTo(position + 1);
       auto condition = expressions.parseEquality();
-      requireToken(context.position(), TokenType::Newline,
+      context.requireToken(context.position(), TokenType::Newline,
                    "Ожидался перевод строки после условия when");
 
       context.moveTo(context.position() + 1);
@@ -90,7 +90,7 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
 
       Array<UniquePtr<ast::Statement>> otherwiseBranch;
       if (context.at(endPosition).type == TokenType::Otherwise) {
-        requireToken(endPosition + 1, TokenType::Newline,
+        context.requireToken(endPosition + 1, TokenType::Newline,
                      "Ожидался перевод строки после otherwise");
 
         context.moveTo(endPosition + 2);
@@ -99,13 +99,13 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
         endPosition = context.position();
       }
 
-      requireToken(endPosition, TokenType::End, "Ожидался end для блока when");
+      context.requireToken(endPosition, TokenType::End, "Ожидался end для блока when");
       return finish(UniquePtr<ast::Statement>(
         new ast::When(std::move(condition), std::move(thenBranch),
                       std::move(otherwiseBranch))), endPosition + 1);
     }
     case TokenType::Repeat: {
-      requireToken(position + 1, TokenType::While, "Ожидался while после repeat");
+      context.requireToken(position + 1, TokenType::While, "Ожидался while после repeat");
 
       const TokenType firstConditionToken = context.at(position + 2).type;
       if (firstConditionToken == TokenType::Newline || firstConditionToken == TokenType::EndOfFile) {
@@ -114,7 +114,7 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
 
       context.moveTo(position + 2);
       auto condition = expressions.parseEquality();
-      requireToken(context.position(), TokenType::Newline,
+      context.requireToken(context.position(), TokenType::Newline,
                    "Ожидался перевод строки после условия repeat while");
 
       context.moveTo(context.position() + 1);
@@ -123,16 +123,16 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
         new ast::RepeatWhile(std::move(condition), std::move(body))), context.position() + 1);
     }
     case TokenType::For: {
-      const Token& name = requireToken(position + 1, TokenType::Identifier,
+      const Token& name = context.requireToken(position + 1, TokenType::Identifier,
                                       "Ожидалось имя переменной после for");
-      requireToken(position + 2, TokenType::In, "Ожидалось in после имени переменной");
-      requireToken(position + 3, TokenType::Range, "Ожидалось range после in");
-      requireToken(position + 4, TokenType::LeftParen, "Ожидалась открывающая скобка после range");
+      context.requireToken(position + 2, TokenType::In, "Ожидалось in после имени переменной");
+      context.requireToken(position + 3, TokenType::Range, "Ожидалось range после in");
+      context.requireToken(position + 4, TokenType::LeftParen, "Ожидалась открывающая скобка после range");
 
       context.moveTo(position + 5);
       auto stop = expressions.parseEquality();
-      requireToken(context.position(), TokenType::RightParen, "Ожидалась закрывающая скобка после аргумента range");
-      requireToken(context.position() + 1, TokenType::Newline,
+      context.requireToken(context.position(), TokenType::RightParen, "Ожидалась закрывающая скобка после аргумента range");
+      context.requireToken(context.position() + 1, TokenType::Newline,
                    "Ожидался перевод строки после заголовка for");
 
       context.moveTo(context.position() + 2);
@@ -177,9 +177,9 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
 UniquePtr<ast::Statement> StatementParser::parseStruct() const {
   const auto& tokens = context.tokens();
   const std::size_t position = context.position();
-  const auto& name = requireToken(position + 1, TokenType::Identifier,
+  const auto& name = context.requireToken(position + 1, TokenType::Identifier,
                                    "Ожидалось имя структуры после struct");
-  requireToken(position + 2, TokenType::Newline,
+  context.requireToken(position + 2, TokenType::Newline,
                "Ожидался перевод строки после имени структуры");
   Array<std::string> fields;
   Array<ast::ExpressionTree> defaults;
@@ -189,7 +189,7 @@ UniquePtr<ast::Statement> StatementParser::parseStruct() const {
       ++next;
       continue;
     }
-    const auto& field = requireToken(next, TokenType::Identifier,
+    const auto& field = context.requireToken(next, TokenType::Identifier,
                                      "Ожидалось имя поля или end структуры");
     for (std::size_t i = 0; i < fields.size(); ++i) {
       if (fields[i] == field.lexeme) throw std::invalid_argument("Повторное поле структуры: " + field.lexeme);
@@ -203,27 +203,27 @@ UniquePtr<ast::Statement> StatementParser::parseStruct() const {
       next = context.position();
     }
     defaults.push_back(std::move(defaultValue));
-    requireToken(next, TokenType::Newline,
+    context.requireToken(next, TokenType::Newline,
                  "Ожидался перевод строки после имени поля");
     ++next;
   }
-  requireToken(next, TokenType::End, "Ожидался end структуры");
+  context.requireToken(next, TokenType::End, "Ожидался end структуры");
   return finish(UniquePtr<ast::Statement>(new ast::StructDeclaration(name.lexeme, std::move(fields), std::move(defaults))), next + 1);
 }
 
 UniquePtr<ast::Statement> StatementParser::parseFunction() {
   const auto& tokens = context.tokens();
   const std::size_t position = context.position();
-  const Token& name = requireToken(position + 1, TokenType::Identifier,
+  const Token& name = context.requireToken(position + 1, TokenType::Identifier,
                                   "Ожидалось имя функции после function");
-  requireToken(position + 2, TokenType::LeftParen,
+  context.requireToken(position + 2, TokenType::LeftParen,
                "Ожидалась открывающая скобка после имени функции");
 
   Array<std::string> parameters;
   std::size_t next = position + 3;
   if (next < tokens.size() && context.at(next).type != TokenType::RightParen) {
     while (true) {
-      const Token& parameter = requireToken(next, TokenType::Identifier,
+      const Token& parameter = context.requireToken(next, TokenType::Identifier,
                                            "Ожидалось имя параметра функции");
       for (std::size_t i = 0; i < parameters.size(); ++i) {
         if (parameters[i] == parameter.lexeme) {
@@ -236,9 +236,9 @@ UniquePtr<ast::Statement> StatementParser::parseFunction() {
       ++next;
     }
   }
-  requireToken(next, TokenType::RightParen,
+  context.requireToken(next, TokenType::RightParen,
                "Ожидалась закрывающая скобка после списка параметров");
-  requireToken(next + 1, TokenType::Arrow,
+  context.requireToken(next + 1, TokenType::Arrow,
                "Ожидалась стрелка -> после списка параметров");
 
   next += 2;
@@ -251,7 +251,7 @@ UniquePtr<ast::Statement> StatementParser::parseFunction() {
 
   context.moveTo(next);
   auto result = expressions.parseEquality();
-  requireToken(context.position(), TokenType::End, "Ожидался end после выражения функции");
+  context.requireToken(context.position(), TokenType::End, "Ожидался end после выражения функции");
   return finish(UniquePtr<ast::Statement>(
       new ast::Function(name.lexeme, std::move(parameters), std::move(result))), context.position() + 1);
 }
@@ -279,7 +279,7 @@ Array<UniquePtr<ast::Statement>> StatementParser::parseBody(const std::initializ
     auto statement = parseStatement(inFunction, inLoop);
     statements.push_back(std::move(statement));
     if (context.position() == tokens.size() || context.at(context.position()).type == TokenType::EndOfFile) break;
-    requireToken(context.position(), TokenType::Newline,
+    context.requireToken(context.position(), TokenType::Newline,
                  "Ожидался перевод строки после инструкции в блоке");
     context.moveTo(context.position() + 1);
   }
@@ -294,11 +294,4 @@ void StatementParser::requireStatementEnd() {
     if (type == TokenType::Newline || type == TokenType::EndOfFile) return;
   }
   throw std::invalid_argument("Ожидался перевод строки или конец файла");
-}
-
-const Token& StatementParser::requireToken(const std::size_t position, const TokenType expected, const char* message) const {
-  if (position >= context.tokens().size() || context.at(position).type != expected) {
-    throw std::invalid_argument(message);
-  }
-  return context.at(position);
 }

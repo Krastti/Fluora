@@ -1,3 +1,4 @@
+// ReSharper disable CppMemberFunctionMayBeConst
 #include "parser/modules/ParseContext.h"
 #include <stdexcept>
 
@@ -14,5 +15,12 @@ void ParseContext::moveTo(const std::size_t position) {
 
 const Token& ParseContext::at(const std::size_t position) const {
   if (position >= tokens_.size()) throw std::invalid_argument("Чтение за пределами токенов");
+  return tokens_[position];
+}
+
+const Token& ParseContext::requireToken(const std::size_t position, const TokenType expected, const char* message) {
+  if (position >= tokens_.size() || tokens_[position].type != expected) {
+    throw std::invalid_argument(message);
+  }
   return tokens_[position];
 }

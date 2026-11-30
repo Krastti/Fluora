@@ -2,6 +2,7 @@
 
 #include "lexer/lexer.h"
 #include "parser/parser.h"
+#include "parser/modules/ParseContext.h"
 #include "ast/visitors.h"
 
 #include <stdexcept>
@@ -1002,6 +1003,20 @@ TEST(ParserTests, StartsEachParseWithFreshCursorAfterSuccessAndFailure) {
   EXPECT_EQ(parser.parseFile(Lexer::tokenize("")).statements.size(), 0u);
 }
 
+TEST(ParserTests, RequiresTokenWithoutMovingCursorAndPreservesDiagnostic) {
+  const auto tokens = Lexer::tokenize("print 7");
+  ParseContext context(tokens);
+  EXPECT_EQ(&context.requireToken(1, TokenType::Number, "Ожидалось число"), &tokens[1]);
+  for (const auto position : {std::size_t{0}, tokens.size()}) {
+    try {
+      static_cast<void>(context.requireToken(position, TokenType::Number, "Ожидалось число"));
+      FAIL() << "Ожидалась ошибка типа или границы токенов";
+    } catch (const std::invalid_argument& error) {
+      EXPECT_EQ(std::string(error.what()), "Ожидалось число");
+    }
+  }
+  EXPECT_EQ(context.position(), 0u);
+}
 
 TEST(ParserTests, ParsesOptionalStructFieldDefaults) {
   const auto program = parse("struct Point\nx = 2 + 3\ny\nend\nprint 1");

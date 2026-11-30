@@ -30,7 +30,7 @@ ast::ExpressionTree ExpressionParser::parsePrimary() {
   const auto& tokens = context.tokens();
   const std::size_t position = context.position();
   if (position < tokens.size() && context.at(position).type == TokenType::Minus) {
-    const auto& number = requireToken(position + 1, TokenType::Number,
+    const auto& number = context.requireToken(position + 1, TokenType::Number,
                                       "Ожидалось число после минуса в отрицательном литерале");
     return finish(ast::ExpressionTree::makeLeaf(
         UniquePtr<ast::Expr>(new ast::NumberLiteral("-" + number.lexeme))), position + 2);
@@ -51,7 +51,7 @@ ast::ExpressionTree ExpressionParser::parsePrimary() {
         ++next;
       }
     }
-    requireToken(next, TokenType::RightParen, "Ожидалась закрывающая скобка вызова");
+    context.requireToken(next, TokenType::RightParen, "Ожидалась закрывающая скобка вызова");
     return finish(ast::ExpressionTree::makeLeaf(
         UniquePtr<ast::Expr>(new ast::Call(context.at(position).lexeme, std::move(arguments)))), next + 1);
   }
@@ -60,7 +60,7 @@ ast::ExpressionTree ExpressionParser::parsePrimary() {
   if (position < tokens.size() && context.at(position).type == TokenType::LeftParen) {
     context.moveTo(position + 1);
     auto inner = parseEquality();
-    requireToken(context.position(), TokenType::RightParen, "Ожидалась закрывающая скобка");
+    context.requireToken(context.position(), TokenType::RightParen, "Ожидалась закрывающая скобка");
     // Пропускаем закрывающую скобку. Отдельный узел для скобок не нужен.
     context.moveTo(context.position() + 1);
     return inner;
@@ -74,7 +74,7 @@ ast::ExpressionTree ExpressionParser::parsePostfix() {
   const std::size_t position = context.position();
   auto result = parsePrimary();
   while (context.position() < tokens.size() && context.at(context.position()).type == TokenType::Dot) {
-    const auto& field = requireToken(context.position() + 1, TokenType::Identifier,
+    const auto& field = context.requireToken(context.position() + 1, TokenType::Identifier,
                                      "Ожидалось имя поля после точки");
     result = ast::ExpressionTree::makeField(std::move(result), field.lexeme);
     context.moveTo(context.position() + 2);
@@ -88,7 +88,7 @@ ast::ExpressionTree ExpressionParser::parseUnary() {
   if (position < tokens.size()) {
     const auto& current = context.at(position);
     if (isUpdateOperator(current.type)) {
-      const auto& name = requireToken(position + 1, TokenType::Identifier,
+      const auto& name = context.requireToken(position + 1, TokenType::Identifier,
                                       "Ожидалось имя переменной после ++ или --");
       return finish(ast::ExpressionTree::makeLeaf(
           UniquePtr<ast::Expr>(new ast::Update(name.lexeme, current.type, false))), position + 2);
@@ -143,11 +143,4 @@ ast::ExpressionTree ExpressionParser::parseBinaryChain(const OperandParser parse
     );
   }
   return left;
-}
-
-const Token& ExpressionParser::requireToken(const std::size_t position, const TokenType expected, const char* message) const {
-  if (position >= context.tokens().size() || context.at(position).type != expected) {
-    throw std::invalid_argument(message);
-  }
-  return context.at(position);
 }

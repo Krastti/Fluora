@@ -25,8 +25,6 @@ public:
   void requireStatementEnd();
 
 private:
-  const Token& requireToken(std::size_t position, TokenType expected, const char* message) const;
-
   ParseContext& context;
   ExpressionParser& expressions;
 
