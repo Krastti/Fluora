@@ -1,3 +1,4 @@
+// ReSharper disable CppOverrideWithDifferentVisibility
 #ifndef DATASTRUCTURES_EXPRESSION_EVALUATOR_H
 #define DATASTRUCTURES_EXPRESSION_EVALUATOR_H
 
@@ -24,7 +25,7 @@ public:
   Value evaluate(const ast::Expr& expression);
   void evaluateDiscarded(const ast::Expr& expression);
   bool evaluateCondition(const ast::ExpressionTree& condition, const char* instruction);
-  double lookupNumber(const std::string& name) const;
+  [[nodiscard]] double lookupNumber(const std::string& name) const;
 
   // Только последнее поле пути присваивания может оставаться неинициализированным
   Value& resolveTarget(const ast::Expr& expression, bool allowUninitialized = false);

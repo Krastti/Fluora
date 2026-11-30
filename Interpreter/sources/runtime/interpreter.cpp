@@ -12,11 +12,15 @@ void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, st
   execute(statements, emptyInput, outputStream, trace);
 }
 
-void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, std::istream& inputStream,
-                          std::ostream& outputStream, Observer* trace) {
+void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements,
+    std::istream& inputStream,
+    std::ostream& outputStream, Observer* trace
+    )
+  {
   minilang::ExecutionContext context(inputStream, outputStream, trace);
   minilang::ExpressionEvaluator expressions(context);
   minilang::StatementExecutor executor(context, expressions);
+
   context.executeFunction = [&executor](const ast::Function& function, const Array<Value>& arguments) {
     return executor.executeFunction(function, arguments);
   };

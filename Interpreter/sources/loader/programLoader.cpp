@@ -138,8 +138,8 @@ PreparedProgram LoadState::loadProgram(const std::string& source, const LoadCont
       loadImport(import, frame.directory);
       continue;
     }
-    for (std::size_t i = 0; i < frame.parsed.statements.size(); ++i) {
-      program.statements.push_back(std::move(frame.parsed.statements[i]));
+    for (auto & statement : frame.parsed.statements) {
+      program.statements.push_back(std::move(statement));
     }
     if (!frame.path.empty()) files.at(frame.path.string()) = true;
     pending.pop();

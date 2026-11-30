@@ -191,8 +191,8 @@ UniquePtr<ast::Statement> StatementParser::parseStruct() const {
     }
     const auto& field = context.requireToken(next, TokenType::Identifier,
                                      "Ожидалось имя поля или end структуры");
-    for (std::size_t i = 0; i < fields.size(); ++i) {
-      if (fields[i] == field.lexeme) throw std::invalid_argument("Повторное поле структуры: " + field.lexeme);
+    for (const auto & i : fields) {
+      if (i == field.lexeme) throw std::invalid_argument("Повторное поле структуры: " + field.lexeme);
     }
     fields.push_back(field.lexeme);
     ++next;
@@ -225,8 +225,8 @@ UniquePtr<ast::Statement> StatementParser::parseFunction() {
     while (true) {
       const Token& parameter = context.requireToken(next, TokenType::Identifier,
                                            "Ожидалось имя параметра функции");
-      for (std::size_t i = 0; i < parameters.size(); ++i) {
-        if (parameters[i] == parameter.lexeme) {
+      for (const auto & i : parameters) {
+        if (i == parameter.lexeme) {
           throw std::invalid_argument("Повторяющееся имя параметра: " + parameter.lexeme);
         }
       }

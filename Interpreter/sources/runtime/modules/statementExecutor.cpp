@@ -47,11 +47,14 @@ void StatementExecutor::executeStatement(const ast::Statement& statement) {
   if (context.observer) context.observer->leaveCall(nullptr);
 }
 
+  // TODO Выяснить, почему внутри метода находится вложенная структура.
+  // TODO Выяснить, как можно упростить данный код и как он вообще работает.
 Value StatementExecutor::executeFunction(const ast::Function& function, const Array<Value>& arguments) {
   return context.environment.withFunctionScope(function.parameters, arguments, [&]() -> Value {
     Optional<Value> returnValue;
+
     // Вложенный вызов восстанавливает слот возврата и управление циклом вызывающей функции
-    struct RestoreCaller {
+    const struct RestoreCaller {
       ExecutionContext& context;
       Optional<Value>* returnSlot;
       LoopControl loopControl;
@@ -59,13 +62,18 @@ Value StatementExecutor::executeFunction(const ast::Function& function, const Ar
         context.currentReturn = returnSlot;
         context.loopControl = loopControl;
       }
-    } caller{context, context.currentReturn, context.loopControl};
+    } caller{.context = context, .returnSlot = context.currentReturn, .loopControl = context.loopControl};
+
     context.loopControl = LoopControl::None;
     context.currentReturn = &returnValue;
+
     executeStatements(function.body);
     context.loopControl = caller.loopControl;
+
     if (returnValue.has_value()) return std::move(returnValue.value());
+
     if (const auto* result = function.result.getRoot()) return expressions.evaluate(*result);
+
     throw std::invalid_argument("Ошибка выполнения: функция завершилась без return: " + function.name);
   });
 }

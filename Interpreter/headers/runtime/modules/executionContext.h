@@ -27,15 +27,19 @@ struct ExecutionContext {
   void leaveFailedCall() const noexcept;
 
   Environment environment;
+
   // Объявления заимствуются у AST на время запуска
   Map<std::string, const ast::StructDeclaration*> structures;
   Map<std::string, const ast::Function*> functions;
+
   // Слот принадлежит активному кадру функции
   Optional<Value>* currentReturn = nullptr;
   LoopControl loopControl = LoopControl::None;
+
   std::istream& input;
   std::ostream& output;
   RuntimeObserver* const observer;
+
   // Фасад связывает вызов функции из выражения с исполнением её тела
   std::function<Value(const ast::Function&, const Array<Value>&)> executeFunction;
 };

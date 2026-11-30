@@ -1,3 +1,4 @@
+// ReSharper disable CppOverrideWithDifferentVisibility
 #ifndef DATASTRUCTURES_STATEMENT_EXECUTOR_H
 #define DATASTRUCTURES_STATEMENT_EXECUTOR_H
 
