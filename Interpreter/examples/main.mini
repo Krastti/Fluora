@@ -1,13 +1,16 @@
-using "math.mini"
-using "random.mini"
-
-for i in range(10)
-    when i == 3
-        break
+function checkAge(age) ->
+    when age < 18
+        return "Действительно только для совершеннолетних."
+    otherwise
+        return "Доступ разрешен."
     end
-
-    print i
-    print " "
-    print random(i)
-    print " "
 end
+
+print "Как  зовут?"
+remember name = readLine()
+print "Привет, " + name + "!"
+
+print "Сколько вам лет?"
+remember age = readNumber()
+
+print checkAge(age)

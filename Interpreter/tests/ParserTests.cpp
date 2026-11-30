@@ -862,3 +862,28 @@ TEST(ParserTests, SignedNumberDispatchesDirectlyToNumberVisitor) {
   EXPECT_EQ(visitor.events[0], "print");
   EXPECT_EQ(visitor.events[1], "number:-5");
 }
+
+TEST(ParserTests, ParsesIoThroughOrdinaryCalls) {
+  for (const char* source : {"readLine()", "readNumber()", "readText(path)",
+                             "writeText(path, text)", "readLine(1)", "readText(1, 2)",
+                             "writeText(1, 2)", "ordinary(1, readNumber())"}) {
+    const auto program = parse(std::string("print ") + source);
+    const auto* print = dynamic_cast<const ast::Print*>(program[0].get());
+    ASSERT_NE(print, nullptr);
+    EXPECT_NE(dynamic_cast<const ast::Call*>(print->forOutput.getRoot()), nullptr);
+  }
+  const auto program = parse("writeText(path, text)");
+  const auto* statement = dynamic_cast<const ast::UpdateStatement*>(program[0].get());
+  ASSERT_NE(statement, nullptr);
+  const auto* call = dynamic_cast<const ast::Call*>(statement->expression.getRoot());
+  ASSERT_NE(call, nullptr);
+  EXPECT_EQ(call->name, "writeText");
+  EXPECT_EQ(call->arguments.size(), 2u);
+}
+
+TEST(ParserTests, RejectsMalformedIoCalls) {
+  for (const char* source : {"print readLine(", "print readNumber(,)",
+                             "print readText(1,)", "writeText(1 2)"}) {
+    EXPECT_THROW(parse(source), std::invalid_argument) << source;
+  }
+}

@@ -6,6 +6,10 @@
 #include <cmath>
 #include <cstdint>
 #include <ostream>
+#include <istream>
+#include <fstream>
+#include <sstream>
+#include <locale>
 #include <stdexcept>
 #include <string>
 #include <system_error>
@@ -64,12 +68,19 @@ Interpreter::Value applyNumericOperation(const TokenType operation, const double
 
 void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, std::ostream& outputStream,
                           Observer* trace) {
+  std::istringstream emptyInput;
+  execute(statements, emptyInput, outputStream, trace);
+}
+
+void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, std::istream& inputStream,
+                          std::ostream& outputStream, Observer* trace) {
   FunctionTable declarations;
   environment.reset();
   lastValue.reset();
   currentReturn = nullptr;
   loopControl = LoopControl::None;
   functions = &declarations;
+  input = &inputStream;
   output = &outputStream;
   observer = trace;
 
@@ -78,6 +89,7 @@ void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, st
   } catch (...) {
     // Поток и наблюдатель принадлежат вызывающему коду.
     functions = nullptr;
+    input = nullptr;
     output = nullptr;
     observer = nullptr;
     lastValue.reset();
@@ -86,6 +98,7 @@ void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, st
     throw;
   }
   functions = nullptr;
+  input = nullptr;
   output = nullptr;
   observer = nullptr;
   lastValue.reset();
@@ -168,6 +181,77 @@ void Interpreter::visit(const ast::StringLiteral& node) {
 }
 
 void Interpreter::visit(const ast::Call& node) {
+  const bool console = node.name == "readLine" || node.name == "readNumber";
+  const bool readFile = node.name == "readText";
+  const bool writeFile = node.name == "writeText";
+
+  if (console || readFile || writeFile) {
+    const std::size_t count = console ? 0 : (readFile ? 1 : 2);
+
+    if (node.arguments.size() != count) throw std::invalid_argument("Ошибка выполнения: неверное число аргументов: " + node.name);
+    
+    if (console) {
+      std::string line;
+
+      if (!input || !std::getline(*input, line) || input->bad()) {
+        throw std::runtime_error("Ошибка ввода: " + node.name);
+      }
+
+      if (!line.empty() && line.back() == '\r' && !input->eof()) line.pop_back();
+
+      if (node.name == "readLine") {
+        lastValue = Value{std::move(line)};
+      } else {
+        std::istringstream numberInput(line);
+        numberInput.imbue(std::locale::classic());
+        double number;
+        if (!(numberInput >> number) || !std::isfinite(number)) {
+          throw std::runtime_error("Ошибка ввода: readNumber ожидает число");
+        }
+        numberInput >> std::ws;
+        if (!numberInput.eof()) throw std::runtime_error("Ошибка ввода: readNumber: лишние символы");
+        lastValue = Value{number};
+      }
+      return;
+    }
+
+    Array<Value> arguments;
+
+    for (std::size_t i = 0; i < count; ++i) {
+      const auto* expression = node.arguments[i].getRoot();
+      if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует аргумент: " + node.name);
+      arguments.push_back(evaluate(*expression));
+      if (!std::holds_alternative<std::string>(arguments[i])) {
+        throw std::invalid_argument("Ошибка выполнения: " + node.name + " ожидает строки");
+      }
+    }
+
+    const auto& path = std::get<std::string>(arguments[0]);
+    const std::string error = "Ошибка выполнения: " + node.name + ": " + path;
+
+    if (path.find('\0') != std::string::npos) throw std::runtime_error(error);
+
+    if (readFile) {
+      std::ifstream file(path, std::ios::binary);
+      if (!file) throw std::runtime_error(error);
+      std::string text;
+      char buffer[4096];
+      while (file.read(buffer, sizeof(buffer)) || file.gcount() != 0) {
+        text.append(buffer, static_cast<std::size_t>(file.gcount()));
+      }
+      if (file.bad() || !file.eof()) throw std::runtime_error(error);
+      lastValue = Value{std::move(text)};
+    } else {
+      std::ofstream file(path, std::ios::binary | std::ios::trunc);
+      if (!file) throw std::runtime_error(error);
+      const auto& text = std::get<std::string>(arguments[1]);
+      file.write(text.data(), static_cast<std::streamsize>(text.size()));
+      file.close();
+      if (!file) throw std::runtime_error(error);
+      lastValue.reset();
+    }
+    return;
+  }
   if (!functions || !functions->containsKey(node.name)) {
     throw std::invalid_argument("Ошибка выполнения: неизвестная функция: " + node.name);
   }
@@ -276,6 +360,11 @@ void Interpreter::visit(const ast::Remember& node) {
 void Interpreter::visit(const ast::UpdateStatement& node) {
   const auto* expression = node.expression.getRoot();
   if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение изменения переменной");
+  if (const auto* call = dynamic_cast<const ast::Call*>(expression); call && call->name == "writeText") {
+    call->accept(*this);
+    lastValue.reset();
+    return;
+  }
   evaluate(*expression);
 }
 

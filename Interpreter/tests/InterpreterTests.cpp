@@ -6,6 +6,9 @@
 #include "parser/parser.h"
 
 #include <iomanip>
+#include <filesystem>
+#include <fstream>
+#include <chrono>
 #include <locale>
 #include <sstream>
 #include <stdexcept>
@@ -949,4 +952,122 @@ TEST(InterpreterTests, FailedConcatenationPreservesOnlyCompletedPrints) {
         std::invalid_argument);
     EXPECT_EQ(output.str(), "before\n");
   }
+}
+
+namespace {
+std::string runWithInput(const std::string& source, const std::string& text) {
+  Interpreter interpreter;
+  std::istringstream input(text);
+  std::ostringstream output;
+  interpreter.execute(parseProgram(source), input, output);
+  return output.str();
+}
+
+class IoFiles : public testing::Test {
+protected:
+  std::filesystem::path directory;
+  std::filesystem::path original;
+  void SetUp() override {
+    original = std::filesystem::current_path();
+    const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
+    directory = std::filesystem::temp_directory_path() / ("minilang-io-" + std::to_string(stamp));
+    ASSERT_TRUE(std::filesystem::create_directory(directory));
+  }
+  void TearDown() override {
+    std::filesystem::current_path(original);
+    std::filesystem::remove_all(directory);
+  }
+  std::string quotedPath(const std::string& name) const {
+    return "\"" + (directory / name).string() + "\"";
+  }
+};
+}
+
+TEST(InterpreterTests, ReadsLinesAndNumbersWithoutChangingPrint) {
+  EXPECT_EQ(runWithInput("print readLine()\nprint readLine()\nprint readNumber()\nprint 7",
+                         "hello\r\n\n  -1.25e2  \n"), "hello\n\n-125.0\n7.0\n");
+  EXPECT_EQ(runWithInput("print readLine()", "last"), "last\n");
+  EXPECT_EQ(runWithInput("print readLine()", "last\r"), "last\r\n");
+  EXPECT_EQ(runWithInput("print readNumber()", "+2.5"), "2.5\n");
+}
+
+TEST(InterpreterTests, RejectsInvalidConsoleInputAndMissingStream) {
+  for (const char* text : {"", "\n", " \t\n", "12x\n", "12 3\n", "nan\n", "1e999\n"}) {
+    EXPECT_THROW(runWithInput("print readNumber()", text), std::runtime_error) << text;
+  }
+  EXPECT_THROW(runWithInput("print readLine()", ""), std::runtime_error);
+  EXPECT_THROW(runProgram("print readLine()"), std::runtime_error);
+  Interpreter interpreter;
+  std::istringstream broken;
+  broken.setstate(std::ios::badbit);
+  std::ostringstream output;
+  EXPECT_THROW(interpreter.execute(parseProgram("print readLine()"), broken, output), std::runtime_error);
+}
+
+TEST(InterpreterTests, ClearsInputReferenceAfterFailureAndSuccess) {
+  Interpreter interpreter;
+  std::ostringstream output;
+  {
+    std::istringstream input("bad\n");
+    EXPECT_THROW(interpreter.execute(parseProgram("print readNumber()"), input, output), std::runtime_error);
+  }
+  {
+    std::istringstream input("ok\n");
+    interpreter.execute(parseProgram("print readLine()"), input, output);
+  }
+  EXPECT_THROW(interpreter.execute(parseProgram("print readLine()"), output), std::runtime_error);
+  interpreter.execute(parseProgram("print 1"), output);
+  EXPECT_EQ(output.str(), "ok\n1.0\n");
+}
+
+TEST(InterpreterTests, RejectsIoArityAndArgumentTypes) {
+  for (const char* source : {"print readLine(1)", "print readNumber(1)", "print readText()",
+                             "print readText(1)", "print readText(1, 2)", "writeText()",
+                             "writeText(1, 2)", "writeText(\"x\", 2)", "writeText(1, \"x\")",
+                             "writeText(\"x\")"}) {
+    EXPECT_THROW(runProgram(source), std::invalid_argument) << source;
+  }
+}
+
+TEST_F(IoFiles, ReadsCompleteAndEmptyFiles) {
+  const std::string content = "first\r\nsecond\nlast";
+  { std::ofstream file(directory / "input text", std::ios::binary); file << content; }
+  { std::ofstream file(directory / "empty"); }
+  EXPECT_EQ(runProgram("print readText(" + quotedPath("input text") + ")"), content + "\n");
+  EXPECT_EQ(runProgram("print readText(" + quotedPath("empty") + ")"), "\n");
+}
+
+TEST_F(IoFiles, CreatesOverwritesAndTruncatesFilesWithoutNewline) {
+  const auto path = quotedPath("output text");
+  EXPECT_EQ(runProgram("writeText(" + path + ", \"long text\")"), "");
+  EXPECT_EQ(runProgram("print readText(" + path + ")"), "long text\n");
+  runProgram("writeText(" + path + ", \"short\")");
+  { std::ifstream file(directory / "output text", std::ios::binary);
+    std::ostringstream text; text << file.rdbuf(); EXPECT_EQ(text.str(), "short"); }
+  runProgram("writeText(" + path + ", \"\")");
+  EXPECT_EQ(std::filesystem::file_size(directory / "output text"), 0u);
+}
+
+TEST_F(IoFiles, ReportsOperationAndPathOnFileFailure) {
+  for (const std::string operation : {"readText", "writeText"}) {
+    const auto missing = (directory / "missing" / "file").string();
+    const auto source = operation == "readText" ? "print readText(\"" + missing + "\")"
+                                               : "writeText(\"" + missing + "\", \"x\")";
+    try {
+      runProgram(source);
+      FAIL() << "Ожидалась ошибка файла";
+    } catch (const std::runtime_error& error) {
+      EXPECT_NE(std::string(error.what()).find(operation), std::string::npos);
+      EXPECT_NE(std::string(error.what()).find(missing), std::string::npos);
+    }
+  }
+  EXPECT_THROW(runProgram("print readText(" + quotedPath("") + ")"), std::runtime_error);
+}
+
+TEST_F(IoFiles, ResolvesRelativePathsFromProcessDirectory) {
+  { std::ofstream file(directory / "relative"); file << "relative content"; }
+  std::filesystem::current_path(directory);
+  EXPECT_EQ(runProgram("print readText(\"relative\")"), "relative content\n");
+  runProgram("writeText(\"result\", \"saved\")");
+  EXPECT_TRUE(std::filesystem::exists(directory / "result"));
 }

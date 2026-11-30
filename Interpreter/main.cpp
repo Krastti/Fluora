@@ -28,7 +28,7 @@ int main(int argc, char* argv[]) {
 
     stage = "выполнения";
     Interpreter interpreter;
-    interpreter.execute(program.statements, std::cout);
+    interpreter.execute(program.statements, std::cin, std::cout);
     std::cout.flush();
     if (!std::cout) throw std::runtime_error("Не удалось записать результат");
     return 0;

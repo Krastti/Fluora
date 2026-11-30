@@ -28,6 +28,10 @@ public:
   void execute(const Array<UniquePtr<ast::Statement>>& statements, std::ostream& output,
                Observer* trace = nullptr);
 
+  // Потоки принадлежат вызывающему коду и должны жить до конца исполнения
+  void execute(const Array<UniquePtr<ast::Statement>>& statements, std::istream& input,
+               std::ostream& output, Observer* trace = nullptr);
+
   void visit(const ast::NumberLiteral& node) override;
   void visit(const ast::Identifier& node) override;
   void visit(const ast::StringLiteral& node) override;
@@ -58,6 +62,7 @@ private:
   Optional<Value>* currentReturn = nullptr;
   enum class LoopControl { None, Break, Continue };
   LoopControl loopControl = LoopControl::None;
+  std::istream* input = nullptr;
   std::ostream* output = nullptr;
   Observer* observer = nullptr;
 

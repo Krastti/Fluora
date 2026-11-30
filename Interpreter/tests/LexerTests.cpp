@@ -2,6 +2,7 @@
 
 #include "lexer/lexer.h"
 
+#include <cstddef>
 #include <stdexcept>
 #include <string>
 
@@ -224,4 +225,50 @@ TEST(LexerTests, KeepsMinusSeparateFromNumbersAndRecognizesDecrement) {
   for (std::size_t i = 0; i < 13; ++i) EXPECT_EQ(tokens[i].type, expected[i]);
   EXPECT_EQ(tokens[1].lexeme, "5");
   EXPECT_EQ(tokens[3].lexeme, "0.5");
+}
+
+TEST(LexerTests, TokenizesIoCallsWithExactTypesAndLexemes) {
+  const auto tokens = Lexer::tokenize(
+      "readLine() readNumber() readText(\"input.txt\") writeText(\"output.txt\",\"text\")");
+  const Token expected[] = {
+    {TokenType::Identifier, "readLine"},
+    {TokenType::LeftParen, "("}, {TokenType::RightParen, ")"},
+    {TokenType::Identifier, "readNumber"},
+    {TokenType::LeftParen, "("}, {TokenType::RightParen, ")"},
+    {TokenType::Identifier, "readText"}, {TokenType::LeftParen, "("},
+    {TokenType::String, "\"input.txt\""}, {TokenType::RightParen, ")"},
+    {TokenType::Identifier, "writeText"}, {TokenType::LeftParen, "("},
+    {TokenType::String, "\"output.txt\""}, {TokenType::Comma, ","},
+    {TokenType::String, "\"text\""}, {TokenType::RightParen, ")"},
+    {TokenType::EndOfFile, ""}
+  };
+  ASSERT_EQ(tokens.size(), sizeof(expected) / sizeof(expected[0]));
+  for (std::size_t i = 0; i < tokens.size(); ++i) {
+    SCOPED_TRACE(i);
+    EXPECT_EQ(tokens[i].type, expected[i].type);
+    EXPECT_EQ(tokens[i].lexeme, expected[i].lexeme);
+  }
+}
+
+TEST(LexerTests, IgnoresSpacesAndTabsBetweenIoCallTokens) {
+  const char* compact[] = {
+    "readLine()", "readNumber()", "readText(\"input.txt\")",
+    "writeText(\"output.txt\",\"text\")"
+  };
+  const char* spaced[] = {
+    " \treadLine \t( \t) \t", " \treadNumber \t( \t) \t",
+    " \treadText \t( \t\"input.txt\" \t) \t",
+    " \twriteText \t( \t\"output.txt\" \t, \t\"text\" \t) \t"
+  };
+  for (std::size_t call = 0; call < sizeof(compact) / sizeof(compact[0]); ++call) {
+    SCOPED_TRACE(compact[call]);
+    const auto expected = Lexer::tokenize(compact[call]);
+    const auto tokens = Lexer::tokenize(spaced[call]);
+    ASSERT_EQ(tokens.size(), expected.size());
+    for (std::size_t i = 0; i < tokens.size(); ++i) {
+      SCOPED_TRACE(i);
+      EXPECT_EQ(tokens[i].type, expected[i].type);
+      EXPECT_EQ(tokens[i].lexeme, expected[i].lexeme);
+    }
+  }
 }

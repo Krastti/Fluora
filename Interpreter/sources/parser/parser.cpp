@@ -98,6 +98,13 @@ Parser::ParsedStatement Parser::parseStatement(const Array<Token>& tokens, const
             .nextPosition = value.nextPosition
           };
         }
+        if (tokens[position].lexeme == "writeText" && operation == TokenType::LeftParen) {
+          auto call = parsePrimary(tokens, position);
+          return {
+            .statement = UniquePtr<ast::Statement>(new ast::UpdateStatement(std::move(call.expression))),
+            .nextPosition = call.nextPosition
+          };
+        }
         if (!isUpdateOperator(operation)) {
           throw std::invalid_argument("Ожидался оператор изменения переменной после имени");
         }
