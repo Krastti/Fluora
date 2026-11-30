@@ -22,7 +22,7 @@ public:
     bool inFunction, bool inLoop
   );
 
-  void requireStatementEnd();
+  void requireStatementEnd() const;
 
 private:
   ParseContext& context;

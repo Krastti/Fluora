@@ -286,7 +286,7 @@ Array<UniquePtr<ast::Statement>> StatementParser::parseBody(const std::initializ
   throw std::invalid_argument(std::string("Ожидался end для блока ") + blockName);
 }
 
-void StatementParser::requireStatementEnd() {
+void StatementParser::requireStatementEnd() const {
   const auto& tokens = context.tokens();
   const std::size_t position = context.position();
   if (position < tokens.size()) {
