@@ -13,6 +13,7 @@ public:
 
   ast::ExpressionTree parseOperand();
   ast::ExpressionTree parsePrimary();
+  ast::ExpressionTree parsePostfix();
   ast::ExpressionTree parseUnary();
   ast::ExpressionTree parseMultiplication();
   ast::ExpressionTree parseAddition();
@@ -21,9 +22,9 @@ public:
 
   ast::ExpressionTree parseBinaryChain(OperandParser parseOperandAtNextLevel, std::initializer_list<TokenType> operations);
 private:
-  ParseContext& context;
+  const Token& requireToken(std::size_t position, TokenType expected, const char* message) const;
 
-  const Token& requireToken(std::size_t position, TokenType expected, const char* message);
+  ParseContext& context;
 
   [[nodiscard]] ast::ExpressionTree finish(ast::ExpressionTree value, const std::size_t next) const {
     context.moveTo(next);

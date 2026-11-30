@@ -7,6 +7,27 @@
 
 namespace ast {
 
+FieldAccess::FieldAccess(std::string field) : field(std::move(field)) {}
+
+StructDeclaration::StructDeclaration(std::string name, Array<std::string> fields,
+                                     Array<ExpressionTree> defaults)
+    : name(std::move(name)), fields(std::move(fields)), defaults(std::move(defaults)) {}
+
+FieldAssignment::FieldAssignment(ExpressionTree target, ExpressionTree right)
+    : target(std::move(target)), right(std::move(right)) {}
+
+void FieldAccess::accept(ExprVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
+void StructDeclaration::accept(StatementVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
+void FieldAssignment::accept(StatementVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
 NumberLiteral::NumberLiteral(std::string lexeme) : lexeme(std::move(lexeme)) {}
 
 StringLiteral::StringLiteral(std::string lexeme) : lexeme(std::move(lexeme)) {}

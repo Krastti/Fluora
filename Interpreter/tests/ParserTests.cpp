@@ -888,6 +888,100 @@ TEST(ParserTests, RejectsMalformedIoCalls) {
   }
 }
 
+TEST(ParserTests, ParsesStructFieldsInOrderAndEmptyStruct) {
+  const auto program = parse("struct Point\n x\n\n y\nend\nstruct Empty\nend");
+  ASSERT_EQ(program.size(), 2u);
+  const auto* point = dynamic_cast<const ast::StructDeclaration*>(program[0].get());
+  ASSERT_NE(point, nullptr);
+  EXPECT_EQ(point->name, "Point");
+  ASSERT_EQ(point->fields.size(), 2u);
+  EXPECT_EQ(point->fields[0], "x");
+  EXPECT_EQ(point->fields[1], "y");
+  const auto* empty = dynamic_cast<const ast::StructDeclaration*>(program[1].get());
+  ASSERT_NE(empty, nullptr);
+  EXPECT_EQ(empty->fields.size(), 0u);
+  const auto library = Parser::parseFile(Lexer::tokenize("struct P\nx\nend"), Parser::SourceKind::Library);
+  ASSERT_EQ(library.statements.size(), 1u);
+  EXPECT_NE(dynamic_cast<const ast::StructDeclaration*>(library.statements[0].get()), nullptr);
+}
+
+TEST(ParserTests, RejectsMalformedAndNestedStructDeclarations) {
+  for (const char* source : {"struct", "struct P", "struct P\nx", "struct P\nx\n",
+      "struct P\nx\nx\nend", "struct P\nx =\nend", "struct P\nprint 1\nend",
+      "struct P\nx y\nend", "struct P\nstruct Q\nend\nend",
+      "when 1 == 1\nstruct P\nend\nend"}) {
+    EXPECT_THROW(parse(source), std::invalid_argument) << source;
+  }
+}
+
+TEST(ParserTests, BindsFieldChainsBeforeArithmeticAndSupportsExpressionObjects) {
+  const auto program = parse("print p.inner.x + 1\nprint make().x\nprint (p).y");
+  const auto* print = dynamic_cast<const ast::Print*>(program[0].get());
+  ASSERT_NE(print, nullptr);
+  const auto* sum = dynamic_cast<const ast::Binary*>(print->forOutput.getRoot());
+  ASSERT_NE(sum, nullptr);
+  const auto* x = dynamic_cast<const ast::FieldAccess*>(sum->leftOperand());
+  ASSERT_NE(x, nullptr);
+  EXPECT_EQ(x->field, "x");
+  const auto* inner = dynamic_cast<const ast::FieldAccess*>(x->object());
+  ASSERT_NE(inner, nullptr);
+  EXPECT_EQ(inner->field, "inner");
+  const auto* p = dynamic_cast<const ast::Identifier*>(inner->object());
+  ASSERT_NE(p, nullptr);
+  EXPECT_EQ(p->name, "p");
+  const auto* callPrint = dynamic_cast<const ast::Print*>(program[1].get());
+  ASSERT_NE(callPrint, nullptr);
+  const auto* field = dynamic_cast<const ast::FieldAccess*>(callPrint->forOutput.getRoot());
+  ASSERT_NE(field, nullptr);
+  EXPECT_NE(dynamic_cast<const ast::Call*>(field->object()), nullptr);
+  EXPECT_EQ(print->forOutput.size(), 5u);
+}
+
+TEST(ParserTests, ParsesFieldAssignmentSeparatelyFromVariableAssignment) {
+  const auto program = parse("remember p.inner.x = q.y + 1\nremember a = p.x");
+  const auto* assignment = dynamic_cast<const ast::FieldAssignment*>(program[0].get());
+  ASSERT_NE(assignment, nullptr);
+  const auto* target = dynamic_cast<const ast::FieldAccess*>(assignment->target.getRoot());
+  ASSERT_NE(target, nullptr);
+  EXPECT_EQ(target->field, "x");
+  EXPECT_NE(dynamic_cast<const ast::FieldAccess*>(target->object()), nullptr);
+  EXPECT_NE(dynamic_cast<const ast::Binary*>(assignment->right.getRoot()), nullptr);
+  EXPECT_NE(dynamic_cast<const ast::Remember*>(program[1].get()), nullptr);
+}
+
+TEST(ParserTests, RejectsIncompleteFieldAccessAndUnsupportedFieldUpdates) {
+  for (const char* source : {"print p.", "print p..x", "print p.end", "remember p.x =",
+      "remember p.x 2", "remember p.x += 1", "remember p.x++", "p.x = 1",
+      "print p.x++", "remember make().x = 1", "print .5"}) {
+    EXPECT_THROW(parse(source), std::invalid_argument) << source;
+  }
+}
+
+TEST(ParserTests, DispatchesStructNodesAndRejectsUnsupportedVisitors) {
+  class StructVisitor : public RecordingVisitor {
+  public:
+    bool declaration = false;
+    bool assignment = false;
+    bool access = false;
+    void visit(const ast::StructDeclaration&) override { declaration = true; }
+    void visit(const ast::FieldAssignment&) override { assignment = true; }
+    void visit(const ast::FieldAccess&) override { access = true; }
+  } visitor;
+  const auto program = parse("struct P\nx\nend\nremember p.x = 1\nprint p.x");
+  program[0]->accept(visitor);
+  program[1]->accept(visitor);
+  const auto* print = dynamic_cast<const ast::Print*>(program[2].get());
+  ASSERT_NE(print, nullptr);
+  print->forOutput.getRoot()->accept(visitor);
+  EXPECT_TRUE(visitor.declaration);
+  EXPECT_TRUE(visitor.assignment);
+  EXPECT_TRUE(visitor.access);
+  RecordingVisitor unsupported;
+  EXPECT_THROW(program[0]->accept(unsupported), std::logic_error);
+  EXPECT_THROW(program[1]->accept(unsupported), std::logic_error);
+  EXPECT_THROW(print->forOutput.getRoot()->accept(unsupported), std::logic_error);
+}
+
 TEST(ParserTests, StartsEachParseWithFreshCursorAfterSuccessAndFailure) {
   Parser parser;
   const auto tokens = Lexer::tokenize("print 7");
@@ -906,4 +1000,15 @@ TEST(ParserTests, StartsEachParseWithFreshCursorAfterSuccessAndFailure) {
   ASSERT_NE(number, nullptr);
   EXPECT_EQ(number->lexeme, "7");
   EXPECT_EQ(parser.parseFile(Lexer::tokenize("")).statements.size(), 0u);
+}
+
+
+TEST(ParserTests, ParsesOptionalStructFieldDefaults) {
+  const auto program = parse("struct Point\nx = 2 + 3\ny\nend\nprint 1");
+  ASSERT_EQ(program.size(), 2u);
+  const auto* declaration = dynamic_cast<const ast::StructDeclaration*>(program[0].get());
+  ASSERT_NE(declaration, nullptr);
+  ASSERT_EQ(declaration->defaults.size(), 2u);
+  EXPECT_NE(dynamic_cast<const ast::Binary*>(declaration->defaults[0].getRoot()), nullptr);
+  EXPECT_EQ(declaration->defaults[1].getRoot(), nullptr);
 }

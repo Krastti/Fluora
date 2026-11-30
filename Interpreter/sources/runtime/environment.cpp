@@ -22,6 +22,10 @@ const Environment::Value& Environment::lookup(const std::string& name) const {
   return variables.at(name);
 }
 
+Environment::Value& Environment::lookupMutable(const std::string& name) {
+  return const_cast<Value&>(lookup(name));
+}
+
 void Environment::assign(const std::string& name, Value value) {
   if (auto* local = findLocalScope(name)) {
     local->at(name) = std::move(value);

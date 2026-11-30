@@ -5,6 +5,7 @@
 #include "Array/Array.h"
 #include "RedBlackTree.h"
 #include "Stack/stack.h"
+#include "value.h"
 
 #include <cstddef>
 #include <string>
@@ -15,8 +16,7 @@ namespace minilang {
 // Окружение
 class Environment {
 public:
-  // Значение MiniLang при выполнении: число, логическое значение или строка.
-  using Value = std::variant<double, bool, std::string>;
+  using Value = minilang::Value;
   using Variables = Map<std::string, Value>;
 
   Environment() = default;
@@ -26,6 +26,8 @@ public:
   void reset();
   [[nodiscard]] const Value& lookup(const std::string& name) const;
   void assign(const std::string& name, Value value);
+  // Возвращает существующее значение по тем же правилам видимости, что и lookup
+  Value& lookupMutable(const std::string& name);
 
   // Ссылка на счётчик действует только во время вызова run.
   template<typename Run>

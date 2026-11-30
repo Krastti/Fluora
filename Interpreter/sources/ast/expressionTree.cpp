@@ -34,6 +34,18 @@ ExpressionTree ExpressionTree::makeBinary(const TokenType operation, ExpressionT
   return tree;
 }
 
+ExpressionTree ExpressionTree::makeField(ExpressionTree&& object, std::string field) {
+  if (!object.root) throw std::invalid_argument("Ожидался объект для доступа к полю");
+  ExpressionTree tree;
+  auto* node = new FieldAccess(std::move(field));
+  node->left = std::exchange(object.root, nullptr);
+  node->left->parent = node;
+  tree.root = node;
+  tree.nodeCount = object.nodeCount + 1;
+  object.nodeCount = 0;
+  return tree;
+}
+
 const Expr* ExpressionTree::getRoot() const noexcept {
   return root;
 }

@@ -24,6 +24,26 @@ struct ContinueStatement : Statement {
   void accept(StatementVisitor& visitor) const override;
 };
 
+struct StructDeclaration : Statement {
+  std::string name;
+  Array<std::string> fields;
+
+  // Пустое дерево в позиции поля означает отсутствие значения по умолчанию
+  Array<ExpressionTree> defaults;
+
+  StructDeclaration(std::string name, Array<std::string> fields,
+                    Array<ExpressionTree> defaults = {});
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct FieldAssignment : Statement {
+  ExpressionTree target;
+  ExpressionTree right;
+
+  FieldAssignment(ExpressionTree target, ExpressionTree right);
+  void accept(StatementVisitor& visitor) const override;
+};
+
 struct Remember : Statement {
   std::string variable;
   ExpressionTree right;

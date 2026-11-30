@@ -49,6 +49,8 @@ enum class TokenType {
   Using,
   Break,
   Continue,
+  Struct,
+  Dot,
 };
 
 #endif // DATASTRUCTURES_TOKEN_TYPE_H

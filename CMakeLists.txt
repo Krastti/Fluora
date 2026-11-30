@@ -118,6 +118,8 @@ add_library(MiniLangCore STATIC
         Interpreter/headers/ast/expressionTree.h
         Interpreter/sources/ast/expressionTree.cpp
         Interpreter/sources/ast/ast.cpp
+        Interpreter/headers/runtime/value.h
+        Interpreter/sources/runtime/value.cpp
         Interpreter/sources/runtime/environment.cpp
         Interpreter/sources/runtime/interpreter.cpp
 )

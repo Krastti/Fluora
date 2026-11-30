@@ -32,6 +32,9 @@ public:
   void execute(const Array<UniquePtr<ast::Statement>>& statements, std::istream& input,
                std::ostream& output, Observer* trace = nullptr);
 
+  void visit(const ast::StructDeclaration& node) override;
+  void visit(const ast::FieldAccess& node) override;
+  void visit(const ast::FieldAssignment& node) override;
   void visit(const ast::NumberLiteral& node) override;
   void visit(const ast::Identifier& node) override;
   void visit(const ast::StringLiteral& node) override;
@@ -53,7 +56,10 @@ public:
 private:
   using FunctionTable = Map<std::string, const ast::Function*>;
 
+  using StructTable = Map<std::string, const ast::StructDeclaration*>;
+
   minilang::Environment environment;
+  StructTable* structures = nullptr;
   FunctionTable* functions = nullptr;
 
   // visit возвращает void, поэтому результат выражения сохраняем отдельно.
@@ -68,6 +74,9 @@ private:
 
   // Забирает результат после accept, до перехода к следующему выражению.
   Value evaluate(const ast::Expr& expression);
+  // Разрешает только путь от существующей переменной через поля
+  // Только последнее поле цели присваивания может ещё не иметь значения
+  Value& resolveTarget(const ast::Expr& expression, bool allowUninitialized = false);
   double lookupNumber(const std::string& name) const;
   bool evaluateCondition(const ast::ExpressionTree& condition, const char* instruction);
   void executeStatements(const Array<UniquePtr<ast::Statement>>& statements);

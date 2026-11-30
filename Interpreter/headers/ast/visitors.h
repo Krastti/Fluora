@@ -1,8 +1,13 @@
 #ifndef DATASTRUCTURES_AST_VISITORS_H
 #define DATASTRUCTURES_AST_VISITORS_H
 
+#include <stdexcept>
+
 namespace ast {
 
+struct FieldAccess;
+struct StructDeclaration;
+struct FieldAssignment;
 struct NumberLiteral;
 struct Identifier;
 struct StringLiteral;
@@ -23,6 +28,10 @@ struct ContinueStatement;
 struct ExprVisitor {
   virtual ~ExprVisitor() = default;
 
+  // Пока потребитель не поддерживает поля, обход завершается явной ошибкой
+  virtual void visit(const FieldAccess&) {
+    throw std::logic_error("Посетитель не поддерживает чтение поля");
+  }
   virtual void visit(const NumberLiteral& node) = 0;
   virtual void visit(const Identifier& node) = 0;
   virtual void visit(const StringLiteral& node) = 0;
@@ -34,6 +43,13 @@ struct ExprVisitor {
 struct StatementVisitor {
   virtual ~StatementVisitor() = default;
 
+  // Объявления и присваивания ещё не имеют семантики выполнения
+  virtual void visit(const StructDeclaration&) {
+    throw std::logic_error("Посетитель не поддерживает объявление структуры");
+  }
+  virtual void visit(const FieldAssignment&) {
+    throw std::logic_error("Посетитель не поддерживает присваивание полю");
+  }
   virtual void visit(const Remember& node) = 0;
   virtual void visit(const Print& node) = 0;
   virtual void visit(const Return& node) = 0;

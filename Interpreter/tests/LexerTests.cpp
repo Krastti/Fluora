@@ -272,3 +272,14 @@ TEST(LexerTests, IgnoresSpacesAndTabsBetweenIoCallTokens) {
     }
   }
 }
+
+TEST(LexerTests, TokenizesStructAndFieldAccessWithoutChangingDecimals) {
+  const auto tokens = Lexer::tokenize("struct structure p.x 1.25 .");
+  const TokenType expected[] = {TokenType::Struct, TokenType::Identifier,
+    TokenType::Identifier, TokenType::Dot, TokenType::Identifier,
+    TokenType::Number, TokenType::Dot, TokenType::EndOfFile};
+  ASSERT_EQ(tokens.size(), 8u);
+  for (std::size_t i = 0; i < tokens.size(); ++i) EXPECT_EQ(tokens[i].type, expected[i]);
+  EXPECT_EQ(tokens[1].lexeme, "structure");
+  EXPECT_EQ(tokens[5].lexeme, "1.25");
+}

@@ -75,6 +75,17 @@ struct Update : Expr {
   void accept(ExprVisitor& visitor) const override;
 };
 
+struct FieldAccess : Expr {
+  std::string field;
+
+  [[nodiscard]] const Expr* object() const noexcept { return leftChild(); }
+  void accept(ExprVisitor& visitor) const override;
+
+private:
+  friend class ExpressionTree;
+  explicit FieldAccess(std::string field);
+};
+
 struct Binary : Expr {
   TokenType operation;
 

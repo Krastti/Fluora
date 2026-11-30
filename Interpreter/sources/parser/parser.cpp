@@ -54,14 +54,15 @@ Parser::ParsedFile Parser::parseFile(const Array<Token>& tokens, const SourceKin
       file.imports.push_back(path.lexeme.substr(1, path.lexeme.size() - 2));
       continue;
     }
-    if (kind == SourceKind::Library && type != TokenType::Function) {
-      throw std::invalid_argument("На верхнем уровне библиотеки допускаются только using и объявления функций");
+    if (kind == SourceKind::Library && type != TokenType::Function && type != TokenType::Struct) {
+      throw std::invalid_argument("На верхнем уровне библиотеки допускаются только using, объявления функций и структур");
     }
 
     context.moveTo(position);
     // ReSharper disable once CppLocalVariableMayBeConst
     auto parsedStatement = type == TokenType::Function
       ? statements.parseFunction()
+      : type == TokenType::Struct ? statements.parseStruct()
       : statements.parseStatement(false, false);
     statements.requireStatementEnd();
     file.statements.push_back(std::move(parsedStatement));

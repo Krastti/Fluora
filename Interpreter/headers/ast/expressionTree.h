@@ -6,6 +6,7 @@
 #include "expressions.h"
 
 #include <cstddef>
+#include <string>
 
 namespace ast {
 
@@ -21,6 +22,9 @@ public:
   // Создаёт узел операции и присоединяет к нему два непустых дерева как левую и правую ветви.
   // После успешного объединения оба исходных дерева пусты.
   static ExpressionTree makeBinary(TokenType operation, ExpressionTree&& left, ExpressionTree&& right);
+
+  // Присоединяет выражение объекта как единственную ветвь доступа к полю
+  static ExpressionTree makeField(ExpressionTree&& object, std::string field);
 
   // Указатель остаётся действительным, пока узел принадлежит живому дереву.
   [[nodiscard]] const Expr* getRoot() const noexcept;

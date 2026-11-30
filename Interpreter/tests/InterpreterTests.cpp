@@ -1071,3 +1071,172 @@ TEST_F(IoFiles, ResolvesRelativePathsFromProcessDirectory) {
   runProgram("writeText(\"result\", \"saved\")");
   EXPECT_TRUE(std::filesystem::exists(directory / "result"));
 }
+
+TEST(InterpreterTests, CreatesStructsAndUpdatesTypedFields) {
+  EXPECT_EQ(runProgram(
+      "struct Point\nx\ny\nend\nstruct Empty\nend\n"
+      "remember empty = Empty()\nremember p = Point(10, 20)\n"
+      "print p.x\nremember p.y = p.x + 5\nprint p.y\n"
+      "remember p.x = \"ready\"\nprint p.x\nremember p.y = 1 < 2\nprint p.y"),
+      "10.0\n15.0\nready\ntrue\n");
+}
+
+TEST(InterpreterTests, DeepCopiesNestedStructAssignmentsAndSelfAssignment) {
+  EXPECT_EQ(runProgram(
+      "struct Box\nitem\nend\nremember a = Box(Box(1))\nremember b = a\n"
+      "remember b.item.item = 9\nprint a.item.item\nprint b.item.item\n"
+      "remember a = a\nremember a.item = a\nprint a.item.item.item"),
+      "1.0\n9.0\n1.0\n");
+}
+
+TEST(InterpreterTests, PassesAndReturnsStructsByValue) {
+  EXPECT_EQ(runProgram(
+      "struct Point\nx\nend\n"
+      "function changed(p) ->\nremember p.x = 7\nreturn p\nend\n"
+      "remember p = Point(1)\nremember q = changed(p)\nprint p.x\nprint q.x\n"
+      "print changed(p).x"), "1.0\n7.0\n7.0\n");
+}
+
+TEST(InterpreterTests, EvaluatesConstructorArgumentsOnceInOrder) {
+  EXPECT_EQ(runProgram(
+      "struct Point\nx\ny\nend\nremember i = 0\n"
+      "remember p = Point(++i, ++i)\nprint p.x\nprint p.y\nprint i"),
+      "1.0\n2.0\n2.0\n");
+}
+
+TEST(InterpreterTests, ResolvesFieldTargetAfterRhsChangesItsObject) {
+  EXPECT_EQ(runProgram(
+      "struct Box\nitem\nend\nremember p = Box(Box(1))\n"
+      "function change() ->\nremember p.item = Box(5)\nreturn 9\nend\n"
+      "remember p.item.item = change()\nprint p.item.item"), "9.0\n");
+}
+
+TEST(InterpreterTests, ReportsInvalidStructOperationsExplicitly) {
+  const std::string declaration = "struct P\nx\nend\n";
+  for (const char* source : {"remember p = P()\nprint p.x", "remember p = P(1, 2)",
+      "print missing.x", "print P(1).missing", "print 1.5.x",
+      "remember p = P(1)\nremember p.missing = 2",
+      "remember p = P(1)\nremember p.x.y = 2", "print P(1)",
+      "print P(1) + 2", "print \"p=\" + P(1)", "print P(1) == P(1)"}) {
+    EXPECT_THROW(runProgram(declaration + source), std::invalid_argument) << source;
+  }
+}
+
+TEST(InterpreterTests, RejectsConflictingStructDeclarations) {
+  for (const char* source : {"struct P\nend\nstruct P\nend",
+      "struct P\nend\nfunction P() ->\nreturn 1\nend",
+      "function P() ->\nreturn 1\nend\nstruct P\nend",
+      "struct readNumber\nend", "function readNumber() ->\nreturn 1\nend"}) {
+    EXPECT_THROW(runProgram(source), std::invalid_argument) << source;
+  }
+  auto program = parseProgram("struct P\nx\nend");
+  auto* declaration = dynamic_cast<ast::StructDeclaration*>(program[0].get());
+  ASSERT_NE(declaration, nullptr);
+  declaration->fields.push_back("x");
+  Interpreter interpreter;
+  std::ostringstream output;
+  EXPECT_THROW(interpreter.execute(program, output), std::invalid_argument);
+}
+
+TEST(InterpreterTests, ClearsStructRegistryAndFunctionScopesAfterRunsAndErrors) {
+  Interpreter interpreter;
+  std::ostringstream output;
+  const auto good = parseProgram("struct P\nx\nend\nprint P(3).x");
+  interpreter.execute(good, output);
+  interpreter.execute(good, output);
+  EXPECT_EQ(output.str(), "3.0\n3.0\n");
+  EXPECT_THROW(interpreter.execute(parseProgram("remember p = P(1)"), output), std::invalid_argument);
+  const auto bad = parseProgram("struct P\nx\nend\nfunction bad(p) ->\nreturn p.missing\nend\nprint bad(P(1))");
+  EXPECT_THROW(interpreter.execute(bad, output), std::invalid_argument);
+  interpreter.execute(good, output);
+  EXPECT_EQ(output.str(), "3.0\n3.0\n3.0\n");
+}
+
+TEST(InterpreterTests, StructValueCopiesAndMovesOwnedFields) {
+  UniquePtr<minilang::StructInstance> instance(new minilang::StructInstance);
+  instance->typeName = "P";
+  instance->fields.insert("x", 1.0);
+  minilang::StructValue original(std::move(instance));
+  minilang::StructValue copy(original);
+  copy.get().fields.at("x") = 2.0;
+  const auto& constant = original;
+  EXPECT_EQ(std::get<double>(constant.get().fields.at("x")), 1.0);
+  original = copy;
+  original = original;
+  minilang::StructValue moved(std::move(copy));
+  original = std::move(moved);
+  EXPECT_EQ(std::get<double>(original.get().fields.at("x")), 2.0);
+  EXPECT_THROW(moved.get(), std::logic_error);
+  EXPECT_THROW((minilang::StructValue(UniquePtr<minilang::StructInstance>{})), std::invalid_argument);
+}
+
+TEST(InterpreterTests, MutableEnvironmentLookupUsesVisibleScopesAndRejectsMissingNames) {
+  minilang::Environment environment;
+  environment.assign("x", 1.0);
+  environment.lookupMutable("x") = 2.0;
+  environment.withLoopVariable("x", [&](auto&) {
+    environment.lookupMutable("x") = 3.0;
+    EXPECT_EQ(std::get<double>(environment.lookup("x")), 3.0);
+  });
+  EXPECT_EQ(std::get<double>(environment.lookup("x")), 2.0);
+  EXPECT_THROW(environment.lookupMutable("missing"), std::invalid_argument);
+}
+
+TEST(InterpreterTests, UsesStructDefaultsAndPositionalOverrides) {
+  EXPECT_EQ(runProgram(
+      "struct Point\nx = 5\ny = 10\nend\n"
+      "remember a = Point()\nremember b = Point(7)\nremember c = Point(8, 9)\n"
+      "print a.x\nprint a.y\nprint b.x\nprint b.y\nprint c.y"),
+      "5.0\n10.0\n7.0\n10.0\n9.0\n");
+}
+
+TEST(InterpreterTests, EvaluatesOnlyMissingDefaultsForEachConstructionInOrder) {
+  EXPECT_EQ(runProgram(
+      "struct Pair\nx = ++i\ny = ++i\nend\nremember i = 0\n"
+      "remember a = Pair()\nremember b = Pair(20)\nremember c = Pair(30, 40)\n"
+      "print a.x\nprint a.y\nprint b.y\nprint i"),
+      "1.0\n2.0\n3.0\n3.0\n");
+}
+
+TEST(InterpreterTests, CreatesIndependentNestedDefaultsAndRejectsExcessArguments) {
+  EXPECT_EQ(runProgram(
+      "struct Point\nx = 5\nend\nstruct Box\nname\nitem = Point()\nend\n"
+      "remember a = Box(\"a\")\nremember b = Box(\"b\")\n"
+      "remember a.item.x = 9\nprint b.item.x\nprint a.item.x"), "5.0\n9.0\n");
+  for (const char* call : {"P(1, 2, 3)"}) {
+    EXPECT_THROW(runProgram(std::string("struct P\nx = 5\ny\nend\nremember p = ") + call),
+                 std::invalid_argument);
+  }
+  EXPECT_THROW(runProgram("struct P\nx = missing\nend\nremember p = P()"), std::invalid_argument);
+}
+
+TEST(InterpreterTests, CreatesAndAssignsUninitializedStructFields) {
+  EXPECT_EQ(runProgram(
+      "struct Point\nx = 5\ny\nend\nremember p = Point()\n"
+      "print p.x\nremember p.y = 10\nprint p.y\n"
+      "remember q = Point(20)\nremember q.y = 30\nprint q.x\nprint q.y"),
+      "5.0\n10.0\n20.0\n30.0\n");
+}
+
+TEST(InterpreterTests, RejectsUninitializedReadsAndIntermediateAssignmentPaths) {
+  const std::string declaration = "struct Box\nitem\nend\nremember p = Box()\n";
+  for (const char* operation : {"print p.item", "remember x = p.item", "remember p.item.x = 1"}) {
+    try {
+      runProgram(declaration + operation);
+      FAIL() << "Ожидалась ошибка чтения поля";
+    } catch (const std::invalid_argument& error) {
+      EXPECT_EQ(std::string(error.what()), "Ошибка выполнения: поле не инициализировано: item");
+    }
+  }
+  EXPECT_EQ(runProgram(declaration + "remember p.item = Box()\nremember p.item.item = 7\nprint p.item.item"),
+            "7.0\n");
+}
+
+TEST(InterpreterTests, PreservesUninitializedFieldsInIndependentCopiesAndFunctionArguments) {
+  const std::string program =
+      "struct Box\nitem\nend\nfunction changed(b) ->\nremember b.item = 7\nreturn b\nend\n"
+      "remember a = Box()\nremember b = a\nremember b.item = 9\n"
+      "remember c = changed(a)\nprint b.item\nprint c.item\n";
+  EXPECT_EQ(runProgram(program), "9.0\n7.0\n");
+  EXPECT_THROW(runProgram(program + "print a.item"), std::invalid_argument);
+}

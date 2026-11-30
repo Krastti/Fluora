@@ -69,6 +69,19 @@ ast::ExpressionTree ExpressionParser::parsePrimary() {
   return parseOperand();
 }
 
+ast::ExpressionTree ExpressionParser::parsePostfix() {
+  const auto& tokens = context.tokens();
+  const std::size_t position = context.position();
+  auto result = parsePrimary();
+  while (context.position() < tokens.size() && context.at(context.position()).type == TokenType::Dot) {
+    const auto& field = requireToken(context.position() + 1, TokenType::Identifier,
+                                     "Ожидалось имя поля после точки");
+    result = ast::ExpressionTree::makeField(std::move(result), field.lexeme);
+    context.moveTo(context.position() + 2);
+  }
+  return result;
+}
+
 ast::ExpressionTree ExpressionParser::parseUnary() {
   const auto& tokens = context.tokens();
   const std::size_t position = context.position();
@@ -87,7 +100,7 @@ ast::ExpressionTree ExpressionParser::parseUnary() {
     }
   }
   context.moveTo(position);
-  return parsePrimary();
+  return parsePostfix();
 }
 
 ast::ExpressionTree ExpressionParser::parseMultiplication() {
@@ -132,7 +145,7 @@ ast::ExpressionTree ExpressionParser::parseBinaryChain(const OperandParser parse
   return left;
 }
 
-const Token& ExpressionParser::requireToken(const std::size_t position, const TokenType expected, const char* message) {
+const Token& ExpressionParser::requireToken(const std::size_t position, const TokenType expected, const char* message) const {
   if (position >= context.tokens().size() || context.at(position).type != expected) {
     throw std::invalid_argument(message);
   }

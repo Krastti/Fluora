@@ -17,6 +17,23 @@
 #include <variant>
 
 namespace {
+bool isBuiltin(const std::string& name) {
+  return name == "readLine" || name == "readNumber" || name == "readText" || name == "writeText";
+}
+
+Interpreter::Value& lookupField(Interpreter::Value& object, const std::string& field,
+                                const bool allowUninitialized = false) {
+  auto* structure = std::get_if<minilang::StructValue>(&object);
+  if (!structure) throw std::invalid_argument("Ошибка выполнения: поле доступно только у структуры");
+  auto& fields = structure->get().fields;
+  if (!fields.containsKey(field)) throw std::invalid_argument("Ошибка выполнения: неизвестное поле: " + field);
+  auto& value = fields.at(field);
+  if (!allowUninitialized && std::holds_alternative<minilang::UninitializedField>(value)) {
+    throw std::invalid_argument("Ошибка выполнения: поле не инициализировано: " + field);
+  }
+  return value;
+}
+
 std::string formatValue(const Interpreter::Value& value) {
   if (const auto* number = std::get_if<double>(&value)) {
     char buffer[128];
@@ -32,7 +49,8 @@ std::string formatValue(const Interpreter::Value& value) {
     return text;
   }
   if (const auto* boolean = std::get_if<bool>(&value)) return *boolean ? "true" : "false";
-  return std::get<std::string>(value);
+  if (const auto* text = std::get_if<std::string>(&value)) return *text;
+  throw std::invalid_argument("Ошибка выполнения: вывод структуры не поддерживается");
 }
 
 Interpreter::Value applyNumericOperation(const TokenType operation, const double left, const double right) {
@@ -75,6 +93,8 @@ void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, st
 void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, std::istream& inputStream,
                           std::ostream& outputStream, Observer* trace) {
   FunctionTable declarations;
+  StructTable structDeclarations;
+  structures = &structDeclarations;
   environment.reset();
   lastValue.reset();
   currentReturn = nullptr;
@@ -89,6 +109,7 @@ void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, st
   } catch (...) {
     // Поток и наблюдатель принадлежат вызывающему коду.
     functions = nullptr;
+    structures = nullptr;
     input = nullptr;
     output = nullptr;
     observer = nullptr;
@@ -98,6 +119,7 @@ void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, st
     throw;
   }
   functions = nullptr;
+  structures = nullptr;
   input = nullptr;
   output = nullptr;
   observer = nullptr;
@@ -157,6 +179,45 @@ bool Interpreter::evaluateCondition(const ast::ExpressionTree& condition, const 
                                 " должно быть логическим");
   }
   return *boolean;
+}
+
+void Interpreter::visit(const ast::StructDeclaration& node) {
+  if (!structures || !functions) throw std::logic_error("Struct можно выполнять только во время execute");
+  if (structures->containsKey(node.name) || functions->containsKey(node.name) || isBuiltin(node.name)) {
+    throw std::invalid_argument("Ошибка выполнения: имя уже занято: " + node.name);
+  }
+  for (std::size_t i = 0; i < node.fields.size(); ++i) {
+    for (std::size_t j = 0; j < i; ++j) {
+      if (node.fields[i] == node.fields[j]) throw std::invalid_argument("Ошибка выполнения: повторное поле: " + node.fields[i]);
+    }
+  }
+  structures->insert(node.name, &node);
+}
+
+void Interpreter::visit(const ast::FieldAccess& node) {
+  if (!node.object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
+  Value object = evaluate(*node.object());
+  lastValue = lookupField(object, node.field);
+}
+
+Interpreter::Value& Interpreter::resolveTarget(const ast::Expr& expression, const bool allowUninitialized) {
+  if (const auto* name = dynamic_cast<const ast::Identifier*>(&expression)) {
+    return environment.lookupMutable(name->name);
+  }
+  if (const auto* field = dynamic_cast<const ast::FieldAccess*>(&expression)) {
+    if (!field->object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
+    return lookupField(resolveTarget(*field->object()), field->field, allowUninitialized);
+  }
+  throw std::invalid_argument("Ошибка выполнения: ожидался путь к полю переменной");
+}
+
+void Interpreter::visit(const ast::FieldAssignment& node) {
+  if (!dynamic_cast<const ast::FieldAccess*>(node.target.getRoot()) || !node.right.getRoot()) {
+    throw std::invalid_argument("Ошибка выполнения: некорректное присваивание полю");
+  }
+  // Вызов в правой части может заменить объект, поэтому ссылку получаем после вычисления
+  Value value = evaluate(*node.right.getRoot());
+  resolveTarget(*node.target.getRoot(), true) = std::move(value);
 }
 
 void Interpreter::visit(const ast::NumberLiteral& node) {
@@ -252,6 +313,28 @@ void Interpreter::visit(const ast::Call& node) {
     }
     return;
   }
+  if (structures && structures->containsKey(node.name)) {
+    const auto& declaration = *structures->at(node.name);
+    if (declaration.defaults.size() != 0 && declaration.defaults.size() != declaration.fields.size()) {
+      throw std::invalid_argument("Ошибка выполнения: неверное число значений полей по умолчанию: " + node.name);
+    }
+    if (node.arguments.size() > declaration.fields.size()) {
+      throw std::invalid_argument("Ошибка выполнения: неверное число аргументов структуры: " + node.name);
+    }
+    UniquePtr<minilang::StructInstance> instance(new minilang::StructInstance);
+    instance->typeName = node.name;
+    for (std::size_t i = 0; i < declaration.fields.size(); ++i) {
+      const auto* argument = i < node.arguments.size() ? node.arguments[i].getRoot()
+        : declaration.defaults.size() != 0 ? declaration.defaults[i].getRoot() : nullptr;
+      if (i < node.arguments.size() && !argument) {
+        throw std::invalid_argument("Ошибка выполнения: отсутствует аргумент структуры: " + node.name);
+      }
+      instance->fields.insert(declaration.fields[i],
+                             argument ? evaluate(*argument) : Value{minilang::UninitializedField{}});
+    }
+    lastValue = Value{minilang::StructValue(std::move(instance))};
+    return;
+  }
   if (!functions || !functions->containsKey(node.name)) {
     throw std::invalid_argument("Ошибка выполнения: неизвестная функция: " + node.name);
   }
@@ -334,7 +417,7 @@ void Interpreter::visit(const ast::Update& node) {
 
 void Interpreter::visit(const ast::Function& node) {
   if (!functions) throw std::logic_error("Function можно выполнять только во время execute");
-  if (functions->containsKey(node.name)) {
+  if (functions->containsKey(node.name) || (structures && structures->containsKey(node.name)) || isBuiltin(node.name)) {
     throw std::invalid_argument("Ошибка выполнения: повторное объявление функции: " + node.name);
   }
   functions->insert(node.name, &node);

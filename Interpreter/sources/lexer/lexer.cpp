@@ -88,6 +88,7 @@ StateMachine<State, Event> makeLexerMachine() {
   machine.addTransition(State::Start, State::AfterMinus, Event::MinusSign);
   machine.addTransition(State::Start, State::AfterBang, Event::Bang);
   machine.addTransition(State::Start, State::SingleSymbol, Event::SingleSymbol);
+  machine.addTransition(State::Start, State::SingleSymbol, Event::Dot);
   machine.addTransition(State::AfterEquals, State::TwoCharOperator, Event::EqualsSign);
   machine.addTransition(State::AfterLess, State::TwoCharOperator, Event::EqualsSign);
   machine.addTransition(State::AfterGreater, State::TwoCharOperator, Event::EqualsSign);
@@ -130,6 +131,9 @@ Array<Token> Lexer::tokenize(const std::string& source) {
       continue;
     }
 
+    if (source[position] == '.' && position + 1 < source.size() && isDigit(source[position + 1])) {
+      throw std::invalid_argument("Ожидалось имя поля после точки");
+    }
     const std::size_t start = position;
     machine.reset();
     // Символ без перехода остаётся на этой позиции для следующего токена.
@@ -149,6 +153,7 @@ Array<Token> Lexer::tokenize(const std::string& source) {
       case State::ReadingWord:
         type = TokenType::Identifier;
         if (source.compare(start, length, "remember") == 0) type = TokenType::Remember;
+        else if (source.compare(start, length, "struct") == 0) type = TokenType::Struct;
         else if (source.compare(start, length, "print") == 0) type = TokenType::Print;
         else if (source.compare(start, length, "when") == 0) type = TokenType::When;
         else if (source.compare(start, length, "otherwise") == 0) type = TokenType::Otherwise;
@@ -215,6 +220,7 @@ TokenType Lexer::singleSymbolType(const char symbol) {
     case '(': return TokenType::LeftParen;
     case ')': return TokenType::RightParen;
     case ',': return TokenType::Comma;
+    case '.': return TokenType::Dot;
     default:
       throw std::logic_error("Неизвестный односимвольный токен");
   }
