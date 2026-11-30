@@ -20,6 +20,7 @@ public:
     virtual ~Observer() = default;
     virtual void enterStatement(const ast::Statement& statement) = 0;
     virtual void enterExpression(const ast::Expr& expression) = 0;
+
     // Значение передаётся только при успешном завершении evaluate.
     virtual void leaveCall(const Value* value) = 0;
   };
