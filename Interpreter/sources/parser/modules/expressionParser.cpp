@@ -11,7 +11,7 @@ bool isUpdateOperator(const TokenType type) {
 }
 }
 
-ast::ExpressionTree ExpressionParser::parseOperand() {
+ast::ExpressionTree ExpressionParser::parseOperand() const {
   const auto& tokens = context.tokens();
   const std::size_t position = context.position();
   if (position >= tokens.size()) {

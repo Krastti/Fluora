@@ -11,7 +11,7 @@ public:
 
   using OperandParser = ast::ExpressionTree (ExpressionParser::*)();
 
-  ast::ExpressionTree parseOperand();
+  ast::ExpressionTree parseOperand() const;
   ast::ExpressionTree parsePrimary();
   ast::ExpressionTree parsePostfix();
   ast::ExpressionTree parseUnary();
