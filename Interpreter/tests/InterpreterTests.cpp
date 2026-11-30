@@ -2,6 +2,7 @@
 
 #include "runtime/environment.h"
 #include "runtime/interpreter.h"
+#include "runtime/modules/observer.h"
 #include "lexer/lexer.h"
 #include "parser/parser.h"
 
@@ -13,6 +14,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <type_traits>
 #include <utility>
 #include <variant>
 
@@ -633,12 +635,13 @@ TEST(InterpreterTests, BalancesObserverEventsAndCleansScopesAfterEarlyReturn) {
 }
 
 TEST(InterpreterTests, ReportsObserverEventsInOrderAcrossForScope) {
-  struct RecordingObserver : Interpreter::Observer {
+  static_assert(std::is_same_v<Interpreter::Observer, minilang::RuntimeObserver>);
+  struct RecordingObserver : minilang::RuntimeObserver {
     std::ostringstream events;
 
     void enterStatement(const ast::Statement&) override { events << "statement\n"; }
     void enterExpression(const ast::Expr&) override { events << "expression\n"; }
-    void leaveCall(const Interpreter::Value* value) override {
+    void leaveCall(const Value* value) override {
       if (value) events << "value " << std::get<double>(*value) << '\n';
       else events << "end statement\n";
     }
@@ -661,6 +664,49 @@ TEST(InterpreterTests, ReportsObserverEventsInOrderAcrossForScope) {
             "statement\nexpression\nexpression\nvalue 0\nexpression\nvalue 2\nvalue 2\nend statement\n"
             "end statement\n"
             "statement\nexpression\nvalue 1\nend statement\n");
+}
+
+TEST(InterpreterTests, LeavesFailedExpressionsBeforeTheirEnclosingCalls) {
+  struct RecordingObserver : minilang::RuntimeObserver {
+    std::string events;
+
+    void enterStatement(const ast::Statement&) override { events += 'S'; }
+    void enterExpression(const ast::Expr&) override { events += 'E'; }
+    void leaveCall(const Value* value) override { events += value ? 'V' : '-'; }
+  } observer;
+
+  Interpreter interpreter;
+  std::ostringstream failed;
+  EXPECT_THROW(interpreter.execute(parseProgram("print 1 + missing"), failed, &observer),
+               std::invalid_argument);
+  EXPECT_EQ(observer.events, "SEEVE---");
+  EXPECT_TRUE(failed.str().empty());
+}
+
+TEST(InterpreterTests, CanRunAgainAfterObserverThrows) {
+  struct ThrowingObserver : minilang::RuntimeObserver {
+    void enterStatement(const ast::Statement&) override {}
+    void enterExpression(const ast::Expr&) override {}
+    void leaveCall(const Value* value) override {
+      if (value) throw std::runtime_error("observer");
+      ++emptyReturns;
+    }
+
+    int emptyReturns = 0;
+  };
+
+  Interpreter interpreter;
+  const auto program = parseProgram("print 3");
+  {
+    ThrowingObserver observer;
+    std::ostringstream failed;
+    EXPECT_THROW(interpreter.execute(program, failed, &observer), std::runtime_error);
+    EXPECT_EQ(observer.emptyReturns, 1);
+    EXPECT_TRUE(failed.str().empty());
+  }
+  std::ostringstream output;
+  interpreter.execute(program, output);
+  EXPECT_EQ(output.str(), "3.0\n");
 }
 
 TEST(InterpreterTests, NestedBlocksShareVariablesAndRepeatWhileChecksEachIteration) {
@@ -817,12 +863,12 @@ TEST(InterpreterTests, OutputIgnoresLocaleAndFormattingFlags) {
 
 TEST(InterpreterTests, DetectsOutputFailureAndReleasesOutputReference) {
   Interpreter interpreter;
-  std::ostringstream broken;
-  broken.setstate(std::ios::badbit);
   const auto program = parseProgram("print 1");
-  EXPECT_THROW(interpreter.execute(program, broken), std::runtime_error);
-  const ast::Print print(ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new ast::NumberLiteral("2"))));
-  EXPECT_THROW(print.accept(interpreter), std::logic_error);
+  {
+    std::ostringstream broken;
+    broken.setstate(std::ios::badbit);
+    EXPECT_THROW(interpreter.execute(program, broken), std::runtime_error);
+  }
   std::ostringstream working;
   interpreter.execute(program, working);
   EXPECT_EQ(working.str(), "1.0\n");
@@ -840,10 +886,14 @@ TEST(InterpreterTests, RejectsInvalidManuallyBuiltAst) {
       ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new ast::NumberLiteral("2"))));
   unsupported.push_back(UniquePtr<ast::Statement>(new ast::Print(std::move(unsupportedTree))));
   EXPECT_THROW(interpreter.execute(unsupported, output), std::invalid_argument);
-  const ast::NumberLiteral invalidNumber("12bad");
-  EXPECT_THROW(invalidNumber.accept(interpreter), std::invalid_argument);
-  const ast::StringLiteral invalidString("text");
-  EXPECT_THROW(invalidString.accept(interpreter), std::invalid_argument);
+  const auto expectInvalidLiteral = [&](UniquePtr<ast::Expr> literal) {
+    Array<UniquePtr<ast::Statement>> program;
+    program.push_back(UniquePtr<ast::Statement>(
+        new ast::Print(ast::ExpressionTree::makeLeaf(std::move(literal)))));
+    EXPECT_THROW(interpreter.execute(program, output), std::invalid_argument);
+  };
+  expectInvalidLiteral(UniquePtr<ast::Expr>(new ast::NumberLiteral("12bad")));
+  expectInvalidLiteral(UniquePtr<ast::Expr>(new ast::StringLiteral("text")));
 }
 
 TEST(InterpreterTests, DoesNotReusePreviousValueWhenExpressionProducesNoResult) {
@@ -864,9 +914,7 @@ TEST(InterpreterTests, DoesNotReusePreviousValueWhenExpressionProducesNoResult) 
 TEST(InterpreterTests, FormatsSmallFractionsLargeNumbersAndNegativeZero) {
   EXPECT_EQ(runProgram("print 1 / 10\nprint 100000000000000000000\nprint 0 / (0 - 1)"),
             "0.1\n1.0e+20\n-0.0\n");
-  Interpreter interpreter;
-  const ast::NumberLiteral overflow(std::string(400, '9'));
-  EXPECT_THROW(overflow.accept(interpreter), std::invalid_argument);
+  EXPECT_THROW(runProgram("print " + std::string(400, '9')), std::invalid_argument);
 }
 
 TEST(InterpreterTests, EvaluatesSignedNumbersAndBinaryArithmetic) {
@@ -1006,18 +1054,26 @@ TEST(InterpreterTests, RejectsInvalidConsoleInputAndMissingStream) {
 
 TEST(InterpreterTests, ClearsInputReferenceAfterFailureAndSuccess) {
   Interpreter interpreter;
-  std::ostringstream output;
   {
     std::istringstream input("bad\n");
-    EXPECT_THROW(interpreter.execute(parseProgram("print readNumber()"), input, output), std::runtime_error);
+    std::ostringstream output;
+    EXPECT_THROW(interpreter.execute(parseProgram("print readNumber()"), input, output),
+                 std::runtime_error);
+    EXPECT_TRUE(output.str().empty());
   }
   {
-    std::istringstream input("ok\n");
+    std::istringstream input("ok\nremaining\n");
+    std::ostringstream output;
     interpreter.execute(parseProgram("print readLine()"), input, output);
+    EXPECT_EQ(output.str(), "ok\n");
+    std::string remaining;
+    EXPECT_TRUE(std::getline(input, remaining));
+    EXPECT_EQ(remaining, "remaining");
   }
+  std::ostringstream output;
   EXPECT_THROW(interpreter.execute(parseProgram("print readLine()"), output), std::runtime_error);
   interpreter.execute(parseProgram("print 1"), output);
-  EXPECT_EQ(output.str(), "ok\n1.0\n");
+  EXPECT_EQ(output.str(), "1.0\n");
 }
 
 TEST(InterpreterTests, RejectsIoArityAndArgumentTypes) {
@@ -1141,13 +1197,18 @@ TEST(InterpreterTests, RejectsConflictingStructDeclarations) {
 TEST(InterpreterTests, ClearsStructRegistryAndFunctionScopesAfterRunsAndErrors) {
   Interpreter interpreter;
   std::ostringstream output;
-  const auto good = parseProgram("struct P\nx\nend\nprint P(3).x");
+  const auto good = parseProgram(
+      "struct P\nx\nend\n"
+      "function make(x) -> P(x) end\n"
+      "print make(1 + 2).x");
   interpreter.execute(good, output);
   interpreter.execute(good, output);
   EXPECT_EQ(output.str(), "3.0\n3.0\n");
   EXPECT_THROW(interpreter.execute(parseProgram("remember p = P(1)"), output), std::invalid_argument);
   const auto bad = parseProgram("struct P\nx\nend\nfunction bad(p) ->\nreturn p.missing\nend\nprint bad(P(1))");
   EXPECT_THROW(interpreter.execute(bad, output), std::invalid_argument);
+  EXPECT_THROW(interpreter.execute(parseProgram("print bad(1)"), output), std::invalid_argument);
+  EXPECT_THROW(interpreter.execute(parseProgram("print make(1)"), output), std::invalid_argument);
   interpreter.execute(good, output);
   EXPECT_EQ(output.str(), "3.0\n3.0\n3.0\n");
 }

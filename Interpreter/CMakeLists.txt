@@ -18,6 +18,13 @@ add_library(MiniLangCore STATIC
     sources/runtime/value.cpp
     sources/runtime/environment.cpp
     sources/runtime/interpreter.cpp
+    headers/runtime/modules/observer.h
+    headers/runtime/modules/executionContext.h
+    sources/runtime/modules/executionContext.cpp
+    headers/runtime/modules/expressionEvaluator.h
+    sources/runtime/modules/expressionEvaluator.cpp
+    headers/runtime/modules/statementExecutor.h
+    sources/runtime/modules/statementExecutor.cpp
 )
 target_include_directories(MiniLangCore
     PUBLIC

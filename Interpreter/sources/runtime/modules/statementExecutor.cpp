@@ -1,0 +1,196 @@
+// ReSharper disable CppUseStructuredBinding
+#include "runtime/modules/statementExecutor.h"
+
+#include "ast/statements.h"
+#include "runtime/modules/executionContext.h"
+#include "runtime/modules/expressionEvaluator.h"
+
+#include <cmath>
+#include <cstddef>
+#include <cstdint>
+#include <ostream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <variant>
+
+namespace minilang {
+
+namespace {
+using LoopControl = ExecutionContext::LoopControl;
+
+bool isBuiltin(const std::string& name) {
+  return name == "readLine" || name == "readNumber" || name == "readText" || name == "writeText";
+}
+}
+
+StatementExecutor::StatementExecutor(ExecutionContext& context, ExpressionEvaluator& expressions)
+  : context(context), expressions(expressions) {}
+
+void StatementExecutor::executeStatements(const Array<UniquePtr<ast::Statement>>& statements) {
+  for (std::size_t i = 0; i < statements.size(); ++i) {
+    if (!statements[i]) throw std::invalid_argument("Ошибка выполнения: пустая инструкция");
+    executeStatement(*statements[i]);
+    if (context.currentReturn && context.currentReturn->has_value()) return;
+    if (context.loopControl != LoopControl::None) return;
+  }
+}
+
+void StatementExecutor::executeStatement(const ast::Statement& statement) {
+  if (context.observer) context.observer->enterStatement(statement);
+  try {
+    statement.accept(*this);
+  } catch (...) {
+    context.leaveFailedCall();
+    throw;
+  }
+  if (context.observer) context.observer->leaveCall(nullptr);
+}
+
+Value StatementExecutor::executeFunction(const ast::Function& function, const Array<Value>& arguments) {
+  return context.environment.withFunctionScope(function.parameters, arguments, [&]() -> Value {
+    Optional<Value> returnValue;
+    // Вложенный вызов восстанавливает слот возврата и управление циклом вызывающей функции
+    struct RestoreCaller {
+      ExecutionContext& context;
+      Optional<Value>* returnSlot;
+      LoopControl loopControl;
+      ~RestoreCaller() {
+        context.currentReturn = returnSlot;
+        context.loopControl = loopControl;
+      }
+    } caller{context, context.currentReturn, context.loopControl};
+    context.loopControl = LoopControl::None;
+    context.currentReturn = &returnValue;
+    executeStatements(function.body);
+    context.loopControl = caller.loopControl;
+    if (returnValue.has_value()) return std::move(returnValue.value());
+    if (const auto* result = function.result.getRoot()) return expressions.evaluate(*result);
+    throw std::invalid_argument("Ошибка выполнения: функция завершилась без return: " + function.name);
+  });
+}
+
+void StatementExecutor::visit(const ast::StructDeclaration& node) {
+  if (context.structures.containsKey(node.name) || context.functions.containsKey(node.name) || isBuiltin(node.name)) {
+    throw std::invalid_argument("Ошибка выполнения: имя уже занято: " + node.name);
+  }
+  for (std::size_t i = 0; i < node.fields.size(); ++i) {
+    for (std::size_t j = 0; j < i; ++j) {
+      if (node.fields[i] == node.fields[j]) throw std::invalid_argument("Ошибка выполнения: повторное поле: " + node.fields[i]);
+    }
+  }
+  context.structures.insert(node.name, &node);
+}
+
+void StatementExecutor::visit(const ast::FieldAssignment& node) {
+  if (!dynamic_cast<const ast::FieldAccess*>(node.target.getRoot()) || !node.right.getRoot()) {
+    throw std::invalid_argument("Ошибка выполнения: некорректное присваивание полю");
+  }
+  // Вызов в правой части может заменить объект, поэтому ссылку получаем после вычисления
+  Value value = expressions.evaluate(*node.right.getRoot());
+  expressions.resolveTarget(*node.target.getRoot(), true) = std::move(value);
+}
+
+void StatementExecutor::visit(const ast::Function& node) {
+  if (context.functions.containsKey(node.name) || context.structures.containsKey(node.name) || isBuiltin(node.name)) {
+    throw std::invalid_argument("Ошибка выполнения: повторное объявление функции: " + node.name);
+  }
+  context.functions.insert(node.name, &node);
+}
+
+void StatementExecutor::visit(const ast::Remember& node) {
+  const auto* expression = node.right.getRoot();
+  if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение remember");
+  if (node.operation == TokenType::Equals) {
+    context.environment.assign(node.variable, expressions.evaluate(*expression));
+    return;
+  }
+
+  // Правая часть может изменить ту же переменную, поэтому сохраняем левое значение заранее.
+  const double previous = expressions.lookupNumber(node.variable);
+  const Value operand = expressions.evaluate(*expression);
+  const auto* number = std::get_if<double>(&operand);
+  if (!number) throw std::invalid_argument("Ошибка выполнения: составное присваивание ожидает число");
+  const TokenType arithmetic = node.operation == TokenType::PlusEquals ? TokenType::Plus : TokenType::Minus;
+  context.environment.assign(node.variable, ExpressionEvaluator::applyNumericOperation(arithmetic, previous, *number));
+}
+
+void StatementExecutor::visit(const ast::UpdateStatement& node) {
+  const auto* expression = node.expression.getRoot();
+  if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение изменения переменной");
+  expressions.evaluateDiscarded(*expression);
+}
+
+void StatementExecutor::visit(const ast::Print& node) {
+  const auto* expression = node.forOutput.getRoot();
+  if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение print");
+
+  const std::string text = ExpressionEvaluator::formatValue(expressions.evaluate(*expression));
+  context.output.write(text.data(), static_cast<std::streamsize>(text.size()));
+  context.output.put('\n');
+  if (!context.output) throw std::runtime_error("Ошибка выполнения: не удалось записать результат");
+}
+
+void StatementExecutor::visit(const ast::Return& node) {
+  if (!context.currentReturn) throw std::invalid_argument("Ошибка выполнения: return вне вызова функции");
+  const auto* expression = node.expression.getRoot();
+  if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение return");
+  // Вычисление может вызвать другую функцию, поэтому записываем результат после его завершения
+  Value result = expressions.evaluate(*expression);
+  *context.currentReturn = std::move(result);
+}
+
+void StatementExecutor::visit(const ast::When& node) {
+  const bool condition = expressions.evaluateCondition(node.condition, "when");
+  executeStatements(condition ? node.thenBranch : node.otherwiseBranch);
+}
+
+void StatementExecutor::visit(const ast::RepeatWhile& node) {
+  while (expressions.evaluateCondition(node.condition, "repeat while")) {
+    executeStatements(node.body);
+    if (context.currentReturn && context.currentReturn->has_value()) return;
+    const LoopControl control = context.loopControl;
+    context.loopControl = LoopControl::None;
+    if (control == LoopControl::Break) return;
+  }
+}
+
+void StatementExecutor::visit(const ast::For& node) {
+  // node.stop хранит дерево аргумента range, например 1 + 2.
+  const auto* expression = node.stop.getRoot();
+  if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует граница range");
+
+  const Value value = expressions.evaluate(*expression);
+  // Stop указывает на вычисленное число внутри value.
+  // Если значение имеет другой тип, get_if вернёт nullptr.
+  const auto* stop = std::get_if<double>(&value);
+
+  // До 2^53 каждое значение счётчика точно представимо в double.
+  constexpr double maxStop = 0x1p53;
+  // isfinite исключает NaN и бесконечности. Сравнение с trunc выявляет дробную часть, abs даёт модуль.
+  if (!stop || !std::isfinite(*stop) || std::trunc(*stop) != *stop || std::abs(*stop) > maxStop) {
+    throw std::invalid_argument("Ошибка выполнения: граница range должна быть конечным целым числом от -2^53 до 2^53");
+  }
+
+  if (*stop <= 0.0) return;
+
+  // Переводим проверенную границу в целое число для сравнения со счётчиком.
+  const auto limit = static_cast<std::uint64_t>(*stop);
+
+  context.environment.withLoopVariable(node.variable, [&](Value& counter) {
+    for (std::uint64_t index = 0; index < limit; ++index) {
+      counter = static_cast<double>(index);
+      executeStatements(node.body);
+      if (context.currentReturn && context.currentReturn->has_value()) return;
+      const LoopControl control = context.loopControl;
+      context.loopControl = LoopControl::None;
+      if (control == LoopControl::Break) return;
+    }
+  });
+}
+
+void StatementExecutor::visit(const ast::BreakStatement&) { context.loopControl = LoopControl::Break; }
+
+void StatementExecutor::visit(const ast::ContinueStatement&) { context.loopControl = LoopControl::Continue; }
+
+}
