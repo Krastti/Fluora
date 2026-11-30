@@ -2,7 +2,7 @@
 
 ## Структура проекта
 
-Проект на C++20 содержит реализации структур данных, консольные демонстрации и GUI на Qt 6. Точка входа консольных демонстраций — `main.cpp`, графического приложения — `GUI/source/main.cpp`. Деревья ЛР-1 и их тесты находятся в `Labs/FirstLab/headers/` и `Labs/FirstLab/tests/`. Остальные структуры и их тесты находятся в `DataStructures/` и `DataStructures/tests/`. Индексы ЛР-2 находятся в `Labs/SecondLab/include/` и `Labs/SecondLab/source/`. Умные указатели находятся в `Labs/SmartPointers/include/`, их тесты — в `Labs/SmartPointers/tests/`. Интерфейс и сервисы находятся в `GUI/include/` и `GUI/source/`, тесты интерфейса — в `GUI/tests/`. Алгоритмы поиска кратчайшего пути ЛР-3 находятся в `Labs/ThirdLab/headers`, их тесты — в `Labs/ThirdLab/tests/`. Задания находятся в `Labs/SecondLab/docs/` и `Labs/ThirdLab/docs/`, изображения — в `DataStructures/docs/img/`.
+Проект на C++20 содержит реализации структур данных, графические приложения на Qt 6 и интерпретатор MiniLang. Точка входа приложения структур данных — `GUI/source/main.cpp`; точка входа GUI-интерпретатора — `GUI/source/MiniLangGui.cpp`. Деревья ЛР-1 и их тесты находятся в `Labs/FirstLab/headers/` и `Labs/FirstLab/tests/`. Остальные структуры и их тесты находятся в `DataStructures/` и `DataStructures/tests/`. Индексы ЛР-2 находятся в `Labs/SecondLab/include/` и `Labs/SecondLab/source/`. Умные указатели находятся в `Labs/SmartPointers/include/`, их тесты — в `Labs/SmartPointers/tests/`. Интерфейс и сервисы находятся в `GUI/include/` и `GUI/source/`, тесты интерфейса — в `GUI/tests/`. Алгоритмы поиска кратчайшего пути ЛР-3 находятся в `Labs/ThirdLab/headers`, их тесты — в `Labs/ThirdLab/tests/`. Задания находятся в `Labs/SecondLab/docs/` и `Labs/ThirdLab/docs/`, изображения — в `DataStructures/docs/img/`.
 
 ## Изменения в ЛР-1
 
@@ -23,14 +23,14 @@
 - `Interpreter::execute` обходит AST через оба посетителя и пишет результат в переданный поток. Значение выражения имеет тип `double`, `bool` или `std::string`. Промежуточный результат вычисления хранится в `Optional<Value>`. Каждый запуск начинается с пустого окружения.
 - `minilang::Environment` хранит общие переменные в `Map<std::string, Value>`, а локальные таблицы активных `for` — через `Array<Variables*>`. Поиск имени начинается во внутренней области, присваивание обновляет ближайшее видимое имя. Счётчик `for` живёт в пределах цикла, а новые имена из `remember` попадают в общую таблицу.
 - `MiniLangCpp` запускает программы из файла. Точка входа — `Interpreter/main.cpp`, пример — `Interpreter/examples/main.mini`. `MiniLangGui` из `GUI/source/MiniLangGui.cpp` показывает токены, AST, трассу и вывод программы. Для пошагового выполнения GUI использует `Interpreter::Observer`, который получает события вызовов и вычисленные значения.
-- CLI, GUI и тесты используют библиотеку `MiniLangCore`. Тесты лексера, парсера, дерева выражений и исполнителя находятся в `Interpreter/tests/` и собираются в цель `InterpreterTests`. `MiniLangCliTests` отдельно проверяет запуск бинарника через CMake-сценарий. Обе группы можно выбрать в CTest по метке `Interpreter`.
+- CLI, GUI и тесты используют библиотеку `MiniLangCore`. Тесты лексера, парсера, дерева выражений и исполнителя находятся в `Interpreter/tests/` и собираются в цели `InterpreterBasicTests` и `InterpreterTests`. `MiniLangCliTests` отдельно проверяет запуск бинарника через CMake-сценарий. Эти проверки можно выбрать в CTest по метке `Interpreter`.
 
 Перед продолжением работы изучите [документацию MiniLang](Interpreter/docs/README.md).
 
 - [Дизайн](Interpreter/docs/design.md) — постановка задачи, архитектура и функциональные требования к интерпретатору и GUI.
 - [Спецификация](Interpreter/docs/specification.md) — правила лексики, грамматика EBNF, семантика и ошибки.
 - [Архитектура](Interpreter/docs/architecture.md) — лексер, парсер, AST, окружение, исполнитель и трассировка.
-- [CLI MiniLangCpp](README.md#обновление-команды-mini) — сборка, установка и запуск.
+- [CLI MiniLangCpp](README.md#обновление-команды-mini) — сборка, установка и запуск интерпретатора из файла.
 - [Расширение языка](Interpreter/docs/extending-language.md) — пример добавления оператора и порядок работы с новыми узлами AST.
 - [План реализации](Interpreter/docs/implementation-plan.md) — открытые задачи и будущие проверки.
 
@@ -47,7 +47,7 @@ ctest --test-dir /tmp/ds-build --output-on-failure
 /tmp/ds-build/DataStructuresGui
 ```
 
-Для консольной версии запускайте `/tmp/ds-build/DataStructures`. Если GUI не нужен, задайте `-DBUILD_GUI=OFF`. Для интерактивного GUI нужна графическая сессия; тесты интерфейса CTest запускает через Qt offscreen.
+Для сборки без графических приложений задайте `-DBUILD_GUI=OFF`. Для интерактивного GUI нужна графическая сессия; тесты интерфейса CTest запускает через Qt offscreen.
 
 Для сборки только MiniLangCpp без Qt и GoogleTest:
 

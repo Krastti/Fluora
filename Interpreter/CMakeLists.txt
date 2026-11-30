@@ -43,6 +43,16 @@ install(PROGRAMS "$<TARGET_FILE:MiniLangCpp>"
     RENAME "mini${CMAKE_EXECUTABLE_SUFFIX}"
 )
 
+option(MINILANG_AUTO_INSTALL "Обновлять mini после сборки" OFF)
+if(MINILANG_AUTO_INSTALL)
+  add_custom_command(TARGET MiniLangCpp POST_BUILD
+    COMMAND "${CMAKE_COMMAND}" --install "${CMAKE_BINARY_DIR}"
+      --prefix "$ENV{HOME}/.local"
+      --config "$<CONFIG>"
+    VERBATIM
+  )
+endif()
+
 if(BUILD_TESTING)
     add_executable(InterpreterBasicTests
         tests/basic/LexerTests.cpp

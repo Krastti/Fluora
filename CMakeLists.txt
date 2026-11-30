@@ -99,9 +99,6 @@ add_library(SecondLabIndexes STATIC
 target_include_directories(SecondLabIndexes PUBLIC Labs/SecondLab/include)
 target_link_libraries(SecondLabIndexes PUBLIC Array BinaryTree SmartPointer)
 
-add_executable(DataStructures main.cpp)
-target_link_libraries(DataStructures PRIVATE SecondLabIndexes ThirdLabPaths Array)
-
 # Общая реализация для CLI, GUI и тестов интерпретатора.
 add_subdirectory(Interpreter)
 
@@ -144,7 +141,6 @@ if(BUILD_TESTING)
 
   add_executable(SecondLabTests Labs/SecondLab/tests/AlphabeticalIndexTests.cpp)
   target_link_libraries(SecondLabTests PRIVATE SecondLabIndexes GTest::gtest_main)
-  add_dependencies(SecondLabTests DataStructures)
   gtest_discover_tests(SecondLabTests PROPERTIES LABELS SecondLab)
 
   add_executable(ThirdLabTests
@@ -157,16 +153,9 @@ if(BUILD_TESTING)
           ArrayTests StackTests EnumeratorTests TreesTests InterpreterTests SmartPointersTests SecondLabTests ThirdLabTests
   )
 
-  add_test(NAME SecondLabCliTests
-    COMMAND ${CMAKE_COMMAND}
-      "-DSECOND_LAB_EXECUTABLE=$<TARGET_FILE:DataStructures>"
-      "-DTEST_WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/second-lab-cli-tests"
-      -P "${CMAKE_CURRENT_SOURCE_DIR}/Labs/SecondLab/tests/CliTests.cmake"
-  )
-  set_tests_properties(SecondLabCliTests PROPERTIES LABELS SecondLab)
 endif()
 
-# Графический интерфейс собирается отдельно от консольной версии.
+# Графические приложения собираются отдельно.
 option(BUILD_GUI "Build Qt 6 Widgets application" OFF)
 if(BUILD_GUI)
   find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Concurrent)
