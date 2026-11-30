@@ -103,33 +103,7 @@ add_executable(DataStructures main.cpp)
 target_link_libraries(DataStructures PRIVATE SecondLabIndexes ThirdLabPaths Array)
 
 # Общая реализация для CLI, GUI и тестов интерпретатора.
-add_library(MiniLangCore STATIC
-        Labs/FirstLab/headers/BinaryTreeBase.h
-        Labs/FirstLab/headers/BinaryTreeBase.tpp
-        Interpreter/sources/lexer/lexer.cpp
-        Interpreter/sources/parser/parser.cpp
-        Interpreter/sources/parser/modules/parseContext.cpp
-        Interpreter/sources/parser/modules/expressionParser.cpp
-        Interpreter/sources/parser/modules/statementParser.cpp
-        Interpreter/headers/loader/loadState.h
-        Interpreter/headers/loader/programLoader.h
-        Interpreter/sources/loader/programLoader.cpp
-        Interpreter/enums/tokenType.h
-        Interpreter/headers/ast/expressionTree.h
-        Interpreter/sources/ast/expressionTree.cpp
-        Interpreter/sources/ast/ast.cpp
-        Interpreter/headers/runtime/value.h
-        Interpreter/sources/runtime/value.cpp
-        Interpreter/sources/runtime/environment.cpp
-        Interpreter/sources/runtime/interpreter.cpp
-)
-target_include_directories(MiniLangCore PUBLIC Interpreter/headers Interpreter/enums)
-target_link_libraries(MiniLangCore PUBLIC Array BinaryTree Optional SmartPointer)
-target_link_libraries(MiniLangCore PRIVATE ThirdLabStateMachine)
-
-add_executable(MiniLangCpp Interpreter/main.cpp)
-target_link_libraries(MiniLangCpp PRIVATE MiniLangCore)
-install(PROGRAMS "$<TARGET_FILE:MiniLangCpp>" DESTINATION bin RENAME "mini${CMAKE_EXECUTABLE_SUFFIX}")
+add_subdirectory(Interpreter)
 
 # Тесты
 
@@ -153,19 +127,6 @@ if(BUILD_TESTING)
   )
   target_link_libraries(TreesTests PRIVATE BinaryTree GTest::gtest_main)
   gtest_discover_tests(TreesTests PROPERTIES LABELS Trees)
-
-  add_executable(InterpreterTests
-          Interpreter/tests/LexerTests.cpp
-          Interpreter/tests/ExpressionTreeTests.cpp
-          Interpreter/tests/ExpressionTreeAllocationTests.cpp
-          Interpreter/tests/ParserTests.cpp
-          Interpreter/tests/ProgramLoaderTests.cpp
-          Interpreter/tests/InterpreterTests.cpp
-          DataStructures/tests/AllocationFailure.cpp
-  )
-  target_link_libraries(InterpreterTests PRIVATE MiniLangCore GTest::gtest_main)
-  add_dependencies(InterpreterTests MiniLangCpp)
-  gtest_discover_tests(InterpreterTests PROPERTIES LABELS Interpreter)
 
   add_executable(SmartPointersTests
           Labs/SmartPointers/tests/SharedPtrTests.cpp
@@ -191,14 +152,6 @@ if(BUILD_TESTING)
           ArrayTests StackTests TreesTests InterpreterTests SmartPointersTests SecondLabTests ThirdLabTests
   )
 
-  add_test(NAME MiniLangCliTests
-    COMMAND ${CMAKE_COMMAND}
-      "-DMINILANG_EXECUTABLE=$<TARGET_FILE:MiniLangCpp>"
-      "-DTEST_WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/minilang-cli-tests"
-      -P "${CMAKE_CURRENT_SOURCE_DIR}/Interpreter/tests/CliTests.cmake"
-  )
-  set_tests_properties(MiniLangCliTests PROPERTIES LABELS Interpreter)
-
   add_test(NAME SecondLabCliTests
     COMMAND ${CMAKE_COMMAND}
       "-DSECOND_LAB_EXECUTABLE=$<TARGET_FILE:DataStructures>"
@@ -214,9 +167,6 @@ if(BUILD_GUI)
   find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets Concurrent)
   add_executable(TreesGui GUI/source/TreesGui.cpp)
   target_link_libraries(TreesGui PRIVATE BinaryTree Qt6::Widgets Qt6::Concurrent)
-
-  add_executable(MiniLangGui GUI/source/MiniLangGui.cpp)
-  target_link_libraries(MiniLangGui PRIVATE MiniLangCore Qt6::Widgets)
 
   add_library(DataStructuresGuiWidgets STATIC
           GUI/source/AlphabeticalIndexWidget.cpp

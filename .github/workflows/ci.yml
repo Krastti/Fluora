@@ -36,12 +36,13 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgtest-dev
 
-      - name: Configure without Qt
+      - name: Configure from a clean build directory
         env:
           BUILD_TYPE: ${{ matrix.build_type }}
           CXX_FLAGS: ${{ matrix.cxx_flags }}
           LINKER_FLAGS: ${{ matrix.linker_flags }}
         run: |
+          cmake -E rm -rf build
           cmake -S . -B build \
             -DBUILD_GUI=OFF -DBUILD_TESTING=ON \
             -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
