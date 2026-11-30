@@ -51,6 +51,8 @@ jobs:
         env:
           TEST_TARGET: ${{ matrix.target }}
         run: |
+          TEST_BINARY="$(find build -type f -name "$TEST_TARGET" -perm -111 -print -quit)"
+          test -n "$TEST_BINARY"
           # Сохраняем тестовые operator new/delete, моделирующие отказ выделения памяти.
           valgrind --tool=memcheck \
             --soname-synonyms=somalloc=nouserintercepts \
@@ -59,4 +61,4 @@ jobs:
             --errors-for-leak-kinds=definite,indirect,possible \
             --track-origins=yes \
             --error-exitcode=1 \
-            "./build/$TEST_TARGET"
+            "$TEST_BINARY"
