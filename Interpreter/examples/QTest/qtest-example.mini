@@ -1,0 +1,45 @@
+using "qtest.mini"
+
+remember passed = 0
+remember failed = 0
+
+when assertEqual(4, 2 + 2) == 1
+  passed += 1
+otherwise
+  failed += 1
+end
+
+when assertNotEqual(10, 3) == 1
+  passed += 1
+otherwise
+  failed += 1
+end
+
+when assertGreater(5, 3) == 1
+  passed += 1
+otherwise
+  failed += 1
+end
+
+when assertLess(2, 7) == 1
+  passed += 1
+otherwise
+  failed += 1
+end
+
+when assertTrue(8 >= 8) == 1
+  passed += 1
+otherwise
+  failed += 1
+end
+
+when assertFalse(1 > 4) == 1
+  passed += 1
+otherwise
+  failed += 1
+end
+
+print "Пройдено:"
+print passed
+print "Ошибок:"
+print failed

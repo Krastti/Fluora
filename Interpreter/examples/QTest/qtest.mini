@@ -1,0 +1,59 @@
+function assertEqual(expected, actual) ->
+  when expected == actual
+    print "PASS: assertEqual"
+    return 1
+  otherwise
+    print "FAIL: assertEqual"
+    return 0
+  end
+end
+
+function assertNotEqual(expected, actual) ->
+  when expected != actual
+    print "PASS: assertNotEqual"
+    return 1
+  otherwise
+    print "FAIL: assertNotEqual"
+    return 0
+  end
+end
+
+function assertGreater(actual, threshold) ->
+  when actual > threshold
+    print "PASS: assertGreater"
+    return 1
+  otherwise
+    print "FAIL: assertGreater"
+    return 0
+  end
+end
+
+function assertLess(actual, threshold) ->
+  when actual < threshold
+    print "PASS: assertLess"
+    return 1
+  otherwise
+    print "FAIL: assertLess"
+    return 0
+  end
+end
+
+function assertTrue(condition) ->
+  when condition
+    print "PASS: assertTrue"
+    return 1
+  otherwise
+    print "FAIL: assertTrue"
+    return 0
+  end
+end
+
+function assertFalse(condition) ->
+  when condition
+    print "FAIL: assertFalse"
+    return 0
+  otherwise
+    print "PASS: assertFalse"
+    return 1
+  end
+end
