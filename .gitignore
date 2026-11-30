@@ -8,6 +8,7 @@ DataStructures/docs/reports/
 TEMPLATE.md
 docs/specs
 Labs/FirstLab/docs/theory
+Interpreter/docs
 # Артефакты сборки и временные файлы
 build/
 bin/
