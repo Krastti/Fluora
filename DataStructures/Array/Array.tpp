@@ -1,6 +1,27 @@
 #pragma once
 
 template<typename T>
+Array<T>::ArrayEnumerator::ArrayEnumerator(Array& array)
+  : Enumerator<T>(array.storage, array.count) {}
+
+template<typename T>
+template<typename Callable>
+void Array<T>::forEach(Callable&& callable) {
+  ArrayEnumerator enumerator(*this);
+  while (enumerator.moveNext()) {
+    callable(enumerator.current());
+  }
+}
+
+template<typename T>
+template<typename Callable>
+void Array<T>::forEach(Callable&& callable) const {
+  for (size_t i = 0; i < count; ++i) {
+    callable(static_cast<const T&>(storage[i]));
+  }
+}
+
+template<typename T>
 Array<T>::Array(const Array& other) {
   if (other.allocated == 0) return;
 
@@ -60,6 +81,36 @@ T& Array<T>::operator[](size_t index) noexcept {
 template<typename T>
 const T& Array<T>::operator[](size_t index) const noexcept {
   return storage[index];
+}
+
+template<typename T>
+T* Array<T>::begin() noexcept {
+  return storage;
+}
+
+template<typename T>
+const T* Array<T>::begin() const noexcept {
+  return storage;
+}
+
+template<typename T>
+T* Array<T>::end() noexcept {
+  return count == 0 ? storage : storage + count;
+}
+
+template<typename T>
+const T* Array<T>::end() const noexcept {
+  return count == 0 ? storage : storage + count;
+}
+
+template<typename T>
+const T* Array<T>::cbegin() const noexcept {
+  return begin();
+}
+
+template<typename T>
+const T* Array<T>::cend() const noexcept {
+  return end();
 }
 
 template<typename T>

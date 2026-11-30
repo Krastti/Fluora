@@ -4,6 +4,7 @@
 #include <utility>
 #include <vector>
 #include <cstdint>
+#include <type_traits>
 
 namespace {
 struct CopyOnlyValue {
@@ -36,6 +37,17 @@ struct ThrowOnAssignment {
 struct alignas(64) AlignedValue {
   int value = 0;
 };
+}
+
+TEST(ArrayTests, CheckOfLoopForEach) {
+  Array<int> values;
+
+  for (const int value : {1, 2, 3, 4, 5}) values.push_back(value);
+
+  int i = 1;
+  for (int value : values) {
+    EXPECT_EQ(value, i++);
+  }
 }
 
 TEST(ArrayTests, DoublesBeforeAddingPastSeventyFivePercent) {
@@ -104,6 +116,72 @@ TEST(ArrayTests, PopBackRemovesLastElementAndRejectsEmptyArray) {
   values.pop_back();
   EXPECT_EQ(values.size(), 0u);
   EXPECT_THROW(values.pop_back(), std::out_of_range);
+}
+
+TEST(ArrayTests, ForEachVisitsElementsAndAllowsMutation) {
+  Array<int> values;
+  values.push_back(2);
+  values.push_back(4);
+  values.push_back(6);
+
+  int sum = 0;
+  values.forEach([&sum](int& value) {
+    sum += value;
+    ++value;
+  });
+
+  EXPECT_EQ(sum, 12);
+  EXPECT_EQ(values[0], 3);
+  EXPECT_EQ(values[1], 5);
+  EXPECT_EQ(values[2], 7);
+}
+
+TEST(ArrayTests, ConstForEachProvidesReadOnlyElements) {
+  Array<int> values;
+  values.push_back(3);
+  values.push_back(8);
+  const Array<int>& constValues = values;
+
+  static_assert(std::is_invocable_v<decltype([](const int&) {}), const int&>);
+  static_assert(!std::is_invocable_v<decltype([](const int&) {}), int&> == false);
+
+  int sum = 0;
+  constValues.forEach([&sum](const int& value) {
+    sum += value;
+  });
+
+  EXPECT_EQ(sum, 11);
+  EXPECT_EQ(values[0], 3);
+  EXPECT_EQ(values[1], 8);
+}
+
+TEST(ArrayTests, SupportsRangeBasedForWithMutableAndConstArrays) {
+  Array<int> values;
+  values.push_back(1);
+  values.push_back(2);
+  values.push_back(3);
+
+  for (int& value : values) {
+    value *= 2;
+  }
+
+  const Array<int>& constValues = values;
+  int sum = 0;
+  for (const int& value : constValues) {
+    sum += value;
+  }
+
+  EXPECT_EQ(sum, 12);
+  EXPECT_EQ(values[0], 2);
+  EXPECT_EQ(values[1], 4);
+  EXPECT_EQ(values[2], 6);
+}
+
+TEST(ArrayTests, EmptyArrayHasEqualBeginAndEnd) {
+  Array<int> values;
+
+  EXPECT_EQ(values.begin(), values.end());
+  EXPECT_EQ(values.cbegin(), values.cend());
 }
 
 TEST(ArrayTests, SupportsDefaultConstructibleCopyAssignableElements) {

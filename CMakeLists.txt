@@ -119,6 +119,11 @@ if(BUILD_TESTING)
   target_link_libraries(StackTests PRIVATE Stack GTest::gtest_main)
   gtest_discover_tests(StackTests PROPERTIES LABELS Stack)
 
+  add_executable(EnumeratorTests DataStructures/tests/Iterator/EnumeratorTests.cpp)
+  target_include_directories(EnumeratorTests PRIVATE DataStructures/Iterator)
+  target_link_libraries(EnumeratorTests PRIVATE GTest::gtest_main)
+  gtest_discover_tests(EnumeratorTests PROPERTIES LABELS Iterator)
+
   add_executable(TreesTests
           Labs/FirstLab/tests/BinaryTreeTests.cpp
           Labs/FirstLab/tests/RedBlackTree.cpp
@@ -149,7 +154,7 @@ if(BUILD_TESTING)
   gtest_discover_tests(ThirdLabTests PROPERTIES LABELS ThirdLab)
 
   add_custom_target(UnitTests DEPENDS
-          ArrayTests StackTests TreesTests InterpreterTests SmartPointersTests SecondLabTests ThirdLabTests
+          ArrayTests StackTests EnumeratorTests TreesTests InterpreterTests SmartPointersTests SecondLabTests ThirdLabTests
   )
 
   add_test(NAME SecondLabCliTests
