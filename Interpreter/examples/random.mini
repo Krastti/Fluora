@@ -1,5 +1,9 @@
+const randomMultiplier = 1664525
+const randomIncrement = 1013904223
+const randomModulus = 4294967296
+
 function random(seed) ->
-    return (seed * 1664525 + 1013904223) % 4294967296
+    return (seed * randomMultiplier + randomIncrement) % randomModulus
 end
 
 function randomRange(seed, min, max) ->

@@ -3,6 +3,7 @@
 
 enum class TokenType {
   Remember,
+  Const,
   Print,
 
   Identifier,

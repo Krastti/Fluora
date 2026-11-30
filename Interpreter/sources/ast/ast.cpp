@@ -44,8 +44,8 @@ Binary::Binary(const TokenType operation) : operation(operation) {}
 Update::Update(std::string variable, const TokenType operation, const bool postfix)
     : variable(std::move(variable)), operation(operation), postfix(postfix) {}
 
-Remember::Remember(std::string variable, ExpressionTree right, const TokenType operation)
-    : variable(std::move(variable)), right(std::move(right)), operation(operation) {}
+Remember::Remember(std::string variable, ExpressionTree right, const TokenType operation, const bool isConstant)
+    : variable(std::move(variable)), right(std::move(right)), operation(operation), isConstant(isConstant) {}
 
 UpdateStatement::UpdateStatement(ExpressionTree expression) : expression(std::move(expression)) {}
 

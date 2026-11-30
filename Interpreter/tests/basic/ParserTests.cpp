@@ -207,3 +207,17 @@ TEST(BasicStatementParser, ParsesBodyUntilEnd) {
   const auto body = statements.parseBody({TokenType::End}, "when", false, false);
   EXPECT_EQ(body.size(), 1u);
 }
+
+TEST(ParserTests, ParsesConstantsInLibraries) {
+  const auto tokens = Lexer::tokenize("const limit = 10");
+  EXPECT_EQ(tokens[0].type, TokenType::Const);
+  const auto file = Parser::parseFile(tokens, Parser::SourceKind::Library);
+  ASSERT_EQ(file.statements.size(), 1u);
+  const auto* declaration = dynamic_cast<const ast::Remember*>(file.statements[0].get());
+  ASSERT_NE(declaration, nullptr);
+  EXPECT_TRUE(declaration->isConstant);
+  EXPECT_EQ(declaration->variable, "limit");
+  for (const auto* source : {"const x", "const = 1", "const x.y = 1", "const x += 1"}) {
+    EXPECT_THROW(parse(source), std::invalid_argument) << source;
+  }
+}

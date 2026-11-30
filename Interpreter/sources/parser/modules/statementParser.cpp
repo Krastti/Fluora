@@ -16,11 +16,13 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
   const std::size_t position = context.position();
 
   switch (context.at(position).type) {
+    case TokenType::Const:
     case TokenType::Remember: {
+      const bool isConstant = context.at(position).type == TokenType::Const;
       const Token& name = context.requireToken(position + 1, TokenType::Identifier,
-                                      "Ожидалось имя переменной после remember");
+                                      "Ожидалось имя после remember или const");
       std::size_t next = position + 2;
-      if (context.at(next).type == TokenType::Dot) {
+      if (!isConstant && context.at(next).type == TokenType::Dot) {
         context.moveTo(position + 1);
         auto target = expressions.parseOperand();
         while (next < tokens.size() && context.at(next).type == TokenType::Dot) {
@@ -41,7 +43,7 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
       auto value = expressions.parseEquality();
 
       return finish(UniquePtr<ast::Statement>(
-        new ast::Remember(name.lexeme, std::move(value))), context.position());
+        new ast::Remember(name.lexeme, std::move(value), TokenType::Equals, isConstant)), context.position());
     }
     case TokenType::Identifier:
     case TokenType::Increment:

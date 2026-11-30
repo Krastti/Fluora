@@ -153,6 +153,7 @@ Array<Token> Lexer::tokenize(const std::string& source) {
       case State::ReadingWord:
         type = TokenType::Identifier;
         if (source.compare(start, length, "remember") == 0) type = TokenType::Remember;
+        else if (source.compare(start, length, "const") == 0) type = TokenType::Const;
         else if (source.compare(start, length, "struct") == 0) type = TokenType::Struct;
         else if (source.compare(start, length, "print") == 0) type = TokenType::Print;
         else if (source.compare(start, length, "when") == 0) type = TokenType::When;

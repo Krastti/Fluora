@@ -25,9 +25,10 @@ public:
 
   void reset();
   [[nodiscard]] const Value& lookup(const std::string& name) const;
+  void declareConstant(const std::string& name, Value value);
   void assign(const std::string& name, Value value);
   // Возвращает существующее значение по тем же правилам видимости, что и lookup
-  Value& lookupMutable(const std::string& name);
+  Value& lookupMutable(const std::string& name) const;
 
   // Ссылка на счётчик действует только во время вызова run.
   template<typename Run>
@@ -39,10 +40,12 @@ public:
 
 private:
   Variables variables;
+  Map<std::string, bool> constants;
   Array<Variables*> localScopes;
 
   struct CallFrame {
     Variables locals;
+    Map<std::string, bool> constants;
     // С этой позиции начинаются области циклов текущей функции.
     std::size_t firstLoopScope;
     std::size_t depth;
@@ -56,6 +59,7 @@ private:
 
   Stack<CallFrame> callFrames;
 
+  void requireMutable(const std::string& name) const;
   [[nodiscard]] Variables* findLocalScope(const std::string& name) const;
 };
 

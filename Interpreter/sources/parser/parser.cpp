@@ -48,8 +48,8 @@ Parser::ParsedFile Parser::parseFile(const Array<Token>& tokens, const SourceKin
       default:
         break;
     }
-    if (kind == SourceKind::Library && type != TokenType::Function && type != TokenType::Struct) {
-      throw std::invalid_argument("На верхнем уровне библиотеки допускаются только using, объявления функций и структур");
+    if (kind == SourceKind::Library && type != TokenType::Function && type != TokenType::Struct && type != TokenType::Const) {
+      throw std::invalid_argument("На верхнем уровне библиотеки допускаются только using, объявления функций, структур и констант");
     }
 
     context.moveTo(position);

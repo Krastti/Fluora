@@ -109,6 +109,10 @@ void StatementExecutor::visit(const ast::Function& node) {
 void StatementExecutor::visit(const ast::Remember& node) {
   const auto* expression = node.right.getRoot();
   if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение remember");
+  if (node.isConstant) {
+    context.environment.declareConstant(node.variable, expressions.evaluate(*expression));
+    return;
+  }
   if (node.operation == TokenType::Equals) {
     context.environment.assign(node.variable, expressions.evaluate(*expression));
     return;

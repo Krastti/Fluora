@@ -143,3 +143,36 @@ TEST(BasicInterpreter, BreakStopsLoop) {
 TEST(BasicInterpreter, ContinueSkipsRemainingBody) {
   EXPECT_EQ(runProgram("for i in range(2)\nprint i\ncontinue\nprint 9\nend"), "0.0\n1.0\n");
 }
+
+TEST(InterpreterTests, EvaluatesConstantsAndFunctionScopes) {
+  EXPECT_EQ(runProgram("const x = 4\nconst text = \"ok\"\nconst flag = 1 < 2\n"
+                       "function f() ->\nconst y = x + 1\nreturn y\nend\n"
+                       "print f()\nprint f()\nprint text\nprint flag"),
+            "5.0\n5.0\nok\ntrue\n");
+  EXPECT_EQ(runProgram("const x = 4\nfunction f(x) ->\nremember x = 8\nreturn x\nend\n"
+                       "print f(1)\nprint x"), "8.0\n4.0\n");
+}
+
+TEST(InterpreterTests, RejectsConstantMutationAndRedeclaration) {
+  for (const auto* change : {"remember x = 2", "x += 2", "x -= 2", "x++", "++x", "x--", "--x", "const x = 2"}) {
+    EXPECT_THROW(runProgram(std::string("const x = 1\n") + change), std::invalid_argument) << change;
+  }
+  EXPECT_THROW(runProgram("remember x = 1\nconst x = 2"), std::invalid_argument);
+  EXPECT_THROW(runProgram("const x = 1\nfunction f() ->\nremember x = 2\nreturn x\nend\nprint f()"),
+               std::invalid_argument);
+}
+
+TEST(InterpreterTests, ResetsConstantMarksBetweenExecutions) {
+  Interpreter interpreter;
+  std::ostringstream output;
+  interpreter.execute(parseProgram("const x = 1"), output);
+  EXPECT_NO_THROW(interpreter.execute(parseProgram("remember x = 2\nprint x"), output));
+  EXPECT_EQ(output.str(), "2.0\n");
+}
+
+TEST(InterpreterTests, ProtectsConstantStructFieldsAndAllowsCopies) {
+  EXPECT_THROW(runProgram("struct P\nx\nend\nconst p = P(1)\nremember p.x = 2"),
+               std::invalid_argument);
+  EXPECT_EQ(runProgram("struct P\nx\nend\nconst p = P(1)\nremember q = p\nremember q.x = 2\nprint p.x\nprint q.x"),
+            "1.0\n2.0\n");
+}

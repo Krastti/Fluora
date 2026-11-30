@@ -8,6 +8,7 @@ namespace minilang {
 
 void Environment::reset() {
   variables = Variables{};
+  constants = Map<std::string, bool>{};
 }
 
 const Environment::Value& Environment::lookup(const std::string& name) const {
@@ -22,11 +23,13 @@ const Environment::Value& Environment::lookup(const std::string& name) const {
   return variables.at(name);
 }
 
-Environment::Value& Environment::lookupMutable(const std::string& name) {
+Environment::Value& Environment::lookupMutable(const std::string& name) const {
+  requireMutable(name);
   return const_cast<Value&>(lookup(name));
 }
 
 void Environment::assign(const std::string& name, Value value) {
+  requireMutable(name);
   if (auto* local = findLocalScope(name)) {
     local->at(name) = std::move(value);
     return;
@@ -34,6 +37,27 @@ void Environment::assign(const std::string& name, Value value) {
   auto& target = callFrames.empty() ? variables : callFrames.top().locals;
   if (target.containsKey(name)) target.replace(name, std::move(value));
   else target.insert(name, std::move(value));
+}
+
+// Проверяем именно видимое имя, учитывая затенение параметром или счётчиком
+void Environment::requireMutable(const std::string& name) const {
+  if (findLocalScope(name)) return;
+  if (!callFrames.empty() && callFrames.top().locals.containsKey(name)) {
+    if (!callFrames.top().constants.containsKey(name)) return;
+  } else if (!constants.containsKey(name)) {
+    return;
+  }
+  throw std::invalid_argument("Ошибка выполнения: нельзя изменить константу: " + name);
+}
+
+void Environment::declareConstant(const std::string& name, Value value) {
+  auto& target = callFrames.empty() ? variables : callFrames.top().locals;
+  auto& marks = callFrames.empty() ? constants : callFrames.top().constants;
+  if (findLocalScope(name) || target.containsKey(name)) {
+    throw std::invalid_argument("Ошибка выполнения: имя уже объявлено: " + name);
+  }
+  target.insert(name, std::move(value));
+  marks.insert(name, true);
 }
 
 Environment::Variables* Environment::findLocalScope(const std::string& name) const {

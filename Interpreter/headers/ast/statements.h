@@ -48,8 +48,9 @@ struct Remember : Statement {
   std::string variable;
   ExpressionTree right;
   TokenType operation;
+  bool isConstant;
 
-  Remember(std::string variable, ExpressionTree right, TokenType operation = TokenType::Equals);
+  Remember(std::string variable, ExpressionTree right, TokenType operation = TokenType::Equals, bool isConstant = false);
   void accept(StatementVisitor& visitor) const override;
 };
 
