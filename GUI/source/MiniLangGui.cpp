@@ -370,6 +370,36 @@ private:
     identify(*astItem, reinterpret_cast<AstNodeId>(&node), type + " " + detail);
   }
 
+  void visit(const ast::StructDeclaration& node) override {
+    addStatement(node, "StructDeclaration", QString::fromStdString(node.name));
+    for (std::size_t i = 0; i < node.fields.size(); ++i) {
+      const auto field = QString::fromStdString(node.fields[i]);
+      if (i < node.defaults.size() && node.defaults[i].getRoot()) {
+        addExpression(field, node.defaults[i]);
+      } else {
+        new QTreeWidgetItem(astItem, {"field", field});
+      }
+    }
+  }
+
+  void visit(const ast::FieldAssignment& node) override {
+    addStatement(node, "FieldAssignment");
+    addExpression("target", node.target);
+    addExpression("right", node.right);
+  }
+
+  void visit(const ast::Global& node) override {
+    addStatement(node, "Global", QString::fromStdString(node.variable));
+  }
+
+  void visit(const ast::FieldAccess& node) override {
+    addExprNode(node, "FieldAccess", QString::fromStdString(node.field));
+    auto* parent = astItem;
+    astItem = addExpressionChild(parent, "object");
+    node.object()->accept(*this);
+    astItem = parent;
+  }
+
   void visit(const ast::Remember& node) override {
     const auto name = QString::fromStdString(node.variable);
     if (node.operation == TokenType::Equals) addStatement(node, "Remember", name);

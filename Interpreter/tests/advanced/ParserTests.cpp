@@ -514,6 +514,36 @@ public:
   const ast::Expr* lastExpression = nullptr;
   const ast::Statement* lastStatement = nullptr;
 
+  void visit(const ast::FieldAccess& node) override {
+    lastExpression = &node;
+    events.push_back("field:" + node.field);
+    if (visitChildren) node.object()->accept(*this);
+  }
+
+  void visit(const ast::StructDeclaration& node) override {
+    lastStatement = &node;
+    events.push_back("struct:" + node.name);
+    if (visitChildren) {
+      for (std::size_t i = 0; i < node.defaults.size(); ++i) {
+        if (const auto* value = node.defaults[i].getRoot()) value->accept(*this);
+      }
+    }
+  }
+
+  void visit(const ast::FieldAssignment& node) override {
+    lastStatement = &node;
+    events.push_back("field assignment");
+    if (visitChildren) {
+      node.target.getRoot()->accept(*this);
+      node.right.getRoot()->accept(*this);
+    }
+  }
+
+  void visit(const ast::Global& node) override {
+    lastStatement = &node;
+    events.push_back("global:" + node.variable);
+  }
+
   void visit(const ast::NumberLiteral& node) override {
     lastExpression = &node;
     events.push_back("number:" + node.lexeme);
@@ -902,7 +932,7 @@ TEST(ParserTests, RejectsIncompleteFieldAccessAndUnsupportedFieldUpdates) {
   }
 }
 
-TEST(ParserTests, DispatchesStructNodesAndRejectsUnsupportedVisitors) {
+TEST(ParserTests, DispatchesStructNodesToOverrides) {
   class StructVisitor : public RecordingVisitor {
   public:
     bool declaration = false;
@@ -921,10 +951,19 @@ TEST(ParserTests, DispatchesStructNodesAndRejectsUnsupportedVisitors) {
   EXPECT_TRUE(visitor.declaration);
   EXPECT_TRUE(visitor.assignment);
   EXPECT_TRUE(visitor.access);
-  RecordingVisitor unsupported;
-  EXPECT_THROW(program[0]->accept(unsupported), std::logic_error);
-  EXPECT_THROW(program[1]->accept(unsupported), std::logic_error);
-  EXPECT_THROW(print->forOutput.getRoot()->accept(unsupported), std::logic_error);
+  RecordingVisitor recording;
+  recording.visitChildren = true;
+  program[0]->accept(recording);
+  program[1]->accept(recording);
+  print->forOutput.getRoot()->accept(recording);
+  ast::Global global("p");
+  global.accept(recording);
+  const std::string expected[] = {"struct:P", "field assignment", "field:x",
+      "identifier:p", "number:1", "field:x", "identifier:p", "global:p"};
+  ASSERT_EQ(recording.events.size(), 8u);
+  for (std::size_t i = 0; i < recording.events.size(); ++i) {
+    EXPECT_EQ(recording.events[i], expected[i]);
+  }
 }
 
 TEST(ParserTests, StartsEachParseWithFreshCursorAfterSuccessAndFailure) {
