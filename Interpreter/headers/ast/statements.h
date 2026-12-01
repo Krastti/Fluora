@@ -44,6 +44,13 @@ struct FieldAssignment : Statement {
   void accept(StatementVisitor& visitor) const override;
 };
 
+struct Global : Statement {
+  std::string variable;
+
+  explicit Global(std::string variable);
+  void accept(StatementVisitor& visitor) const override;
+};
+
 struct Remember : Statement {
   std::string variable;
   ExpressionTree right;

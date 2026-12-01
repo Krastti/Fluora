@@ -271,3 +271,91 @@ TEST(BasicEnvironment, RejectsWrongArgumentCount) {
   EXPECT_EQ(std::get<double>(environment.withFunctionScope(parameters, arguments, run)), 2.0);
   EXPECT_THROW(environment.withFunctionScope(parameters, {}, run), std::invalid_argument);
 }
+
+TEST(BasicEnvironment, GlobalBindingWritesThroughAndEndsWithCallFrame) {
+  minilang::Environment environment;
+  environment.assign("counter", 1.0);
+  environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+    environment.bindGlobal("counter");
+    environment.bindGlobal("counter");
+    environment.assign("counter", 2.0);
+    EXPECT_EQ(std::get<double>(environment.lookup("counter")), 2.0);
+    environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+      environment.assign("counter", 99.0);
+      return 0.0;
+    });
+    EXPECT_EQ(std::get<double>(environment.lookup("counter")), 2.0);
+    return 0.0;
+  });
+  EXPECT_EQ(std::get<double>(environment.lookup("counter")), 2.0);
+  environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+    environment.assign("counter", 3.0);
+    return 0.0;
+  });
+  EXPECT_EQ(std::get<double>(environment.lookup("counter")), 2.0);
+}
+
+TEST(BasicEnvironment, RejectsInvalidGlobalBindingsAndShadowing) {
+  minilang::Environment environment;
+  environment.assign("x", 1.0);
+  EXPECT_THROW(environment.bindGlobal("x"), std::invalid_argument);
+  Array<std::string> parameters;
+  parameters.push_back("x");
+  Array<minilang::Value> arguments;
+  arguments.push_back(2.0);
+  environment.withFunctionScope(parameters, arguments, [&]() -> minilang::Value {
+    EXPECT_THROW(environment.bindGlobal("x"), std::invalid_argument);
+    return 0.0;
+  });
+  environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+    EXPECT_THROW(environment.bindGlobal("missing"), std::invalid_argument);
+    environment.withLoopVariable("x", [&](auto&) {
+      EXPECT_THROW(environment.bindGlobal("x"), std::invalid_argument);
+    });
+    environment.bindGlobal("x");
+    EXPECT_THROW(environment.declareConstant("x", 3.0), std::invalid_argument);
+    EXPECT_THROW(environment.withLoopVariable("x", [](auto&) {}), std::invalid_argument);
+    return 0.0;
+  });
+  environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+    environment.assign("x", 2.0);
+    EXPECT_THROW(environment.bindGlobal("x"), std::invalid_argument);
+    return 0.0;
+  });
+}
+
+TEST(BasicEnvironment, GlobalBindingPreservesConstantsAndUnwindsAfterFailure) {
+  minilang::Environment environment;
+  environment.declareConstant("fixed", 10.0);
+  environment.assign("x", 1.0);
+  EXPECT_THROW(environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+    environment.bindGlobal("fixed");
+    EXPECT_EQ(std::get<double>(environment.lookup("fixed")), 10.0);
+    EXPECT_THROW(environment.assign("fixed", 2.0), std::invalid_argument);
+    EXPECT_THROW(environment.lookupMutable("fixed"), std::invalid_argument);
+    environment.bindGlobal("x");
+    throw std::invalid_argument("ошибка тела");
+  }), std::invalid_argument);
+  environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+    environment.assign("x", 5.0);
+    return 0.0;
+  });
+  EXPECT_EQ(std::get<double>(environment.lookup("x")), 1.0);
+}
+
+TEST(BasicStatementExecutor, ExecutesGlobalBindingThroughVisitor) {
+  std::istringstream input;
+  std::ostringstream output;
+  minilang::ExecutionContext context{input, output, nullptr};
+  minilang::ExpressionEvaluator expressions(context);
+  minilang::StatementExecutor statements(context, expressions);
+  context.environment.assign("x", 1.0);
+  context.environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+    Array<UniquePtr<ast::Statement>> body;
+    body.push_back(UniquePtr<ast::Statement>(new ast::Global("x")));
+    body.push_back(UniquePtr<ast::Statement>(new ast::Remember("x", number("4"))));
+    statements.executeStatements(body);
+    return 0.0;
+  });
+  EXPECT_EQ(std::get<double>(context.environment.lookup("x")), 4.0);
+}

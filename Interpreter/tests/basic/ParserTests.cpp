@@ -221,3 +221,41 @@ TEST(ParserTests, ParsesConstantsInLibraries) {
     EXPECT_THROW(parse(source), std::invalid_argument) << source;
   }
 }
+
+TEST(ParserTests, ParsesGlobalVariableDeclarationsInLibraries) {
+  const auto file = Parser::parseFile(Lexer::tokenize(
+    "const initialSeed = 1\nremember seed = initialSeed\nfunction current() -> seed end"),
+    Parser::SourceKind::Library);
+  ASSERT_EQ(file.statements.size(), 3u);
+  const auto* declaration = dynamic_cast<const ast::Remember*>(file.statements[1].get());
+  ASSERT_NE(declaration, nullptr);
+  EXPECT_FALSE(declaration->isConstant);
+  EXPECT_EQ(declaration->variable, "seed");
+  const auto* initial = dynamic_cast<const ast::Identifier*>(declaration->right.getRoot());
+  ASSERT_NE(initial, nullptr);
+  EXPECT_EQ(initial->name, "initialSeed");
+  EXPECT_NE(dynamic_cast<const ast::Function*>(file.statements[2].get()), nullptr);
+  for (const auto* source : {"remember seed", "remember = 1", "remember seed ="}) {
+    EXPECT_THROW(Parser::parseFile(Lexer::tokenize(source), Parser::SourceKind::Library),
+                 std::invalid_argument) << source;
+  }
+}
+
+TEST(ParserTests, ParsesGlobalInFunctionBlock) {
+  auto program = parse("function increment() ->\nwhen 1 == 1\nglobal counter\nend\nreturn counter\nend");
+  const auto* function = dynamic_cast<const ast::Function*>(program[0].get());
+  ASSERT_NE(function, nullptr);
+  const auto* branch = dynamic_cast<const ast::When*>(function->body[0].get());
+  ASSERT_NE(branch, nullptr);
+  const auto* global = dynamic_cast<const ast::Global*>(branch->thenBranch[0].get());
+  ASSERT_NE(global, nullptr);
+  EXPECT_EQ(global->variable, "counter");
+}
+
+TEST(ParserTests, RejectsGlobalOutsideFunctionAndMalformedDeclarations) {
+  EXPECT_THROW(parse("global counter"), std::invalid_argument);
+  EXPECT_THROW(parse("when 1 == 1\nglobal counter\nend"), std::invalid_argument);
+  EXPECT_THROW(parse("function f() ->\nglobal\nreturn 0\nend"), std::invalid_argument);
+  EXPECT_THROW(parse("function f() ->\nglobal x, y\nreturn 0\nend"), std::invalid_argument);
+  EXPECT_THROW(parse("function f() ->\nglobal x = 1\nreturn 0\nend"), std::invalid_argument);
+}

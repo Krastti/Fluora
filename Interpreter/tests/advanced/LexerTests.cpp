@@ -208,3 +208,12 @@ TEST(LexerTests, TokenizesStructAndFieldAccessWithoutChangingDecimals) {
   EXPECT_EQ(tokens[1].lexeme, "structure");
   EXPECT_EQ(tokens[5].lexeme, "1.25");
 }
+
+TEST(LexerTests, RecognizesGlobalKeywordWithoutMatchingIdentifierPrefix) {
+  const auto tokens = Lexer::tokenize("global counter globalCounter");
+  ASSERT_EQ(tokens.size(), 4u);
+  EXPECT_EQ(tokens[0].type, TokenType::Global);
+  EXPECT_EQ(tokens[0].lexeme, "global");
+  EXPECT_EQ(tokens[1].type, TokenType::Identifier);
+  EXPECT_EQ(tokens[2].type, TokenType::Identifier);
+}

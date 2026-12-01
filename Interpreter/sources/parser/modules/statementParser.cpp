@@ -16,6 +16,12 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
   const std::size_t position = context.position();
 
   switch (context.at(position).type) {
+    case TokenType::Global: {
+      if (!inFunction) throw std::invalid_argument("global допускается только внутри функции");
+      const auto& name = context.requireToken(position + 1, TokenType::Identifier,
+                                             "Ожидалось имя после global");
+      return finish(UniquePtr<ast::Statement>(new ast::Global(name.lexeme)), position + 2);
+    }
     case TokenType::Const:
     case TokenType::Remember: {
       const bool isConstant = context.at(position).type == TokenType::Const;

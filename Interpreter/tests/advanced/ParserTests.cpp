@@ -759,7 +759,7 @@ TEST(ParserTests, RejectsImportsAfterStatementsAndInsideBlocks) {
 }
 
 TEST(ParserTests, RejectsTopLevelInstructionsInLibraries) {
-  for (const char* source : {"print 1", "remember x = 1", "x++", "x += 1",
+  for (const char* source : {"print 1", "global x", "x++", "x += 1",
                              "when 1 == 1\nend", "repeat while 1 == 2\nend",
                              "for i in range(1)\nend", "function f() -> 1 end\nprint 1"}) {
     EXPECT_THROW(Parser::parseFile(Lexer::tokenize(source), Parser::SourceKind::Library),

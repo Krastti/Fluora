@@ -4,6 +4,7 @@
 enum class TokenType {
   Remember,
   Const,
+  Global,
   Print,
 
   Identifier,

@@ -2,10 +2,14 @@ const randomMultiplier = 1664525
 const randomIncrement = 1013904223
 const randomModulus = 4294967296
 
-function random(seed) ->
-    return (seed * randomMultiplier + randomIncrement) % randomModulus
+remember seed = 1
+
+function random() ->
+    global seed
+    remember seed = (seed * randomMultiplier + randomIncrement) % randomModulus
+    return seed
 end
 
-function randomRange(seed, min, max) ->
-    return min + random(seed) % (max - min + 1)
+function randomRange(min, max) ->
+    return min + random() % (max - min + 1)
 end

@@ -27,6 +27,8 @@ public:
   [[nodiscard]] const Value& lookup(const std::string& name) const;
   void declareConstant(const std::string& name, Value value);
   void assign(const std::string& name, Value value);
+  // Привязывает существующее глобальное имя к текущему вызову функции
+  void bindGlobal(const std::string& name);
   // Возвращает существующее значение по тем же правилам видимости, что и lookup
   Value& lookupMutable(const std::string& name) const;
 
@@ -45,6 +47,7 @@ private:
 
   struct CallFrame {
     Variables locals;
+    Map<std::string, bool> globals;
     Map<std::string, bool> constants;
     // С этой позиции начинаются области циклов текущей функции.
     std::size_t firstLoopScope;

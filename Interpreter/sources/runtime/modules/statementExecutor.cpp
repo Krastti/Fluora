@@ -106,6 +106,10 @@ void StatementExecutor::visit(const ast::Function& node) {
   context.functions.insert(node.name, &node);
 }
 
+void StatementExecutor::visit(const ast::Global& node) {
+  context.environment.bindGlobal(node.variable);
+}
+
 void StatementExecutor::visit(const ast::Remember& node) {
   const auto* expression = node.right.getRoot();
   if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение remember");

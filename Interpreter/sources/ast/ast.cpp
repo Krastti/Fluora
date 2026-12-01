@@ -70,6 +70,9 @@ Function::Function(std::string name, Array<std::string> parameters, ExpressionTr
     : name(std::move(name)), parameters(std::move(parameters)), body(std::move(body)),
       result(std::move(result)) {}
 
+Global::Global(std::string variable) : variable(std::move(variable)) {}
+
+
 void NumberLiteral::accept(ExprVisitor& visitor) const {
   visitor.visit(*this);
 }
@@ -91,6 +94,10 @@ void Binary::accept(ExprVisitor& visitor) const {
 }
 
 void Update::accept(ExprVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
+void Global::accept(StatementVisitor& visitor) const {
   visitor.visit(*this);
 }
 

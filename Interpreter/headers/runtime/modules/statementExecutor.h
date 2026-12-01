@@ -31,6 +31,7 @@ private:
 
   void visit(const ast::StructDeclaration& node) override;
   void visit(const ast::FieldAssignment& node) override;
+  void visit(const ast::Global& node) override;
   void visit(const ast::Remember& node) override;
   void visit(const ast::UpdateStatement& node) override;
   void visit(const ast::Print& node) override;

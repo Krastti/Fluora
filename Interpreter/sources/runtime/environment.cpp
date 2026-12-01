@@ -34,7 +34,8 @@ void Environment::assign(const std::string& name, Value value) {
     local->at(name) = std::move(value);
     return;
   }
-  auto& target = callFrames.empty() ? variables : callFrames.top().locals;
+  const bool global = !callFrames.empty() && callFrames.top().globals.containsKey(name);
+  auto& target = callFrames.empty() || global ? variables : callFrames.top().locals;
   if (target.containsKey(name)) target.replace(name, std::move(value));
   else target.insert(name, std::move(value));
 }
@@ -50,7 +51,22 @@ void Environment::requireMutable(const std::string& name) const {
   throw std::invalid_argument("Ошибка выполнения: нельзя изменить константу: " + name);
 }
 
+void Environment::bindGlobal(const std::string& name) {
+  if (callFrames.empty()) throw std::invalid_argument("Ошибка выполнения: global вне функции");
+  auto& frame = callFrames.top();
+  if (frame.locals.containsKey(name) || findLocalScope(name)) {
+    throw std::invalid_argument("Ошибка выполнения: global конфликтует с локальным именем: " + name);
+  }
+  if (!variables.containsKey(name)) {
+    throw std::invalid_argument("Ошибка выполнения: неизвестная глобальная переменная: " + name);
+  }
+  if (!frame.globals.containsKey(name)) frame.globals.insert(name, true);
+}
+
 void Environment::declareConstant(const std::string& name, Value value) {
+  if (!callFrames.empty() && callFrames.top().globals.containsKey(name)) {
+    throw std::invalid_argument("Ошибка выполнения: имя уже связано через global: " + name);
+  }
   auto& target = callFrames.empty() ? variables : callFrames.top().locals;
   auto& marks = callFrames.empty() ? constants : callFrames.top().constants;
   if (findLocalScope(name) || target.containsKey(name)) {

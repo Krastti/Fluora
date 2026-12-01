@@ -8,6 +8,9 @@ namespace minilang {
 // Run выводится из вызываемого объекта, например лямбды, которая выполняет цикл.
 template<typename Run>
 void Environment::withLoopVariable(const std::string& name, Run&& run) {
+  if (!callFrames.empty() && callFrames.top().globals.containsKey(name)) {
+    throw std::invalid_argument("Ошибка выполнения: счётчик конфликтует с global: " + name);
+  }
   Variables local;
   local.insert(name, Value{0.0});
 

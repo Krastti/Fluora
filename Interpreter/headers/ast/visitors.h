@@ -13,6 +13,7 @@ struct Identifier;
 struct StringLiteral;
 struct Binary;
 struct Remember;
+struct Global;
 struct Print;
 struct Return;
 struct When;
@@ -49,6 +50,10 @@ struct StatementVisitor {
   }
   virtual void visit(const FieldAssignment&) {
     throw std::logic_error("Посетитель не поддерживает присваивание полю");
+  }
+  // Потребитель без поддержки global завершает обход явной ошибкой
+  virtual void visit(const Global&) {
+    throw std::logic_error("Посетитель не поддерживает global");
   }
   virtual void visit(const Remember& node) = 0;
   virtual void visit(const Print& node) = 0;
