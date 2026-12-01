@@ -45,6 +45,10 @@ LexerEvent classify(const char symbol) {
     case '*':
     case '/':
     case '%':
+    case '[':
+    case ']':
+    case '{':
+    case '}':
     case '(':
     case ')':
     case ',':
@@ -219,6 +223,10 @@ TokenType Lexer::singleSymbolType(const char symbol) {
     case '=': return TokenType::Equals;
     case '<': return TokenType::Less;
     case '>': return TokenType::Greater;
+    case '[': return TokenType::LeftBracket;
+    case ']': return TokenType::RightBracket;
+    case '{': return TokenType::LeftBrace;
+    case '}': return TokenType::RightBrace;
     case '(': return TokenType::LeftParen;
     case ')': return TokenType::RightParen;
     case ',': return TokenType::Comma;

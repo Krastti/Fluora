@@ -8,6 +8,8 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
+#include <new>
 #include <ostream>
 #include <stdexcept>
 #include <string>
@@ -96,6 +98,7 @@ void StatementExecutor::visit(const ast::FieldAssignment& node) {
   }
   // Вызов в правой части может заменить объект, поэтому ссылку получаем после вычисления
   Value value = expressions.evaluate(*node.right.getRoot());
+  rejectArray(value);
   expressions.resolveTarget(*node.target.getRoot(), true) = std::move(value);
 }
 
@@ -110,15 +113,60 @@ void StatementExecutor::visit(const ast::Global& node) {
   context.environment.bindGlobal(node.variable);
 }
 
+void StatementExecutor::visit(const ast::ArrayDeclaration& node) {
+  context.environment.requireMutable(node.variable);
+
+  // До публикации временного массива прежнее значение имени остаётся доступным
+  const std::size_t count = node.size.has_value()
+    ? arrayPosition(expressions.evaluate(*node.size.value().getRoot())) : node.initializers.size();
+  if (node.initializers.size() > count) throw std::invalid_argument("Ошибка выполнения: избыток элементов массива");
+  if (count > std::numeric_limits<std::size_t>::max() / sizeof(ScalarValue)) {
+    throw std::invalid_argument("Ошибка выполнения: недопустимая ёмкость массива");
+  }
+
+  ArrayValue value;
+  try {
+    for (std::size_t i = 0; i < count; ++i) {
+      value.elements.push_back(i < node.initializers.size()
+        ? toScalar(expressions.evaluate(*node.initializers[i].getRoot())) : ScalarValue{0.0});
+    }
+  } catch (const std::bad_alloc&) {
+    throw std::runtime_error("Ошибка выполнения: недостаточно памяти для массива");
+  } catch (const std::length_error&) {
+    throw std::runtime_error("Ошибка выполнения: недопустимая ёмкость массива");
+  }
+  context.environment.assign(node.variable, std::move(value));
+}
+
+void StatementExecutor::visit(const ast::IndexAssignment& node) {
+  (void)context.environment.lookupMutable(node.variable);
+  const auto index = arrayPosition(expressions.evaluate(*node.index.getRoot()));
+  const auto target = [&]() -> ScalarValue& {
+    auto* array = std::get_if<ArrayValue>(&context.environment.lookupMutable(node.variable));
+    if (!array) throw std::invalid_argument("Ошибка выполнения: ожидался массив");
+    if (index >= array->elements.size()) throw std::invalid_argument("Ошибка выполнения: индекс вне массива");
+    return array->elements[index];
+  };
+
+  target();
+  ScalarValue value = toScalar(expressions.evaluate(*node.right.getRoot()));
+  // Повторный поиск защищает от замены имени при вычислении правой части
+  target() = std::move(value);
+}
+
 void StatementExecutor::visit(const ast::Remember& node) {
   const auto* expression = node.right.getRoot();
   if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение remember");
   if (node.isConstant) {
-    context.environment.declareConstant(node.variable, expressions.evaluate(*expression));
+    Value value = expressions.evaluate(*expression);
+    rejectArray(value);
+    context.environment.declareConstant(node.variable, std::move(value));
     return;
   }
   if (node.operation == TokenType::Equals) {
-    context.environment.assign(node.variable, expressions.evaluate(*expression));
+    Value value = expressions.evaluate(*expression);
+    rejectArray(value);
+    context.environment.assign(node.variable, std::move(value));
     return;
   }
 
@@ -141,7 +189,7 @@ void StatementExecutor::visit(const ast::Print& node) {
   const auto* expression = node.forOutput.getRoot();
   if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение print");
 
-  const std::string text = ExpressionEvaluator::formatValue(expressions.evaluate(*expression));
+  const std::string text = expressions.formatOutput(*expression);
   context.output.write(text.data(), static_cast<std::streamsize>(text.size()));
   context.output.put('\n');
   if (!context.output) throw std::runtime_error("Ошибка выполнения: не удалось записать результат");
@@ -153,6 +201,7 @@ void StatementExecutor::visit(const ast::Return& node) {
   if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение return");
   // Вычисление может вызвать другую функцию, поэтому записываем результат после его завершения
   Value result = expressions.evaluate(*expression);
+  rejectArray(result);
   *context.currentReturn = std::move(result);
 }
 

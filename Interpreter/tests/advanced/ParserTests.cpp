@@ -514,6 +514,32 @@ public:
   const ast::Expr* lastExpression = nullptr;
   const ast::Statement* lastStatement = nullptr;
 
+  void visit(const ast::IndexAccess& node) override {
+    lastExpression = &node;
+    events.push_back("index:" + node.variable);
+    if (visitChildren) node.index()->accept(*this);
+  }
+
+  void visit(const ast::ArrayDeclaration& node) override {
+    lastStatement = &node;
+    events.push_back("array:" + node.variable);
+    if (visitChildren) {
+      if (node.size.has_value()) node.size.value().getRoot()->accept(*this);
+      for (std::size_t i = 0; i < node.initializers.size(); ++i) {
+        node.initializers[i].getRoot()->accept(*this);
+      }
+    }
+  }
+
+  void visit(const ast::IndexAssignment& node) override {
+    lastStatement = &node;
+    events.push_back("index assignment:" + node.variable);
+    if (visitChildren) {
+      node.index.getRoot()->accept(*this);
+      node.right.getRoot()->accept(*this);
+    }
+  }
+
   void visit(const ast::FieldAccess& node) override {
     lastExpression = &node;
     events.push_back("field:" + node.field);
@@ -1009,4 +1035,20 @@ TEST(ParserTests, ParsesOptionalStructFieldDefaults) {
   ASSERT_EQ(declaration->defaults.size(), 2u);
   EXPECT_NE(dynamic_cast<const ast::Binary*>(declaration->defaults[0].getRoot()), nullptr);
   EXPECT_EQ(declaration->defaults[1].getRoot(), nullptr);
+}
+
+TEST(ParserTests, VisitorTraversesArrayDeclarationIndexAssignmentAndAccess) {
+  const auto program = parse("remember a[2] = {1}\na[0] = 3\nprint a[1]");
+  RecordingVisitor visitor;
+  visitor.visitChildren = true;
+  for (std::size_t i = 0; i < program.size(); ++i) program[i]->accept(visitor);
+  ASSERT_EQ(visitor.events.size(), 9u);
+  EXPECT_EQ(visitor.events[0], "array:a");
+  EXPECT_EQ(visitor.events[1], "number:2");
+  EXPECT_EQ(visitor.events[2], "number:1");
+  EXPECT_EQ(visitor.events[3], "index assignment:a");
+  EXPECT_EQ(visitor.events[4], "number:0");
+  EXPECT_EQ(visitor.events[5], "number:3");
+  EXPECT_EQ(visitor.events[7], "index:a");
+  EXPECT_EQ(visitor.events[8], "number:1");
 }

@@ -2,6 +2,7 @@
 #define DATASTRUCTURES_AST_STATEMENTS_H
 
 #include "Array/Array.h"
+#include "Optional/Optional.h"
 #include "UniquePtr.h"
 #include "expressionTree.h"
 
@@ -48,6 +49,24 @@ struct Global : Statement {
   std::string variable;
 
   explicit Global(std::string variable);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct ArrayDeclaration : Statement {
+  std::string variable;
+  Optional<ExpressionTree> size;
+  Array<ExpressionTree> initializers;
+
+  ArrayDeclaration(std::string variable, Optional<ExpressionTree> size, Array<ExpressionTree> initializers);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct IndexAssignment : Statement {
+  std::string variable;
+  ExpressionTree index;
+  ExpressionTree right;
+
+  IndexAssignment(std::string variable, ExpressionTree index, ExpressionTree right);
   void accept(StatementVisitor& visitor) const override;
 };
 

@@ -25,6 +25,10 @@ enum class TokenType {
   Greater,
   GreaterEqual,
 
+  LeftBracket,
+  RightBracket,
+  LeftBrace,
+  RightBrace,
   LeftParen,
   RightParen,
   Newline,

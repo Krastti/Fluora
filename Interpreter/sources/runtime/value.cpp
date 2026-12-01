@@ -1,6 +1,9 @@
 #include "runtime/value.h"
 
+#include <cmath>
+#include <limits>
 #include <stdexcept>
+#include <type_traits>
 #include <utility>
 
 namespace minilang {
@@ -34,5 +37,34 @@ const StructInstance& StructValue::get() const {
   if (!instance) throw std::logic_error("Экземпляр структуры был перемещён");
   return *instance;
 }
+
+ScalarValue toScalar(const Value& value) {
+  if (const auto* number = std::get_if<double>(&value)) return *number;
+  if (const auto* boolean = std::get_if<bool>(&value)) return *boolean;
+  if (const auto* text = std::get_if<std::string>(&value)) return *text;
+  throw std::invalid_argument("Ошибка выполнения: ожидался скалярный элемент");
+}
+
+Value fromScalar(const ScalarValue& value) {
+  return std::visit([](const auto& scalar) -> Value { return scalar; }, value);
+}
+
+void rejectArray(const Value& value) {
+  if (std::holds_alternative<ArrayValue>(value)) {
+    throw std::invalid_argument("Ошибка выполнения: операция над целым массивом запрещена");
+  }
+}
+
+// Верхняя граница исключается до cast, включая округлённый вверх максимум size_t
+std::size_t arrayPosition(const Value& value) {
+  const auto* number = std::get_if<double>(&value);
+  if (!number || !std::isfinite(*number) || *number < 0 || std::trunc(*number) != *number ||
+      *number >= std::ldexp(1.0, std::numeric_limits<std::size_t>::digits)) {
+    throw std::invalid_argument("Ошибка выполнения: неверный размер или индекс массива");
+  }
+  return static_cast<std::size_t>(*number);
+}
+
+static_assert(std::is_nothrow_move_assignable_v<ScalarValue>);
 
 }

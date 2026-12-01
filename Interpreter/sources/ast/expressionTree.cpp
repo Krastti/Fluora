@@ -46,6 +46,18 @@ ExpressionTree ExpressionTree::makeField(ExpressionTree&& object, std::string fi
   return tree;
 }
 
+ExpressionTree ExpressionTree::makeIndex(std::string variable, ExpressionTree&& index) {
+  if (!index.root) throw std::invalid_argument("Ожидалось выражение индекса массива");
+  ExpressionTree tree;
+  auto* node = new IndexAccess(std::move(variable));
+  node->left = std::exchange(index.root, nullptr);
+  node->left->parent = node;
+  tree.root = node;
+  tree.nodeCount = index.nodeCount + 1;
+  index.nodeCount = 0;
+  return tree;
+}
+
 const Expr* ExpressionTree::getRoot() const noexcept {
   return root;
 }

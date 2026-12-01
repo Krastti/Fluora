@@ -60,11 +60,13 @@ if(BUILD_TESTING)
         tests/basic/InterpreterTests.cpp
         tests/basic/ComponentTests.cpp
         tests/basic/LoaderTests.cpp
+        tests/basic/ArrayTests.cpp
         tests/basic/AstTests.cpp
     )
     target_link_libraries(InterpreterBasicTests PRIVATE MiniLangCore GTest::gtest_main)
 
     add_executable(InterpreterTests
+        tests/advanced/ArrayFailureTests.cpp
         tests/advanced/LexerTests.cpp
         tests/advanced/ExpressionTreeTests.cpp
         tests/advanced/ExpressionTreeAllocationTests.cpp

@@ -19,8 +19,11 @@ TEST(ExpressionTreeAllocationTests, AllocationFailureKeepsOperandTrees) {
 
   {
     test::RejectAllocations guard;
-    try { ast::ExpressionTree::makeBinary(TokenType::Plus, std::move(left), std::move(right)); }
-    catch (const std::bad_alloc&) { failed = true; }
+    try {
+      ast::ExpressionTree::makeBinary(TokenType::Plus, std::move(left), std::move(right));
+    } catch (const std::bad_alloc&) {
+      failed = true;
+    }
   }
 
   EXPECT_TRUE(failed);
@@ -37,8 +40,11 @@ TEST(ExpressionTreeAllocationTests, ParseErrorReleasesPartialProgram) {
   {
     // Токены созданы заранее. Считаем только ресурсы, выделенные и освобождённые при разборе.
     test::TrackAllocations guard(balance);
-    try { Parser{}.parse(tokens); }
-    catch (const std::invalid_argument&) { failed = true; }
+    try {
+      Parser{}.parse(tokens);
+    } catch (const std::invalid_argument&) {
+      failed = true;
+    }
   }
   EXPECT_TRUE(failed);
   EXPECT_EQ(balance, 0);
@@ -52,9 +58,29 @@ TEST(ExpressionTreeAllocationTests, ParseErrorReleasesSignedLiteralLeaves) {
   bool failed = false;
   {
     test::TrackAllocations guard(balance);
-    try { Parser::parse(tokens); }
-    catch (const std::invalid_argument&) { failed = true; }
+    try {
+      Parser::parse(tokens);
+    } catch (const std::invalid_argument&) {
+      failed = true;
+    }
   }
   EXPECT_TRUE(failed);
   EXPECT_EQ(balance, 0);
+}
+
+TEST(ExpressionTreeAllocationTests, IndexAllocationFailureKeepsIndexTree) {
+  auto index = ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new ast::NumberLiteral("1")));
+  const auto* root = index.getRoot();
+  bool failed = false;
+  {
+    test::RejectAllocations guard;
+    try {
+      ast::ExpressionTree::makeIndex("a", std::move(index));
+    } catch (const std::bad_alloc&) {
+      failed = true;
+    }
+  }
+  EXPECT_TRUE(failed);
+  EXPECT_EQ(index.getRoot(), root);
+  EXPECT_EQ(index.size(), 1u);
 }

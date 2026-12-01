@@ -24,13 +24,21 @@ public:
   Environment& operator=(const Environment&) = delete;
 
   void reset();
+
   [[nodiscard]] const Value& lookup(const std::string& name) const;
+
   void declareConstant(const std::string& name, Value value);
+
   void assign(const std::string& name, Value value);
+
+  // Проверяет возможность присваивания без создания или замены значения
+  void requireMutable(const std::string& name) const;
+
   // Привязывает существующее глобальное имя к текущему вызову функции
   void bindGlobal(const std::string& name);
+
   // Возвращает существующее значение по тем же правилам видимости, что и lookup
-  Value& lookupMutable(const std::string& name) const;
+  [[nodiscard]] Value& lookupMutable(const std::string& name) const;
 
   // Ссылка на счётчик действует только во время вызова run.
   template<typename Run>
@@ -62,7 +70,6 @@ private:
 
   Stack<CallFrame> callFrames;
 
-  void requireMutable(const std::string& name) const;
   [[nodiscard]] Variables* findLocalScope(const std::string& name) const;
 };
 

@@ -72,6 +72,14 @@ Function::Function(std::string name, Array<std::string> parameters, ExpressionTr
 
 Global::Global(std::string variable) : variable(std::move(variable)) {}
 
+ArrayDeclaration::ArrayDeclaration(std::string variable, Optional<ExpressionTree> size,
+                                   Array<ExpressionTree> initializers)
+    : variable(std::move(variable)), size(std::move(size)), initializers(std::move(initializers)) {}
+
+IndexAssignment::IndexAssignment(std::string variable, ExpressionTree index, ExpressionTree right)
+    : variable(std::move(variable)), index(std::move(index)), right(std::move(right)) {}
+
+IndexAccess::IndexAccess(std::string variable) : variable(std::move(variable)) {}
 
 void NumberLiteral::accept(ExprVisitor& visitor) const {
   visitor.visit(*this);
@@ -137,7 +145,20 @@ void For::accept(StatementVisitor& visitor) const {
   visitor.visit(*this);
 }
 
-void Function::accept(StatementVisitor &visitor) const {
+void Function::accept(StatementVisitor& visitor) const {
   visitor.visit(*this);
 }
+
+void ArrayDeclaration::accept(StatementVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
+void IndexAssignment::accept(StatementVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
+void IndexAccess::accept(ExprVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
 }

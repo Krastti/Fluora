@@ -1,9 +1,11 @@
 #ifndef DATASTRUCTURES_MINILANG_VALUE_H
 #define DATASTRUCTURES_MINILANG_VALUE_H
 
-#include "UniquePtr.h"
+#include "Array/Array.h"
 #include "RedBlackTree.h"
+#include "UniquePtr.h"
 
+#include <cstddef>
 #include <string>
 #include <variant>
 
@@ -29,16 +31,26 @@ private:
   UniquePtr<StructInstance> instance;
 };
 
-  // Служебное состояние поля до первого присваивания
-  struct UninitializedField {};
+// Служебное состояние поля до первого присваивания
+struct UninitializedField {};
 
-  using Value = std::variant<double, bool, std::string, StructValue, UninitializedField>;
+using ScalarValue = std::variant<double, bool, std::string>;
 
-  struct StructInstance {
-    std::string typeName;
-    Map<std::string, Value> fields;
-  };
+struct ArrayValue {
+  Array<ScalarValue> elements;
+};
 
+using Value = std::variant<double, bool, std::string, StructValue, UninitializedField, ArrayValue>;
+
+ScalarValue toScalar(const Value& value);
+Value fromScalar(const ScalarValue& value);
+std::size_t arrayPosition(const Value& value);
+void rejectArray(const Value& value);
+
+struct StructInstance {
+  std::string typeName;
+  Map<std::string, Value> fields;
+};
 
 }
 

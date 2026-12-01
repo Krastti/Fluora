@@ -1,4 +1,5 @@
 #include "runtime/interpreter.h"
+#include "runtime/modules/expressionEvaluator.h"
 #include "lexer/lexer.h"
 #include "parser/parser.h"
 #include "loader/programLoader.h"
@@ -370,6 +371,28 @@ private:
     identify(*astItem, reinterpret_cast<AstNodeId>(&node), type + " " + detail);
   }
 
+  void visit(const ast::ArrayDeclaration& node) override {
+    addStatement(node, "ArrayDeclaration", QString::fromStdString(node.variable));
+    if (node.size.has_value()) addExpression("size", node.size.value());
+    for (std::size_t i = 0; i < node.initializers.size(); ++i) {
+      addExpression("initializer " + QString::number(i + 1), node.initializers[i]);
+    }
+  }
+
+  void visit(const ast::IndexAssignment& node) override {
+    addStatement(node, "IndexAssignment", QString::fromStdString(node.variable));
+    addExpression("index", node.index);
+    addExpression("right", node.right);
+  }
+
+  void visit(const ast::IndexAccess& node) override {
+    addExprNode(node, "IndexAccess", QString::fromStdString(node.variable));
+    auto* parent = astItem;
+    astItem = addExpressionChild(parent, "index");
+    node.index()->accept(*this);
+    astItem = parent;
+  }
+
   void visit(const ast::StructDeclaration& node) override {
     addStatement(node, "StructDeclaration", QString::fromStdString(node.name));
     for (std::size_t i = 0; i < node.fields.size(); ++i) {
@@ -516,6 +539,9 @@ private:
 };
 
 QString displayValue(const Interpreter::Value& value) {
+  if (std::holds_alternative<minilang::ArrayValue>(value)) {
+    return QString::fromStdString(minilang::ExpressionEvaluator::formatValue(value));
+  }
   if (const auto* number = std::get_if<double>(&value)) {
     return QString::number(*number, 'g', QLocale::FloatingPointShortest);
   }

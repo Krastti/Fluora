@@ -1,0 +1,86 @@
+struct ListNode
+  value
+  next = 0
+end
+
+struct List
+  head = 0
+  size = 0
+end
+
+struct ListResult
+  found = 1 == 0
+  value = 0
+end
+
+function listIsEmpty(items) ->
+  return items.size == 0
+end
+
+function listPushFront(items, value) ->
+  remember items.head = ListNode(value, items.head)
+  remember items.size = items.size + 1
+  return items
+end
+
+function listAppendNode(node, count, value) ->
+  when count == 0
+    return ListNode(value)
+  end
+  remember node.next = listAppendNode(node.next, count - 1, value)
+  return node
+end
+
+function listPushBack(items, value) ->
+  remember items.head = listAppendNode(items.head, items.size, value)
+  remember items.size = items.size + 1
+  return items
+end
+
+function listGet(items, index) ->
+  when index < 0
+    return ListResult()
+  end
+  when index >= items.size
+    return ListResult()
+  end
+  remember node = items.head
+  repeat while index > 0
+    remember node = node.next
+    remember index = index - 1
+  end
+  when index != 0
+    return ListResult()
+  end
+  return ListResult(1 == 1, node.value)
+end
+
+function listRemoveNode(node, index) ->
+  when index == 0
+    return node.next
+  end
+  remember node.next = listRemoveNode(node.next, index - 1)
+  return node
+end
+
+function listRemoveAt(items, index) ->
+  remember result = listGet(items, index)
+  when result.found
+    remember items.head = listRemoveNode(items.head, index)
+    remember items.size = items.size - 1
+  end
+  return items
+end
+
+function listPrint(items) ->
+  remember node = items.head
+  for i in range(items.size)
+    print node.value
+    remember node = node.next
+  end
+  return items.size
+end
+
+function listClear(items) ->
+  return List()
+end

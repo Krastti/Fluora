@@ -1,14 +1,11 @@
-struct Point
-    x = 5
-    y
+using "list.mini"
+using "random.mini"
+
+remember array[5] = 0
+
+for i in range(4)
+    remember array[i] = i
+    print array[i]
 end
 
-remember point = Point()
 
-print point.x
-
-remember newPoint = point
-
-remember newPoint.y = 67
-
-print newPoint.y

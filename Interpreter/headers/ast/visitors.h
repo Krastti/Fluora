@@ -3,6 +3,9 @@
 
 namespace ast {
 
+struct ArrayDeclaration;
+struct IndexAssignment;
+struct IndexAccess;
 struct FieldAccess;
 struct StructDeclaration;
 struct FieldAssignment;
@@ -27,6 +30,7 @@ struct ContinueStatement;
 struct ExprVisitor {
   virtual ~ExprVisitor() = default;
 
+  virtual void visit(const IndexAccess& node) = 0;
   virtual void visit(const FieldAccess& node) = 0;
   virtual void visit(const NumberLiteral& node) = 0;
   virtual void visit(const Identifier& node) = 0;
@@ -39,6 +43,8 @@ struct ExprVisitor {
 struct StatementVisitor {
   virtual ~StatementVisitor() = default;
 
+  virtual void visit(const ArrayDeclaration& node) = 0;
+  virtual void visit(const IndexAssignment& node) = 0;
   virtual void visit(const StructDeclaration& node) = 0;
   virtual void visit(const FieldAssignment& node) = 0;
   virtual void visit(const Global& node) = 0;

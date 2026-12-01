@@ -14,7 +14,7 @@ enum class LexerEvent {
   MinusSign,
   Dot,
   Bang,
-  SingleSymbol, // * / ( ) ,
+  SingleSymbol, // * / % ( ) , [ ] { }
 
   CR,
   LF,

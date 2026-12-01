@@ -100,6 +100,25 @@ Value& ExpressionEvaluator::resolveTarget(const ast::Expr& expression, const boo
   throw std::invalid_argument("Ошибка выполнения: ожидался путь к полю переменной");
 }
 
+std::string ExpressionEvaluator::formatOutput(const ast::Expr& expression) {
+  if (const auto* name = dynamic_cast<const ast::Identifier*>(&expression)) {
+    const Value& value = context.environment.lookup(name->name);
+    if (std::holds_alternative<ArrayValue>(value)) {
+      if (context.observer) context.observer->enterExpression(expression);
+      std::string text;
+      try {
+        text = formatValue(value);
+      } catch (...) {
+        context.leaveFailedCall();
+        throw;
+      }
+      if (context.observer) context.observer->leaveCall(&value);
+      return text;
+    }
+  }
+  return formatValue(evaluate(expression));
+}
+
 std::string ExpressionEvaluator::formatValue(const Value& value) {
   if (const auto* number = std::get_if<double>(&value)) {
     char buffer[128];
@@ -116,6 +135,32 @@ std::string ExpressionEvaluator::formatValue(const Value& value) {
   }
   if (const auto* boolean = std::get_if<bool>(&value)) return *boolean ? "true" : "false";
   if (const auto* text = std::get_if<std::string>(&value)) return *text;
+  if (const auto* array = std::get_if<ArrayValue>(&value)) {
+    std::string result = "{";
+    for (std::size_t i = 0; i < array->elements.size(); ++i) {
+      if (i > 0) result += ", ";
+      if (const auto* text = std::get_if<std::string>(&array->elements[i])) {
+        result += '"';
+        for (const unsigned char c : *text) {
+          switch (c) {
+            case '\\': result += "\\\\"; break;
+            case '"': result += "\\\""; break;
+            case '\n': result += "\\n"; break;
+            case '\r': result += "\\r"; break;
+            case '\t': result += "\\t"; break;
+            default:
+              if (c < 32 || c == 127) {
+                result += "\\u00";
+                result += "0123456789ABCDEF"[c >> 4];
+                result += "0123456789ABCDEF"[c & 15];
+              } else result += static_cast<char>(c);
+          }
+        }
+        result += '"';
+      } else result += formatValue(fromScalar(array->elements[i]));
+    }
+    return result + "}";
+  }
   throw std::invalid_argument("Ошибка выполнения: вывод структуры не поддерживается");
 }
 
@@ -166,7 +211,17 @@ void ExpressionEvaluator::visit(const ast::NumberLiteral& node) {
 }
 
 void ExpressionEvaluator::visit(const ast::Identifier& node) {
-  lastValue = context.environment.lookup(node.name);
+  const auto& value = context.environment.lookup(node.name);
+  rejectArray(value);
+  lastValue = value;
+}
+
+void ExpressionEvaluator::visit(const ast::IndexAccess& node) {
+  const auto index = arrayPosition(evaluate(*node.index()));
+  const auto* array = std::get_if<ArrayValue>(&context.environment.lookup(node.variable));
+  if (!array) throw std::invalid_argument("Ошибка выполнения: ожидался массив");
+  if (index >= array->elements.size()) throw std::invalid_argument("Ошибка выполнения: индекс вне массива");
+  lastValue = fromScalar(array->elements[index]);
 }
 
 void ExpressionEvaluator::visit(const ast::StringLiteral& node) {
@@ -264,8 +319,9 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
       if (i < node.arguments.size() && !argument) {
         throw std::invalid_argument("Ошибка выполнения: отсутствует аргумент структуры: " + node.name);
       }
-      instance->fields.insert(declaration.fields[i],
-                             argument ? evaluate(*argument) : Value{minilang::UninitializedField{}});
+      Value value = argument ? evaluate(*argument) : Value{minilang::UninitializedField{}};
+      rejectArray(value);
+      instance->fields.insert(declaration.fields[i], std::move(value));
     }
     lastValue = Value{minilang::StructValue(std::move(instance))};
     return;
@@ -292,6 +348,8 @@ void ExpressionEvaluator::visit(const ast::Binary& node) {
   // Сохраняем левое значение до обхода правого: тот тоже использует lastValue.
   const Value leftValue = evaluate(*node.leftOperand());
   const Value rightValue = evaluate(*node.rightOperand());
+  rejectArray(leftValue);
+  rejectArray(rightValue);
 
   // holds_alternative проверяет тип внутри Value: строка с любой стороны включает конкатенацию
   if (node.operation == TokenType::Plus &&

@@ -73,6 +73,16 @@ ast::ExpressionTree ExpressionParser::parsePostfix() {
   const auto& tokens = context.tokens();
   const std::size_t position = context.position();
   auto result = parsePrimary();
+  if (context.at(context.position()).type == TokenType::LeftBracket) {
+    const auto* name = dynamic_cast<const ast::Identifier*>(result.getRoot());
+    if (!name) throw std::invalid_argument("Индекс допускается только после имени массива");
+    const std::string variable = name->name;
+    context.moveTo(context.position() + 1);
+    auto index = parseEquality();
+    context.requireToken(context.position(), TokenType::RightBracket, "Ожидалась ]");
+    context.moveTo(context.position() + 1);
+    result = ast::ExpressionTree::makeIndex(variable, std::move(index));
+  }
   while (context.position() < tokens.size() && context.at(context.position()).type == TokenType::Dot) {
     const auto& field = context.requireToken(context.position() + 1, TokenType::Identifier,
                                      "Ожидалось имя поля после точки");

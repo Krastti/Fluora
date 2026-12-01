@@ -75,6 +75,17 @@ struct Update : Expr {
   void accept(ExprVisitor& visitor) const override;
 };
 
+struct IndexAccess : Expr {
+  std::string variable;
+
+  [[nodiscard]] const Expr* index() const noexcept { return leftChild(); }
+  void accept(ExprVisitor& visitor) const override;
+
+private:
+  friend class ExpressionTree;
+  explicit IndexAccess(std::string variable);
+};
+
 struct FieldAccess : Expr {
   std::string field;
 

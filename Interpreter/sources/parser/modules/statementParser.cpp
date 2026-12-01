@@ -28,6 +28,32 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
       const Token& name = context.requireToken(position + 1, TokenType::Identifier,
                                       "Ожидалось имя после remember или const");
       std::size_t next = position + 2;
+      if (context.at(next).type == TokenType::LeftBracket) {
+        if (isConstant) throw std::invalid_argument("Константные массивы не поддерживаются");
+        context.moveTo(next + 1);
+        Optional<ast::ExpressionTree> size;
+        if (context.at(context.position()).type != TokenType::RightBracket) size = expressions.parseEquality();
+        context.requireToken(context.position(), TokenType::RightBracket, "Ожидалась ]");
+        context.requireToken(context.position() + 1, TokenType::Equals, "Ожидался =");
+        context.moveTo(context.position() + 2);
+        Array<ast::ExpressionTree> values;
+        if (context.at(context.position()).type == TokenType::LeftBrace) {
+          context.moveTo(context.position() + 1);
+          if (context.at(context.position()).type != TokenType::RightBrace) {
+            while (true) {
+              values.push_back(expressions.parseEquality());
+              if (context.at(context.position()).type != TokenType::Comma) break;
+              context.moveTo(context.position() + 1);
+            }
+          }
+          context.requireToken(context.position(), TokenType::RightBrace, "Ожидалась }");
+          context.moveTo(context.position() + 1);
+        } else {
+          values.push_back(expressions.parseEquality());
+        }
+        return finish(UniquePtr<ast::Statement>(
+          new ast::ArrayDeclaration(name.lexeme, std::move(size), std::move(values))), context.position());
+      }
       if (!isConstant && context.at(next).type == TokenType::Dot) {
         context.moveTo(position + 1);
         auto target = expressions.parseOperand();
@@ -55,6 +81,16 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
     case TokenType::Increment:
     case TokenType::Decrement: {
       if (context.at(position).type == TokenType::Identifier) {
+        if (context.at(position + 1).type == TokenType::LeftBracket) {
+          context.moveTo(position + 2);
+          auto index = expressions.parseEquality();
+          context.requireToken(context.position(), TokenType::RightBracket, "Ожидалась ]");
+          context.requireToken(context.position() + 1, TokenType::Equals, "Ожидался =");
+          context.moveTo(context.position() + 2);
+          auto right = expressions.parseEquality();
+          return finish(UniquePtr<ast::Statement>(
+            new ast::IndexAssignment(context.at(position).lexeme, std::move(index), std::move(right))), context.position());
+        }
         const TokenType operation = context.at(position + 1).type;
         if (operation == TokenType::PlusEquals || operation == TokenType::MinusEquals) {
           context.moveTo(position + 2);

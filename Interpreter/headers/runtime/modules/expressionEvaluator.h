@@ -32,6 +32,7 @@ public:
 
   static Value applyNumericOperation(TokenType operation, double left, double right);
   static std::string formatValue(const Value& value);
+  std::string formatOutput(const ast::Expr& expression);
 
 private:
   ExecutionContext& context;
@@ -41,6 +42,7 @@ private:
   void visit(const ast::FieldAccess& node) override;
   void visit(const ast::NumberLiteral& node) override;
   void visit(const ast::Identifier& node) override;
+  void visit(const ast::IndexAccess& node) override;
   void visit(const ast::StringLiteral& node) override;
   void visit(const ast::Call& node) override;
   void visit(const ast::Binary& node) override;
