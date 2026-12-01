@@ -143,3 +143,47 @@ TEST(MiniLangArrayParser, DistinguishesInferredAndZeroSizeAndOwnsAssignment) {
   EXPECT_NE(assignment->index.getRoot(), nullptr);
   EXPECT_NE(assignment->right.getRoot(), nullptr);
 }
+
+TEST(MiniLangArrayParser, ParsesExplicitSizeWithoutInitializer) {
+  auto program = Parser::parse(Lexer::tokenize("remember a[2]"));
+  const auto* declaration = dynamic_cast<const ast::ArrayDeclaration*>(program[0].get());
+  ASSERT_NE(declaration, nullptr);
+  EXPECT_EQ(declaration->variable, "a");
+  EXPECT_TRUE(declaration->size.has_value());
+  EXPECT_EQ(declaration->initializers.size(), 0u);
+}
+
+TEST(MiniLangArrayRuntime, ZeroFillsArrayWithoutInitializerAndEvaluatesSizeOnce) {
+  EXPECT_EQ(run("remember size = 3\n"
+                "remember a[size++]\n"
+                "print a\n"
+                "print size\n"
+                "a[2] = 7\n"
+                "print a[2]\n"
+                "remember empty[0]\n"
+                "print empty"), "{0.0, 0.0, 0.0}\n4.0\n7.0\n{}\n");
+}
+
+TEST(MiniLangArrayParser, RejectsMissingSizeAndIncompleteInitializers) {
+  for (const auto* source : {"remember a[]", "remember a[2] =", "remember a[2] 7",
+                             "const a[2]", "remember a[2"}) {
+    SCOPED_TRACE(source);
+    EXPECT_THROW(Parser::parse(Lexer::tokenize(source)), std::invalid_argument);
+  }
+}
+
+TEST(MiniLangArrayRuntime, ValidatesSizeWithoutInitializer) {
+  for (const auto* source : {"remember a[-1]", "remember a[1.5]", "remember a[1 < 2]",
+                             "remember a[\"two\"]", "const a = 1\nremember a[2]"}) {
+    SCOPED_TRACE(source);
+    EXPECT_THROW(run(source), std::invalid_argument);
+  }
+}
+
+TEST(MiniLangArrayRuntime, AllowsDeclarationWithoutInitializerInsideBlock) {
+  EXPECT_EQ(run("function f() ->\n"
+                "remember a[2]\n"
+                "return a[1]\n"
+                "end\n"
+                "print f()"), "0.0\n");
+}

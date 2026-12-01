@@ -34,6 +34,12 @@ UniquePtr<ast::Statement> StatementParser::parseStatement(const bool inFunction,
         Optional<ast::ExpressionTree> size;
         if (context.at(context.position()).type != TokenType::RightBracket) size = expressions.parseEquality();
         context.requireToken(context.position(), TokenType::RightBracket, "Ожидалась ]");
+        if (size.has_value() && context.at(context.position() + 1).type != TokenType::Equals) {
+          context.moveTo(context.position() + 1);
+          requireStatementEnd();
+          return finish(UniquePtr<ast::Statement>(
+            new ast::ArrayDeclaration(name.lexeme, std::move(size), {})), context.position());
+        }
         context.requireToken(context.position() + 1, TokenType::Equals, "Ожидался =");
         context.moveTo(context.position() + 2);
         Array<ast::ExpressionTree> values;
