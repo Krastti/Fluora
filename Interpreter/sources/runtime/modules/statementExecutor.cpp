@@ -30,9 +30,9 @@ StatementExecutor::StatementExecutor(ExecutionContext& context, ExpressionEvalua
   : context(context), expressions(expressions) {}
 
 void StatementExecutor::executeStatements(const Array<UniquePtr<ast::Statement>>& statements) {
-  for (std::size_t i = 0; i < statements.size(); ++i) {
-    if (!statements[i]) throw std::invalid_argument("Ошибка выполнения: пустая инструкция");
-    executeStatement(*statements[i]);
+  for (const auto & statement : statements) {
+    if (!statement) throw std::invalid_argument("Ошибка выполнения: пустая инструкция");
+    executeStatement(*statement);
     if (context.currentReturn && context.currentReturn->has_value()) return;
     if (context.loopControl != LoopControl::None) return;
   }
@@ -49,8 +49,6 @@ void StatementExecutor::executeStatement(const ast::Statement& statement) {
   if (context.observer) context.observer->leaveCall(nullptr);
 }
 
-  // TODO Выяснить, почему внутри метода находится вложенная структура.
-  // TODO Выяснить, как можно упростить данный код и как он вообще работает.
 Value StatementExecutor::executeFunction(const ast::Function& function, const Array<Value>& arguments) {
   return context.environment.withFunctionScope(function.parameters, arguments, [&]() -> Value {
     Optional<Value> returnValue;

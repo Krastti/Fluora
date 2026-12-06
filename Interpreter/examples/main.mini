@@ -1,35 +1,3 @@
-remember values[] = {1, 2, 3}
-print "Массив из списка:"
-print values
+using "math.mini"
 
-remember size = 5
-remember numbers[size]
-print "Массив, заполненный нулями:"
-print numbers
-for i in range(size)
-    numbers[i] = i * i
-end
-print "Квадраты чисел от 0 до 4:"
-print numbers
-
-numbers[2] = numbers[0] + 10
-print "После изменения элемента с индексом 2:"
-print numbers
-print "Последний элемент:"
-print numbers[size - 1]
-
-remember padded[size] = {7, 8}
-print "Список с дополнением нулями:"
-print padded
-
-remember single[] = 7
-print "Массив из одного элемента:"
-print single
-
-remember mixed[] = {42, "MiniLang", 1 < 2}
-print "Массив с разными типами элементов:"
-print mixed
-
-remember empty[] = {}
-print "Пустой массив:"
-print empty
+print sqrt(4)

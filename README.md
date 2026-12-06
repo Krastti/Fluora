@@ -1,106 +1,104 @@
-![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C.svg)
-![CMake 3.20+](https://img.shields.io/badge/CMake-3.20%2B-064F8C.svg)
-![Qt 6](https://img.shields.io/badge/Qt-6-41CD52.svg)
-[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-
 # DataStructures
 
-Учебный проект на C++ для изучения структур данных, алгоритмов и устройства интерпретатора. В проекте есть собственные контейнеры, консольные лабораторные работы, графический интерфейс на Qt 6 и интерпретатор MiniLang.
+![C++20](https://img.shields.io/badge/C%2B%2B-20-00599C.svg)
+![CMake 3.20+](https://img.shields.io/badge/CMake-3.20%2B-064F8C.svg)
+[![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-## Documentation
+Учебный проект по структурам данных и алгоритмам на C++20. Контейнеры используются в прикладных задачах: поиске по тексту, индексах записей, работе с графами и интерпретаторе языка Mini. Для части задач есть графические приложения на Qt 6.
 
-| Дизайн | Содержание |
-|---|---|
-| [Умные указатели](Labs/SmartPointers/docs/Дизайн-Умных-Указателей.md) | Единоличное и совместное владение ресурсами. |
-| [ЛР‑1. Деревья поиска](Labs/FirstLab/docs/design.md) | Бинарное дерево поиска и красно-чёрное дерево для хранения пар «ключ — значение». |
-| [ЛР‑2. Индексация и поиск](Labs/SecondLab/docs/design.md) | Алфавитный указатель, индексы записей о людях и сравнение методов поиска. |
-| [ЛР‑3. Кратчайшие пути](Labs/ThirdLab/docs/design.md) | Поиск кратчайшего пути в графе и сравнение алгоритмов. |
-| [Интерпретатор MiniLang](Interpreter/docs/design.md) | Модель языка, компоненты интерпретатора и требования к выполнению программ. |
+[Mini: начало работы](Interpreter/docs/README.md) · [Справочник языка](Interpreter/docs/specification.md) · [Сборка](#сборка-и-тесты)
 
-- [Спецификация алфавитного указателя](DataStructures/docs/specs/alphabetical-index/specification.md) и [спецификация персонального индекса](DataStructures/docs/specs/person-index/specification.md)
-- [Спецификация деревьев](DataStructures/docs/specs/trees/specification.md) и [спецификация умных указателей](DataStructures/docs/specs/pointers/specification.md)
-- [Документация MiniLang](Interpreter/docs/README.md) с описанием языка, CLI и реализации
+## Mini
 
-## Appendix
+Mini выполняет программы из файлов `.mini`. В нём есть переменные и константы, строки, условия, циклы, функции с рекурсией, массивы, структуры и подключение библиотек. Для ввода предусмотрены `readLine` и `readNumber`, для файлов — `readText` и `writeText`.
 
-### Сборка и тестирование
+```minilang
+function factorial(n) ->
+  when n <= 1
+    return 1
+  end
+  return n * factorial(n - 1)
+end
 
-Нужны компилятор C++20 и CMake 3.20 или новее. Для графического интерфейса нужны Qt 6 Widgets и Concurrent. В Ubuntu зависимости можно установить командой:
-
-```bash
-sudo apt install build-essential cmake qt6-base-dev libgtest-dev
+print "5! = " + factorial(5)
 ```
 
-Из корня проекта выполните:
+Программа напечатает `5! = 120.0`. Блоки закрываются словом `end`, отдельные инструкции записываются с новой строки. Подробные правила и ограничения собраны в [справочнике](Interpreter/docs/specification.md).
+
+### Быстрый запуск
+
+Из корня репозитория соберите консольный интерпретатор. Нужны компилятор C++20 и CMake 3.20 или новее; Qt и GoogleTest для этого варианта не требуются.
 
 ```bash
-cmake -S . -B /tmp/ds-build -DCMAKE_BUILD_TYPE=Release -DBUILD_GUI=ON
-cmake --build /tmp/ds-build --parallel 2
-ctest --test-dir /tmp/ds-build --output-on-failure
+cmake -S . -B /tmp/ds-build -DCMAKE_BUILD_TYPE=Release -DBUILD_GUI=OFF -DBUILD_TESTING=OFF
+cmake --build /tmp/ds-build --target MiniLangCpp --parallel 2
+/tmp/ds-build/Interpreter/MiniLangCpp Interpreter/examples/main.mini
 ```
 
-Для сборки без графического интерфейса задайте `-DBUILD_GUI=OFF`. Для сборки без тестов задайте `-DBUILD_TESTING=OFF`. При включённых тестах CMake использует установленный GoogleTest или загружает его автоматически. В сборке с GUI тесты интерфейса запускаются через Qt offscreen.
+Пример подключает соседний `math.mini` и выводит `2.0` — результат `sqrt(4)`. Чтобы выполнить свой код, сохраните его в файл `.mini` и передайте путь к этому файлу.
 
 ### Обновление команды `mini`
 
-После изменений в исходниках MiniLang соберите CLI заново и установите его в `~/.local/bin`. Выполните команды из корня проекта.
+После сборки установите CLI в пользовательский каталог:
 
 ```bash
-cmake -S . -B /tmp/ds-build/minilang-cli -DCMAKE_BUILD_TYPE=Release -DBUILD_GUI=OFF -DBUILD_TESTING=OFF
-cmake --build /tmp/ds-build/minilang-cli --target MiniLangCpp --parallel 2
-cmake --install /tmp/ds-build/minilang-cli --prefix "$HOME/.local"
+cmake --install /tmp/ds-build --prefix "$HOME/.local"
+export PATH="$HOME/.local/bin:$PATH"
 command -v mini
 mini Interpreter/examples/main.mini
 ```
 
-Команда `command -v mini` должна показать путь к `~/.local/bin/mini`. Если каталог отсутствует в `PATH`, добавьте туда `~/.local/bin`.
+Установка создаёт `~/.local/bin/mini`. Для постоянной настройки добавьте `~/.local/bin` в `PATH` оболочки. После изменения исходников повторите сборку и установку. При желании включите `-DMINILANG_AUTO_INSTALL=ON`: тогда сборка CLI сама обновит команду в этом каталоге.
 
-### Замеры
+Другие примеры, описание библиотек и работа с редактором — в [README Mini](Interpreter/docs/README.md).
 
-В лабораторных работах можно запустить сравнение алгоритмов на одних данных и сохранить замеры в CSV. GUI измеряет один запуск с учётом формирования ответа. Отрисовка выполняется после замера.
+## Что находится в репозитории
 
-Результаты бенчмарков умных указателей доступны для [UniquePtr](DataStructures/docs/img/uniqueptr_benchmark.png) и [SharedPtr](DataStructures/docs/img/sharedptr_benchmark.png).
+| Каталог | Содержание |
+|---|---|
+| `DataStructures/` | Массивы, последовательности, стек, таблицы, графы и другие структуры, а также их тесты |
+| `Labs/` | Лабораторные работы по деревьям, индексам, кратчайшим путям и умным указателям |
+| `Interpreter/` | Лексер, парсер, AST, загрузчик библиотек, исполнитель Mini, примеры и тесты |
+| `GUI/` | Графические приложения и виджеты на Qt 6 |
+| `docs/development/minilang/` | Дизайн и архитектура интерпретатора |
+| `tools/minilang-clion/` | Исходники плагина поддержки Mini для CLion |
 
-## Demo
+В основе интерпретатора — собственные `Array`, `Map`, `Stack`, `Optional` и умные указатели. CLI и редактор используют одно ядро `MiniLangCore`.
 
-Для запуска [графической демонстрации](#screenshots) выполните в графической сессии:
+## Сборка и тесты
+
+Для консольной сборки с тестами:
 
 ```bash
+cmake -S . -B /tmp/ds-build -DCMAKE_BUILD_TYPE=Release -DBUILD_GUI=OFF -DBUILD_TESTING=ON
+cmake --build /tmp/ds-build --parallel 2
+ctest --test-dir /tmp/ds-build --output-on-failure
+```
+
+CMake использует установленный GoogleTest или загружает его при конфигурации. Для проверки только Mini достаточно собрать цель `InterpreterTests` и запустить CTest с `-L Interpreter`. Если тесты не нужны, задайте `-DBUILD_TESTING=OFF`.
+
+### Графические приложения
+
+Дополнительно нужны Qt 6 Widgets и Concurrent. Например, в Ubuntu зависимости можно установить через `sudo apt install build-essential cmake qt6-base-dev libgtest-dev`.
+
+```bash
+cmake -S . -B /tmp/ds-build -DCMAKE_BUILD_TYPE=Release -DBUILD_GUI=ON -DBUILD_TESTING=ON
+cmake --build /tmp/ds-build --parallel 2
 /tmp/ds-build/DataStructuresGui
+/tmp/ds-build/Interpreter/MiniLangGui
 ```
 
-В GUI можно построить указатель для текста из TXT, найти людей по диапазону годов рождения или сравнить алгоритмы поиска пути и увидеть найденный путь на графе.
+Команды запускают два отдельных приложения; для них нужна графическая сессия. `DataStructuresGui` позволяет построить алфавитный указатель по TXT, искать записи о людях и сравнивать алгоритмы кратчайшего пути на графе. `MiniLangGui` показывает исходный код, токены, AST, трассу и вывод программы, поддерживает пошаговое выполнение. GUI-тесты в CTest используют Qt offscreen.
 
-[Пример MiniLang](Interpreter/examples/main.mini) показывает префиксный и постфиксный инкремент и вычисляет факториал числа 5. В выводе появляются результаты `2.0`, `1.0` и `120.0`.
+## Документация
 
-```bash
-/tmp/ds-build/MiniLangCpp Interpreter/examples/main.mini
-```
+- [Mini: сборка, запуск и примеры](Interpreter/docs/README.md)
+- [Справочник Mini](Interpreter/docs/specification.md)
+- [Дизайн интерпретатора](docs/development/minilang/design.md) и [архитектура](docs/development/minilang/architecture.md)
+- [Умные указатели](Labs/SmartPointers/docs/Дизайн-Умных-Указателей.md)
+- [Индексация и поиск](Labs/SecondLab/docs/design.md)
+- [Кратчайшие пути](Labs/ThirdLab/docs/design.md)
 
-## Screenshots
+## Автор и лицензия
 
-### Алфавитный указатель
-
-![Текст, алфавитный указатель и просмотр страницы](DataStructures/docs/img/gui-alphabetical.png)
-
-### Персональный индекс
-
-![Исходные записи и результаты поиска по персональному индексу](DataStructures/docs/img/gui-people.png)
-
-### Кратчайший путь
-
-![Граф с выделенным кратчайшим путём](DataStructures/docs/img/gui-graph.png)
-
-## Authors
-
-- [@Krastti](https://github.com/Krastti)
-
-## License
-
-[MIT](LICENSE)
-
-### Библиотеки MiniLang
-
-Директива `using "math.mini"` подключает файл с функциями. Относительный путь считается от каталога исходника с директивой, включая вложенные библиотеки. Пример `Interpreter/examples/main.mini` подключает соседний `math.mini` и выводит `100.0`.
-
-В `MiniLangGui` откройте основной файл через «Открыть .mini». Для текста без пути выберите базовый каталог при первом запуске с относительным подключением. Обычный и пошаговый режимы используют общие правила загрузки. [Пример запуска](Interpreter/docs/README.md#пример-с-библиотекой)
+Автор — [@Krastti](https://github.com/Krastti). Проект распространяется под [лицензией MIT](LICENSE).

@@ -10,6 +10,8 @@ struct Pair {
   Second second;
 };
 
+// TODO Переписать хранение ребер по-человечески.
+
 template<typename Vertex, typename Weight>
 class Graph {
 public:

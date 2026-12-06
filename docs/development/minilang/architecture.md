@@ -1,6 +1,6 @@
 # Архитектура MiniLang
 
-Подготовкой программы управляет `ProgramLoader`. Для каждого исходника он вызывает лексер и парсер, обходит зависимости и передаёт общий AST вызывающему коду для исполнения. Библиотека `MiniLangCore` содержит загрузчик, лексер, парсер, AST, дерево выражений, окружение и исполнитель. Её используют CLI, GUI и `InterpreterTests`. Синтаксис и семантика описаны в [спецификации](specification.md).
+Подготовкой программы управляет `ProgramLoader`. Для каждого исходника он вызывает лексер и парсер, обходит зависимости и передаёт общий AST вызывающему коду для исполнения. Библиотека `MiniLangCore` содержит загрузчик, лексер, парсер, AST, дерево выражений, окружение и исполнитель. Её используют CLI, GUI и `InterpreterTests`. Синтаксис и семантика описаны в [спецификации](../../../Interpreter/docs/specification.md).
 
 | Компонент | Вход | Результат |
 |---|---|---|
@@ -115,7 +115,7 @@ flowchart TD
 
 ## Посетитель для AST
 
-В [visitors.h](../headers/ast/visitors.h) объявлены два интерфейса в пространстве имён `ast`: `ExprVisitor` для выражений и `StatementVisitor` для инструкций. Для каждого конкретного узла предусмотрена своя перегрузка `visit(const Node&)`.
+В [visitors.h](../../../Interpreter/headers/ast/visitors.h) объявлены два интерфейса в пространстве имён `ast`: `ExprVisitor` для выражений и `StatementVisitor` для инструкций. Для каждого конкретного узла предусмотрена своя перегрузка `visit(const Node&)`.
 
 Базовые `Expr` и `Statement` объявляют чисто виртуальный `accept`, а конкретный узел вызывает в нём `visitor.visit(*this)`. Даже при обращении через базовый тип обработчик выбирается по фактическому типу узла:
 
@@ -238,18 +238,18 @@ Interpreter interpreter;
 interpreter.execute(program, std::cout);
 ```
 
-Для примера нужны заголовки `lexer/lexer.h`, `parser/parser.h`, `runtime/interpreter.h` из `../headers` и `<iostream>`. В результате в поток попадёт `14.0` и перевод строки. Файлы запускаются через [CLI MiniLangCpp](../../README.md#обновление-команды-mini).
+Для примера нужны заголовки `lexer/lexer.h`, `parser/parser.h`, `runtime/interpreter.h` из `../headers` и `<iostream>`. В результате в поток попадёт `14.0` и перевод строки. Файлы запускаются через [CLI MiniLangCpp](../../../README.md#обновление-команды-mini).
 
 ## Проверки
 
 | Файл | Покрытие |
 |---|---|
-| [LexerTests.cpp](../tests/LexerTests.cpp) | Токены, границы лексем, переводы строк и ошибки. |
-| [ParserTests.cpp](../tests/ParserTests.cpp) | Грамматика, форма AST, вложенные блоки, повторный разбор, Visitor и ошибки. |
-| [ExpressionTreeTests.cpp](../tests/ExpressionTreeTests.cpp) | Перемещение и адреса узлов, сохранение ветвей при ошибке, очистка глубокого дерева. |
-| [InterpreterTests.cpp](../tests/InterpreterTests.cpp) | Вычисления, условия, циклы, локальные счётчики `for`, независимость запусков, вывод, ошибки и события наблюдателя. |
-| [ProgramLoaderTests.cpp](../tests/ProgramLoaderTests.cpp) | Вложенные библиотеки, пути, повторы, циклы, диагностика, владение AST и освобождение ресурсов. |
-| [MiniLangGuiTests.cpp](../../GUI/tests/MiniLangGuiTests.cpp) | Контекст файла и редактора, выбор каталога, отмена, ошибки библиотек, пошаговое выполнение и остановка. |
-| [CliTests.cmake](../tests/CliTests.cmake) | Запуск бинарника, коды завершения, стандартный вывод и ошибки, включая незакрытый блок и неверный тип условия. |
+| [LexerTests.cpp](../../../Interpreter/tests/advanced/LexerTests.cpp) | Токены, границы лексем, переводы строк и ошибки. |
+| [ParserTests.cpp](../../../Interpreter/tests/advanced/ParserTests.cpp) | Грамматика, форма AST, вложенные блоки, повторный разбор, Visitor и ошибки. |
+| [ExpressionTreeTests.cpp](../../../Interpreter/tests/advanced/ExpressionTreeTests.cpp) | Перемещение и адреса узлов, сохранение ветвей при ошибке, очистка глубокого дерева. |
+| [InterpreterTests.cpp](../../../Interpreter/tests/advanced/InterpreterTests.cpp) | Вычисления, условия, циклы, локальные счётчики `for`, независимость запусков, вывод, ошибки и события наблюдателя. |
+| [ProgramLoaderTests.cpp](../../../Interpreter/tests/advanced/ProgramLoaderTests.cpp) | Вложенные библиотеки, пути, повторы, циклы, диагностика, владение AST и освобождение ресурсов. |
+| [MiniLangGuiTests.cpp](../../../GUI/tests/MiniLangGuiTests.cpp) | Контекст файла и редактора, выбор каталога, отмена, ошибки библиотек, пошаговое выполнение и остановка. |
+| [CliTests.cmake](../../../Interpreter/tests/advanced/CliTests.cmake) | Запуск бинарника, коды завершения, стандартный вывод и ошибки, включая незакрытый блок и неверный тип условия. |
 
-Команды для сборки и запуска проверок приведены в разделе [Сборка и тестирование](../../README.md#сборка-и-тестирование).
+Команды для сборки и запуска проверок приведены в разделе [Сборка и тестирование](../../../README.md#сборка-и-тестирование).

@@ -1,0 +1,5 @@
+struct DynamicArray
+  size = 0
+  storage[0]
+end
+

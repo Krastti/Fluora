@@ -4,11 +4,19 @@
 #include "Graph.h"
 #include "../../Labs/FirstLab/headers/RedBlackTree.h"
 
+// TODO Реализовать HashTable как альтернативу Map.
+// TODO Сделать разрешение коллизий через цепочки и смещение.
+// TODO Провести сравнение по производительности: словаря на деревьях VS на хэш-таблицах.
+// TODO Как сделать так, что переключение с одного варианта на другой выполнялось одной строчкой.
+
 template<typename Vertex, typename Weight>
 class AGraph : public Graph<Vertex, Weight> {
 protected:
   using Edge = Graph<Vertex, Weight>::Edge;
 
+  // TODO Передалась хранение графа, как - отдельный класс "NodeVicinity"
+  // 1. Проверка того, что в списки хранимых дуг инциденты с этой вершиной
+  // 2. По вершине нужно возращать не список, а структуру которая одновременно реализует множество и словарь (т.е возвращать Set)
   Map<Vertex, Array<Edge>> storage;
   size_t edgesCount = 0;
 

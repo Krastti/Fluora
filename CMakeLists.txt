@@ -112,6 +112,10 @@ if(BUILD_TESTING)
   target_link_libraries(ArrayTests PRIVATE Array GTest::gtest_main)
   gtest_discover_tests(ArrayTests PROPERTIES LABELS Array)
 
+  add_executable(HashTableTests DataStructures/tests/HashTable/HashTableTests.cpp)
+  target_link_libraries(HashTableTests PRIVATE Array BinaryTree GTest::gtest_main)
+  gtest_discover_tests(HashTableTests PROPERTIES LABELS HashTable)
+
   add_executable(StackTests DataStructures/tests/Stack/StackTests.cpp)
   target_link_libraries(StackTests PRIVATE Stack GTest::gtest_main)
   gtest_discover_tests(StackTests PROPERTIES LABELS Stack)
@@ -150,7 +154,7 @@ if(BUILD_TESTING)
   gtest_discover_tests(ThirdLabTests PROPERTIES LABELS ThirdLab)
 
   add_custom_target(UnitTests DEPENDS
-          ArrayTests StackTests EnumeratorTests TreesTests InterpreterTests SmartPointersTests SecondLabTests ThirdLabTests
+          ArrayTests HashTableTests StackTests EnumeratorTests TreesTests InterpreterTests SmartPointersTests SecondLabTests ThirdLabTests
   )
 
 endif()

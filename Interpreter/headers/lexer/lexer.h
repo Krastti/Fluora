@@ -8,6 +8,8 @@
 
 #include <string>
 
+// TODO Написать IDE на WPF (C#)
+
 class Lexer {
 private:
   static TokenType singleSymbolType(char symbol);

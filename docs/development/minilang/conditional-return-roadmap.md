@@ -80,4 +80,4 @@ print abs(3)
 
 Критерий готовности — примеры воспроизводятся, документация соответствует поведению, проверки пройдены и результаты записаны.
 
-[Общий план MiniLang](implementation-plan.md) · [Спецификация функций](specification.md#функции)
+[Общий план MiniLang](implementation-plan.md) · [Спецификация функций](../../../Interpreter/docs/specification.md#функции)

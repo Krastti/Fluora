@@ -140,7 +140,7 @@ Array<Token> Lexer::tokenize(const std::string& source) {
     }
     const std::size_t start = position;
     machine.reset();
-    // Символ без перехода остаётся на этой позиции для следующего токена.
+    // Символ без перехода остаётся на этой позиции для следующего токена
     while (position < source.size() && machine.step(classify(source[position]))) {
       ++position;
     }
