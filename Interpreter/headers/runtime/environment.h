@@ -3,7 +3,7 @@
 #define DATASTRUCTURES_MINILANG_ENVIRONMENT_H
 
 #include "Array/Array.h"
-#include "RedBlackTree.h"
+#include "Dict/Dict.h"
 #include "Stack/stack.h"
 #include "value.h"
 
@@ -17,7 +17,7 @@ namespace minilang {
 class Environment {
 public:
   using Value = minilang::Value;
-  using Variables = Map<std::string, Value>;
+  using Variables = Dict<std::string, Value>;
 
   Environment() = default;
   Environment(const Environment&) = delete;
@@ -50,13 +50,13 @@ public:
 
 private:
   Variables variables;
-  Map<std::string, bool> constants;
+  Dict<std::string, bool> constants;
   Array<Variables*> localScopes;
 
   struct CallFrame {
     Variables locals;
-    Map<std::string, bool> globals;
-    Map<std::string, bool> constants;
+    Dict<std::string, bool> globals;
+    Dict<std::string, bool> constants;
     // С этой позиции начинаются области циклов текущей функции.
     std::size_t firstLoopScope;
     std::size_t depth;

@@ -8,7 +8,7 @@ namespace minilang {
 
 void Environment::reset() {
   variables = Variables{};
-  constants = Map<std::string, bool>{};
+  constants = Dict<std::string, bool>{};
 }
 
 const Environment::Value& Environment::lookup(const std::string& name) const {

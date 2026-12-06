@@ -2,7 +2,7 @@
 #define DATASTRUCTURES_LOAD_STATE_H
 
 #include "Array/Array.h"
-#include "RedBlackTree.h"
+#include "Dict/Dict.h"
 #include "UniquePtr.h"
 #include "ast/statements.h"
 #include "lexer/token.h"
@@ -54,7 +54,7 @@ protected:
   Array<std::string> chain;
 
   // Канонические пути обработанных файлов. False обозначает активный файл, true — успешно загруженный.
-  Map<std::string, bool> files;
+  Dict<std::string, bool> files;
 
   // Прерывает загрузку с указанием этапа, файла, причины и цепочки подключений.
   [[noreturn]] void fail(const std::string& stage, const std::string& path, const std::string& reason) const;

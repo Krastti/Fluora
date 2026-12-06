@@ -3,7 +3,7 @@
 
 #include "Array/Array.h"
 #include "Optional/Optional.h"
-#include "RedBlackTree.h"
+#include "Dict/Dict.h"
 #include "runtime/environment.h"
 #include "runtime/modules/observer.h"
 
@@ -29,8 +29,8 @@ struct ExecutionContext {
   Environment environment;
 
   // Объявления заимствуются у AST на время запуска
-  Map<std::string, const ast::StructDeclaration*> structures;
-  Map<std::string, const ast::Function*> functions;
+  Dict<std::string, const ast::StructDeclaration*> structures;
+  Dict<std::string, const ast::Function*> functions;
 
   // Слот принадлежит активному кадру функции
   Optional<Value>* currentReturn = nullptr;

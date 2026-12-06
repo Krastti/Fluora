@@ -112,6 +112,10 @@ if(BUILD_TESTING)
   target_link_libraries(ArrayTests PRIVATE Array GTest::gtest_main)
   gtest_discover_tests(ArrayTests PROPERTIES LABELS Array)
 
+  add_executable(DictTests DataStructures/tests/Dict/DictTests.cpp)
+  target_link_libraries(DictTests PRIVATE Array BinaryTree GTest::gtest_main)
+  gtest_discover_tests(DictTests PROPERTIES LABELS Dict)
+
   add_executable(HashTableTests DataStructures/tests/HashTable/HashTableTests.cpp)
   target_link_libraries(HashTableTests PRIVATE Array BinaryTree GTest::gtest_main)
   gtest_discover_tests(HashTableTests PROPERTIES LABELS HashTable)

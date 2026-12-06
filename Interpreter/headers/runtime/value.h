@@ -2,7 +2,7 @@
 #define DATASTRUCTURES_MINILANG_VALUE_H
 
 #include "Array/Array.h"
-#include "RedBlackTree.h"
+#include "Dict/Dict.h"
 #include "UniquePtr.h"
 
 #include <cstddef>
@@ -49,7 +49,7 @@ void rejectArray(const Value& value);
 
 struct StructInstance {
   std::string typeName;
-  Map<std::string, Value> fields;
+  Dict<std::string, Value> fields;
 };
 
 }
