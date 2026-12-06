@@ -25,7 +25,7 @@ namespace std {
     size_t operator()(const CollisionKey&) const noexcept { return 0; }
   };
   template<> struct hash<ThrowingKey> {
-    size_t operator()(const ThrowingKey& key) const noexcept {
+    size_t operator()(const ThrowingKey& key) const {
       if (ThrowingKey::fail && key.value == 0) throw runtime_error("hash failed");
       return hash<int>{}(key.value);
     }
