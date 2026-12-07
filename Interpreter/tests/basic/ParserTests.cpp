@@ -74,7 +74,7 @@ TEST(ParserTests, CanBeReusedAfterParseError) {
 
 TEST(ParserTests, DirectsLegacyParserToLoaderForImports) {
   try {
-    parse("using \"lib/math.mini\"\nprint square(5)");
+    parse("using \"lib/math.flu\"\nprint square(5)");
     FAIL() << "Ожидалась ошибка с указанием загрузчика";
   } catch (const std::invalid_argument& error) {
     EXPECT_NE(std::string(error.what()).find("загрузчик"), std::string::npos);

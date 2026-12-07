@@ -99,7 +99,7 @@ protected:
   }
 
   void open(MiniLangWindow& window) {
-    dialogAction([&] { click(window, "Открыть .mini"); }, directory.filePath("main.mini"));
+    dialogAction([&] { click(window, "Открыть .flu"); }, directory.filePath("main.flu"));
   }
 
   void screenshot(MiniLangWindow& window, const QString& name) {
@@ -113,26 +113,26 @@ protected:
 };
 
 TEST_F(MiniLangGuiTests, OpenFileUsesItsDirectoryAndEditedText) {
-  write("math.mini", "function square(x) -> x * x end");
-  write("main.mini", "using \"math.mini\"\nprint square(5)");
+  write("math.flu", "function square(x) -> x * x end");
+  write("main.flu", "using \"math.flu\"\nprint square(5)");
   MiniLangWindow window;
   open(window);
   EXPECT_EQ(output(window)->toPlainText(), "25.0\n");
   EXPECT_EQ(view(window, "Токены")->topLevelItem(0)->text(1), "Using");
   EXPECT_EQ(view(window, "Statements")->topLevelItemCount(), 2);
-  editor(window)->setPlainText("using \"math.mini\"\nprint square(6)");
+  editor(window)->setPlainText("using \"math.flu\"\nprint square(6)");
   click(window, "Запустить");
   EXPECT_EQ(output(window)->toPlainText(), "36.0\n");
-  write("math.mini", "function square(x) -> x * x + 1 end");
+  write("math.flu", "function square(x) -> x * x + 1 end");
   click(window, "Запустить");
   EXPECT_EQ(output(window)->toPlainText(), "37.0\n");
   screenshot(window, "minilang-using");
 }
 
 TEST_F(MiniLangGuiTests, UnsavedTextChoosesAndRemembersBaseDirectory) {
-  write("math.mini", "function square(x) -> x * x end");
+  write("math.flu", "function square(x) -> x * x end");
   MiniLangWindow window;
-  editor(window)->setPlainText("using \"math.mini\"\nprint square(5)");
+  editor(window)->setPlainText("using \"math.flu\"\nprint square(5)");
   dialogAction([&] { click(window, "Запустить"); }, directory.path());
   EXPECT_EQ(output(window)->toPlainText(), "25.0\n");
   click(window, "Запустить");
@@ -141,7 +141,7 @@ TEST_F(MiniLangGuiTests, UnsavedTextChoosesAndRemembersBaseDirectory) {
 
 TEST_F(MiniLangGuiTests, CancelDirectoryChoiceCancelsNormalAndSteppedRuns) {
   MiniLangWindow window;
-  editor(window)->setPlainText("using \"math.mini\"\nprint 123");
+  editor(window)->setPlainText("using \"math.flu\"\nprint 123");
   for (const auto* action : {"Запустить", "Пошагово"}) {
     dialogAction([&] { click(window, action); }, {}, true);
     EXPECT_TRUE(status(window)->text().contains("Запуск отменён"));
@@ -151,28 +151,28 @@ TEST_F(MiniLangGuiTests, CancelDirectoryChoiceCancelsNormalAndSteppedRuns) {
 }
 
 TEST_F(MiniLangGuiTests, AbsoluteImportsWorkWithoutDirectoryChoice) {
-  write("math.mini", "function square(x) -> x * x end");
+  write("math.flu", "function square(x) -> x * x end");
   MiniLangWindow window;
-  editor(window)->setPlainText("using \"" + directory.filePath("math.mini") + "\"\nprint square(5)");
+  editor(window)->setPlainText("using \"" + directory.filePath("math.flu") + "\"\nprint square(5)");
   click(window, "Запустить");
   EXPECT_EQ(output(window)->toPlainText(), "25.0\n");
 }
 
 TEST_F(MiniLangGuiTests, InvalidDirectiveIsReportedBeforeDirectoryChoice) {
   MiniLangWindow window;
-  editor(window)->setPlainText("using \"math.mini\" extra");
+  editor(window)->setPlainText("using \"math.flu\" extra");
   click(window, "Запустить");
   EXPECT_TRUE(status(window)->text().contains("Ошибка синтаксического анализа"));
   EXPECT_TRUE(output(window)->toPlainText().isEmpty());
 }
 
 TEST_F(MiniLangGuiTests, DependencyFailurePreservesTokensAndPreventsExecution) {
-  write("main.mini", "using \"math.mini\"\nprint 123");
-  write("math.mini", "print 456");
+  write("main.flu", "using \"math.flu\"\nprint 123");
+  write("math.flu", "print 456");
   MiniLangWindow window;
   open(window);
   EXPECT_TRUE(status(window)->text().contains("Ошибка синтаксического анализа"));
-  EXPECT_TRUE(status(window)->text().contains("math.mini"));
+  EXPECT_TRUE(status(window)->text().contains("math.flu"));
   EXPECT_TRUE(status(window)->text().contains("Цепочка подключений"));
   EXPECT_TRUE(output(window)->toPlainText().isEmpty());
   EXPECT_EQ(view(window, "Токены")->topLevelItem(0)->text(1), "Using");
@@ -180,8 +180,8 @@ TEST_F(MiniLangGuiTests, DependencyFailurePreservesTokensAndPreventsExecution) {
 }
 
 TEST_F(MiniLangGuiTests, StepsIntoLibraryFunctionAndKeepsAstAfterCompletion) {
-  write("main.mini", "using \"math.mini\"\nprint square(5)");
-  write("math.mini", "function square(x) -> x * x end");
+  write("main.flu", "using \"math.flu\"\nprint square(5)");
+  write("math.flu", "function square(x) -> x * x end");
   MiniLangWindow window;
   open(window);
   click(window, "Пошагово");
@@ -233,8 +233,8 @@ TEST_F(MiniLangGuiTests, DisplaysAndStepsThroughSignedNumberLiterals) {
 }
 
 TEST_F(MiniLangGuiTests, StopAndCloseWhileSteppingReleaseWorker) {
-  write("main.mini", "using \"math.mini\"\nprint square(5)");
-  write("math.mini", "function square(x) -> x * x end");
+  write("main.flu", "using \"math.flu\"\nprint square(5)");
+  write("math.flu", "function square(x) -> x * x end");
   MiniLangWindow window;
   open(window);
   click(window, "Пошагово");

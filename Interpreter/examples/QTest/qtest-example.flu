@@ -1,4 +1,4 @@
-using "qtest.mini"
+using "qtest.flu"
 
 remember passed = 0
 remember failed = 0

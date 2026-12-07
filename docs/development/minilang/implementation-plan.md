@@ -1,4 +1,4 @@
-# План реализации MiniLang на C++
+# План реализации Fluora на C++
 
 Текущее поведение языка описано в [спецификации](../../../Interpreter/docs/specification.md).
 
@@ -14,7 +14,7 @@
 
 ## Проверки
 
-- [x] Собрать проект с `BUILD_GUI=ON` и запустить CTest. Сборка Release включала `MiniLangGui`. Итоговая проверка `using` — 299 из 299 тестов проекта, включая 144 проверки с меткой `Interpreter` и группу из восьми сценариев MiniLang GUI в Qt offscreen.
+- [x] Собрать проект с `BUILD_GUI=ON` и запустить CTest. Сборка Release включала `FluoraGui`. Итоговая проверка `using` — 299 из 299 тестов проекта, включая 144 проверки с меткой `Interpreter` и группу из восьми сценариев MiniLang GUI в Qt offscreen.
 - x Повторить проверки MiniLang с AddressSanitizer и UndefinedBehaviorSanitizer с включённой проверкой утечек. Прошли 144 из 144 проверок с меткой `Interpreter`, включая загрузчик, CLI и GUI. Проверены освобождение частичного AST и загруженных файлов, очистка областей видимости и кадров вызовов, остановка рабочего потока. LeakSanitizer запускался вне песочницы из-за ограничения ptrace. [Тесты разбора](../../../Interpreter/tests/advanced/ExpressionTreeAllocationTests.cpp) · [Тесты выполнения](../../../Interpreter/tests/advanced/InterpreterTests.cpp)
 
 ## Оставшиеся задачи

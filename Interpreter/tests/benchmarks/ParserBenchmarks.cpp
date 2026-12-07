@@ -19,13 +19,13 @@ TEST_P(ParserBenchmarks, PreparedTokens) {
 INSTANTIATE_TEST_SUITE_P(Language, ParserBenchmarks, testing::ValuesIn(programs), caseName);
 
 TEST(ParserFacadeBenchmarks, MainAndLibraryImports) {
-  const auto tokens = Lexer::tokenize("using \"one.mini\"\nusing \"two.mini\"\nconst x = 1\nfunction f() -> x end\n");
+  const auto tokens = Lexer::tokenize("using \"one.flu\"\nusing \"two.flu\"\nconst x = 1\nfunction f() -> x end\n");
   Parser::ParsedFile file;
   for (const auto kind : {Parser::SourceKind::Main, Parser::SourceKind::Library}) {
     measure([&] { file = Parser::parseFile(tokens, kind); }, [&] {
       ASSERT_EQ(file.imports.size(), 2u);
-      ASSERT_EQ(file.imports[0], "one.mini");
-      ASSERT_EQ(file.imports[1], "two.mini");
+      ASSERT_EQ(file.imports[0], "one.flu");
+      ASSERT_EQ(file.imports[1], "two.flu");
       ASSERT_EQ(file.statements.size(), 2u);
     }, kind == Parser::SourceKind::Main ? "parseMainFile" : "parseLibraryFile");
   }
@@ -40,7 +40,7 @@ TEST_P(ParserErrorBenchmarks, RejectsInvalidGrammar) {
 INSTANTIATE_TEST_SUITE_P(Errors, ParserErrorBenchmarks, testing::Values(
   ErrorCase{"MissingWhenCondition", "when\nend", "условие"},
   ErrorCase{"MissingWhileCondition", "repeat while\nend", "условие"},
-  ErrorCase{"NestedImport", "when 1 < 2\nusing \"a.mini\"\nend", "using"},
+  ErrorCase{"NestedImport", "when 1 < 2\nusing \"a.flu\"\nend", "using"},
   ErrorCase{"NestedStruct", "when 1 < 2\nstruct P\nx\nend\nend", "верхнем уровне"},
   ErrorCase{"OtherwiseOutside", "otherwise", "otherwise"},
   ErrorCase{"EndOutside", "end", "end"},
@@ -77,8 +77,8 @@ INSTANTIATE_TEST_SUITE_P(Errors, ParserErrorBenchmarks, testing::Values(
   ErrorCase{"DuplicateField", "struct P\nx\nx\nend", ""},
   ErrorCase{"StructArrayField", "struct P\nx[2]\nend", ""},
   ErrorCase{"TrailingTokens", "print 1 print 2", ""},
-  ErrorCase{"ImportFacade", "using \"a.mini\"", "загрузчик"},
-  ErrorCase{"ImportLate", "print 1\nusing \"a.mini\"", ""},
+  ErrorCase{"ImportFacade", "using \"a.flu\"", "загрузчик"},
+  ErrorCase{"ImportLate", "print 1\nusing \"a.flu\"", ""},
   ErrorCase{"ImportEmpty", "using \"\"", ""}
 ), errorName);
 

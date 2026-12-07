@@ -1,3 +1,0 @@
-using "math.mini"
-
-print sqrt(4)

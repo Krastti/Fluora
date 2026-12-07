@@ -4,13 +4,13 @@
 ![CMake 3.20+](https://img.shields.io/badge/CMake-3.20%2B-064F8C.svg)
 [![MIT License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-Учебный проект по структурам данных и алгоритмам на C++20. Контейнеры используются в прикладных задачах: поиске по тексту, индексах записей, работе с графами и интерпретаторе языка Mini. Для части задач есть графические приложения на Qt 6.
+Учебный проект по структурам данных и алгоритмам на C++20. Контейнеры используются в прикладных задачах: поиске по тексту, индексах записей, работе с графами и интерпретаторе языка Fluora. Для части задач есть графические приложения на Qt 6.
 
-[Mini: начало работы](Interpreter/docs/README.md) · [Справочник языка](Interpreter/docs/specification.md) · [Сборка](#сборка-и-тесты)
+[Fluora: начало работы](Interpreter/docs/README.md) · [Справочник языка](Interpreter/docs/specification.md) · [Сборка](#сборка-и-тесты)
 
-## Mini
+## Fluora
 
-Mini выполняет программы из файлов `.mini`. В нём есть переменные и константы, строки, условия, циклы, функции с рекурсией, массивы, структуры и подключение библиотек. Для ввода предусмотрены `readLine` и `readNumber`, для файлов — `readText` и `writeText`.
+Fluora выполняет программы из файлов `.flu`. В нём есть переменные и константы, строки, условия, циклы, функции с рекурсией, массивы, структуры и подключение библиотек. Для ввода предусмотрены `readLine` и `readNumber`, для файлов — `readText` и `writeText`.
 
 ```minilang
 function factorial(n) ->
@@ -31,26 +31,26 @@ print "5! = " + factorial(5)
 
 ```bash
 cmake -S . -B /tmp/ds-build -DCMAKE_BUILD_TYPE=Release -DBUILD_GUI=OFF -DBUILD_TESTING=OFF
-cmake --build /tmp/ds-build --target MiniLangCpp --parallel 2
-/tmp/ds-build/Interpreter/MiniLangCpp Interpreter/examples/main.mini
+cmake --build /tmp/ds-build --target FluoraCpp --parallel 2
+/tmp/ds-build/Interpreter/FluoraCpp Interpreter/examples/main.flu
 ```
 
-Пример подключает соседний `math.mini` и выводит `2.0` — результат `sqrt(4)`. Чтобы выполнить свой код, сохраните его в файл `.mini` и передайте путь к этому файлу.
+Пример подключает соседний `math.flu` и выводит `2.0` — результат `sqrt(4)`. Чтобы выполнить свой код, сохраните его в файл `.flu` и передайте путь к этому файлу.
 
-### Обновление команды `mini`
+### Обновление команды `fluora`
 
 После сборки установите CLI в пользовательский каталог:
 
 ```bash
 cmake --install /tmp/ds-build --prefix "$HOME/.local"
 export PATH="$HOME/.local/bin:$PATH"
-command -v mini
-mini Interpreter/examples/main.mini
+command -v fluora
+fluora Interpreter/examples/main.flu
 ```
 
-Установка создаёт `~/.local/bin/mini`. Для постоянной настройки добавьте `~/.local/bin` в `PATH` оболочки. После изменения исходников повторите сборку и установку. При желании включите `-DMINILANG_AUTO_INSTALL=ON`: тогда сборка CLI сама обновит команду в этом каталоге.
+Установка создаёт `~/.local/bin/fluora`. Прежнюю команду `mini` при миграции удалите вручную, если она больше не нужна; существующие исходники переименуйте из `.mini` в `.flu` и обновите пути `using`. Для постоянной настройки добавьте `~/.local/bin` в `PATH` оболочки. После изменения исходников повторите сборку и установку. При желании включите `-DFLUORA_AUTO_INSTALL=ON`: тогда сборка CLI сама обновит команду в этом каталоге.
 
-Другие примеры, описание библиотек и работа с редактором — в [README Mini](Interpreter/docs/README.md).
+Другие примеры, описание библиотек и работа с редактором — в [README Fluora](Interpreter/docs/README.md).
 
 ## Что находится в репозитории
 
@@ -58,12 +58,12 @@ mini Interpreter/examples/main.mini
 |---|---|
 | `DataStructures/` | Массивы, последовательности, стек, таблицы, графы и другие структуры, а также их тесты |
 | `Labs/` | Лабораторные работы по деревьям, индексам, кратчайшим путям и умным указателям |
-| `Interpreter/` | Лексер, парсер, AST, загрузчик библиотек, исполнитель Mini, примеры и тесты |
+| `Interpreter/` | Лексер, парсер, AST, загрузчик библиотек, исполнитель Fluora, примеры и тесты |
 | `GUI/` | Графические приложения и виджеты на Qt 6 |
 | `docs/development/minilang/` | Дизайн и архитектура интерпретатора |
-| `tools/minilang-clion/` | Исходники плагина поддержки Mini для CLion |
+| `tools/minilang-clion/` | Исходники плагина поддержки Fluora для CLion |
 
-В основе интерпретатора — собственные `Array`, `Map`, `Stack`, `Optional` и умные указатели. CLI и редактор используют одно ядро `MiniLangCore`.
+В основе интерпретатора — собственные `Array`, `Map`, `Stack`, `Optional` и умные указатели. CLI и редактор используют одно ядро `FluoraCore`.
 
 ## Сборка и тесты
 
@@ -75,7 +75,7 @@ cmake --build /tmp/ds-build --parallel 2
 ctest --test-dir /tmp/ds-build --output-on-failure
 ```
 
-CMake использует установленный GoogleTest или загружает его при конфигурации. Для проверки только Mini достаточно собрать цель `InterpreterTests` и запустить CTest с `-L Interpreter`. Если тесты не нужны, задайте `-DBUILD_TESTING=OFF`.
+CMake использует установленный GoogleTest или загружает его при конфигурации. Для проверки только Fluora достаточно собрать цель `InterpreterTests` и запустить CTest с `-L Interpreter`. Если тесты не нужны, задайте `-DBUILD_TESTING=OFF`.
 
 ### Графические приложения
 
@@ -85,15 +85,15 @@ CMake использует установленный GoogleTest или загр
 cmake -S . -B /tmp/ds-build -DCMAKE_BUILD_TYPE=Release -DBUILD_GUI=ON -DBUILD_TESTING=ON
 cmake --build /tmp/ds-build --parallel 2
 /tmp/ds-build/DataStructuresGui
-/tmp/ds-build/Interpreter/MiniLangGui
+/tmp/ds-build/Interpreter/FluoraGui
 ```
 
-Команды запускают два отдельных приложения; для них нужна графическая сессия. `DataStructuresGui` позволяет построить алфавитный указатель по TXT, искать записи о людях и сравнивать алгоритмы кратчайшего пути на графе. `MiniLangGui` показывает исходный код, токены, AST, трассу и вывод программы, поддерживает пошаговое выполнение. GUI-тесты в CTest используют Qt offscreen.
+Команды запускают два отдельных приложения; для них нужна графическая сессия. `DataStructuresGui` позволяет построить алфавитный указатель по TXT, искать записи о людях и сравнивать алгоритмы кратчайшего пути на графе. `FluoraGui` показывает исходный код, токены, AST, трассу и вывод программы, поддерживает пошаговое выполнение. GUI-тесты в CTest используют Qt offscreen.
 
 ## Документация
 
-- [Mini: сборка, запуск и примеры](Interpreter/docs/README.md)
-- [Справочник Mini](Interpreter/docs/specification.md)
+- [Fluora: сборка, запуск и примеры](Interpreter/docs/README.md)
+- [Справочник Fluora](Interpreter/docs/specification.md)
 - [Дизайн интерпретатора](docs/development/minilang/design.md) и [архитектура](docs/development/minilang/architecture.md)
 - [Умные указатели](Labs/SmartPointers/docs/Дизайн-Умных-Указателей.md)
 - [Индексация и поиск](Labs/SecondLab/docs/design.md)

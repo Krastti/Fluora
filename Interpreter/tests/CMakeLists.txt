@@ -10,7 +10,7 @@ add_executable(InterpreterBasicTests
     basic/ArrayTests.cpp
     basic/AstTests.cpp
 )
-target_link_libraries(InterpreterBasicTests PRIVATE MiniLangCore GTest::gtest_main)
+target_link_libraries(InterpreterBasicTests PRIVATE FluoraCore GTest::gtest_main)
 
 add_executable(InterpreterTests
     advanced/AutomataContextTests.cpp
@@ -24,18 +24,18 @@ add_executable(InterpreterTests
     advanced/InterpreterTests.cpp
     "${PROJECT_SOURCE_DIR}/DataStructures/tests/AllocationFailure.cpp"
 )
-target_link_libraries(InterpreterTests PRIVATE MiniLangCore GTest::gtest_main)
-add_dependencies(InterpreterTests MiniLangCpp InterpreterBasicTests)
+target_link_libraries(InterpreterTests PRIVATE FluoraCore GTest::gtest_main)
+add_dependencies(InterpreterTests FluoraCpp InterpreterBasicTests)
 include(GoogleTest)
 gtest_discover_tests(InterpreterBasicTests TEST_LIST basicTests)
 gtest_discover_tests(InterpreterTests TEST_LIST advancedTests)
 set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES
     "${CMAKE_CURRENT_SOURCE_DIR}/TestLabels.cmake")
 
-add_test(NAME MiniLangCliTests
+add_test(NAME FluoraCliTests
     COMMAND "${CMAKE_COMMAND}"
-        "-DMINILANG_EXECUTABLE=$<TARGET_FILE:MiniLangCpp>"
+        "-DFLUORA_EXECUTABLE=$<TARGET_FILE:FluoraCpp>"
         "-DTEST_WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/minilang-cli-tests"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/advanced/CliTests.cmake"
 )
-set_tests_properties(MiniLangCliTests PROPERTIES LABELS "Interpreter;InterpreterAdvanced")
+set_tests_properties(FluoraCliTests PROPERTIES LABELS "Interpreter;InterpreterAdvanced")

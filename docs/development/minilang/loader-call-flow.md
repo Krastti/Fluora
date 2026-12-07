@@ -1,26 +1,26 @@
-# Вызовы методов загрузчика MiniLang
+# Вызовы методов загрузчика Fluora
 
 Схемы составлены по текущей реализации `ProgramLoader` и `LoadState`. Пример показывает подготовку текста через API ядра. [Реализация загрузчика](../../../Interpreter/sources/loader/programLoader.cpp)
 
 ## Пример входных файлов
 
-Для вызова `ProgramLoader::load` передаются текст `main.mini` и `LoadContext` с путём этого файла. Все три файла находятся в одном каталоге.
+Для вызова `ProgramLoader::load` передаются текст `main.flu` и `LoadContext` с путём этого файла. Все три файла находятся в одном каталоге.
 
-`main.mini`
+`main.flu`
 
 ```minilang
-using "math.mini"
+using "math.flu"
 print square(5)
 ```
 
-`math.mini`
+`math.flu`
 
 ```minilang
-using "constants.mini"
+using "constants.flu"
 function square(x) -> x * x * factor() end
 ```
 
-`constants.mini`
+`constants.flu`
 
 ```minilang
 function factor() -> 2 end
@@ -38,11 +38,11 @@ sequenceDiagram
     participant Lexer as Lexer
     participant Parser as Parser
 
-    Caller->>+Loader: load(текст main.mini, контекст)
+    Caller->>+Loader: load(текст main.flu, контекст)
     Loader->>+State: loadProgram(...)
-    State->>+State: canonicalFile(main.mini)
+    State->>+State: canonicalFile(main.flu)
     State-->>-State: Канонический путь
-    State->>+State: parse(main.mini, Main)
+    State->>+State: parse(main.flu, Main)
     State->>+Lexer: tokenize(основной текст)
     Lexer-->>-State: Токены
     State->>+Parser: parseFile(tokens, Main)
@@ -50,7 +50,7 @@ sequenceDiagram
     State-->>-State: ParsedFile
     Note over State: Поместить кадр main в pending
 
-    loop math.mini, затем constants.mini
+    loop math.flu, затем constants.flu
         State->>+State: loadImport(путь библиотеки, каталог)
         State->>+State: canonicalFile(путь библиотеки)
         State-->>-State: Канонический путь
@@ -75,22 +75,22 @@ sequenceDiagram
 
 ## Снимок стека вызовов
 
-Во время разбора `constants.mini` активные вызовы расположены следующим образом. Самый глубокий вызов указан сверху. Внутренние вызовы парсера опущены.
+Во время разбора `constants.flu` активные вызовы расположены следующим образом. Самый глубокий вызов указан сверху. Внутренние вызовы парсера опущены.
 
 ```mermaid
 flowchart TD
-    Parser["Parser::parseFile(tokens, Library)<br/>Текущий вызов"] -->|"вызван из"| Parse["LoadState::parse(constants.mini)"]
-    Parse -->|"вызван из"| Import["LoadState::loadImport(constants.mini)"]
-    Import -->|"вызван из"| Program["LoadState::loadProgram(main.mini)"]
-    Program -->|"вызван из"| Load["ProgramLoader::load(main.mini)"]
+    Parser["Parser::parseFile(tokens, Library)<br/>Текущий вызов"] -->|"вызван из"| Parse["LoadState::parse(constants.flu)"]
+    Parse -->|"вызван из"| Import["LoadState::loadImport(constants.flu)"]
+    Import -->|"вызван из"| Program["LoadState::loadProgram(main.flu)"]
+    Program -->|"вызван из"| Load["ProgramLoader::load(main.flu)"]
     Load -->|"вызван из"| Caller["Вызывающий код"]
 ```
 
-К этому моменту `loadImport(math.mini)` уже завершился. Состояние `math.mini` сохраняется в `pending` и ожидает завершения зависимости.
+К этому моменту `loadImport(math.flu)` уже завершился. Состояние `math.flu` сохраняется в `pending` и ожидает завершения зависимости.
 
 ## Состояние стека файлов
 
-В таблице стек `pending` записан от основания к вершине. После возврата `parse(constants.mini)` кадр библиотеки помещается на вершину.
+В таблице стек `pending` записан от основания к вершине. После возврата `parse(constants.flu)` кадр библиотеки помещается на вершину.
 
 | Момент | `pending` | Общий список `program.statements` |
 |---|---|---|
@@ -105,7 +105,7 @@ flowchart TD
 
 ## Вызовы при ошибке
 
-Если `constants.mini` содержит `using "math.mini"`, очередной вызов `loadImport` обнаружит активный путь и вызовет `fail`.
+Если `constants.flu` содержит `using "math.flu"`, очередной вызов `loadImport` обнаружит активный путь и вызовет `fail`.
 
 ```mermaid
 sequenceDiagram
@@ -116,8 +116,8 @@ sequenceDiagram
     Caller->>+Loader: load(...)
     Loader->>+State: loadProgram(...)
     Note over State: pending содержит main, math, constants
-    State->>+State: loadImport(math.mini)
-    State->>+State: canonicalFile(math.mini)
+    State->>+State: loadImport(math.flu)
+    State->>+State: canonicalFile(math.flu)
     State-->>-State: Канонический путь
     Note over State: Путь math уже активен
     State->>+State: fail(Циклическая зависимость)
@@ -130,7 +130,7 @@ sequenceDiagram
     Note over Caller: Получение исключения
 ```
 
-Сообщение содержит цепочку `main.mini → math.mini → constants.mini → math.mini` с полными путями. Исключение выходит через `loadImport`, `loadProgram` и `load`. Временный объект загрузчика уничтожается вместе со стеками, таблицей путей и частичным AST.
+Сообщение содержит цепочку `main.flu → math.flu → constants.flu → math.flu` с полными путями. Исключение выходит через `loadImport`, `loadProgram` и `load`. Временный объект загрузчика уничтожается вместе со стеками, таблицей путей и частичным AST.
 
 Ошибки открытия и чтения вызывают `fail` из `read`. Лексическая или синтаксическая ошибка вызывает `fail` из `parse` после перехвата ошибки соответствующего анализатора.
 

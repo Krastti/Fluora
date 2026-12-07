@@ -759,11 +759,11 @@ TEST(ParserTests, VisitorCanTraverseParsedTreeInChosenOrder) {
 
 TEST(ParserTests, SeparatesInitialImportsFromStatements) {
   const auto file = Parser::parseFile(Lexer::tokenize(
-    "\nusing \"lib/my math.mini\"\r\n\nusing \"text.mini\"\n"
+    "\nusing \"lib/my math.flu\"\r\n\nusing \"text.flu\"\n"
     "remember x = 5\nprint square(x)"));
   ASSERT_EQ(file.imports.size(), 2u);
-  EXPECT_EQ(file.imports[0], "lib/my math.mini");
-  EXPECT_EQ(file.imports[1], "text.mini");
+  EXPECT_EQ(file.imports[0], "lib/my math.flu");
+  EXPECT_EQ(file.imports[1], "text.flu");
   ASSERT_EQ(file.statements.size(), 2u);
   EXPECT_NE(dynamic_cast<const ast::Remember*>(file.statements[0].get()), nullptr);
   EXPECT_NE(dynamic_cast<const ast::Print*>(file.statements[1].get()), nullptr);
@@ -771,9 +771,9 @@ TEST(ParserTests, SeparatesInitialImportsFromStatements) {
 
 TEST(ParserTests, ParsesImportsAtEndOfFileInBothSourceKinds) {
   for (const auto kind : {Parser::SourceKind::Main, Parser::SourceKind::Library}) {
-    const auto file = Parser::parseFile(Lexer::tokenize("using \"a.mini\"\nusing \"b.mini\""), kind);
+    const auto file = Parser::parseFile(Lexer::tokenize("using \"a.flu\"\nusing \"b.flu\""), kind);
     ASSERT_EQ(file.imports.size(), 2u);
-    EXPECT_EQ(file.imports[1], "b.mini");
+    EXPECT_EQ(file.imports[1], "b.flu");
     EXPECT_EQ(file.statements.size(), 0u);
   }
 }
@@ -790,7 +790,7 @@ TEST(ParserTests, ParsesFilesWithoutImportsInBothSourceKinds) {
 
 TEST(ParserTests, ParsesLibraryImportsAndFunctionBodies) {
   const auto file = Parser::parseFile(Lexer::tokenize(
-    "using \"constants.mini\"\nfunction square(x) ->\n"
+    "using \"constants.flu\"\nfunction square(x) ->\n"
     "remember result = x * x\nprint result\nreturn result\nend"), Parser::SourceKind::Library);
   ASSERT_EQ(file.imports.size(), 1u);
   ASSERT_EQ(file.statements.size(), 1u);
@@ -828,7 +828,7 @@ TEST(ParserTests, RejectsTopLevelInstructionsInLibraries) {
 TEST(ParserTests, RequiresSingleFinalEofWhenParsingFiles) {
   Array<Token> missingEof;
   EXPECT_THROW(Parser::parseFile(missingEof), std::invalid_argument);
-  auto tokens = Lexer::tokenize("using \"a.mini\"");
+  auto tokens = Lexer::tokenize("using \"a.flu\"");
   tokens.push_back({TokenType::EndOfFile, ""});
   EXPECT_THROW(Parser::parseFile(tokens), std::invalid_argument);
 }

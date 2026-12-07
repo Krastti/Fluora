@@ -190,7 +190,7 @@ if(BUILD_GUI)
   target_link_libraries(DataStructuresGui PRIVATE DataStructuresGuiWidgets)
   if(BUILD_TESTING)
     add_executable(MiniLangGuiTests GUI/tests/MiniLangGuiTests.cpp)
-    target_link_libraries(MiniLangGuiTests PRIVATE MiniLangCore Qt6::Widgets GTest::gtest)
+    target_link_libraries(MiniLangGuiTests PRIVATE FluoraCore Qt6::Widgets GTest::gtest)
     add_test(NAME MiniLangGuiTests COMMAND MiniLangGuiTests)
     add_dependencies(UnitTests MiniLangGuiTests)
     set_tests_properties(MiniLangGuiTests PROPERTIES LABELS "GUI;Interpreter"

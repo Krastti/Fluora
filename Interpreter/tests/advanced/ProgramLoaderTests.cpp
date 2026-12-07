@@ -77,44 +77,44 @@ TEST_F(ProgramLoaderTests, LoadsOrdinaryAndEmptyProgramsWithoutContext) {
 }
 
 TEST_F(ProgramLoaderTests, LoadsNestedLibrariesRelativeToTheirFiles) {
-  write("lib/constants.mini", "function factor() -> 2 end");
-  write("lib/math.mini", "using \"constants.mini\"\r\nfunction square(x) -> x * x * factor() end");
-  const auto program = load("using \"lib/math.mini\"\nprint square(5)");
+  write("lib/constants.flu", "function factor() -> 2 end");
+  write("lib/math.flu", "using \"constants.flu\"\r\nfunction square(x) -> x * x * factor() end");
+  const auto program = load("using \"lib/math.flu\"\nprint square(5)");
   ASSERT_EQ(program.statements.size(), 3u);
   const auto* first = dynamic_cast<const ast::Function*>(program.statements[0].get());
   ASSERT_NE(first, nullptr);
   EXPECT_EQ(first->name, "factor");
   EXPECT_EQ(execute(program), "50.0\n");
   EXPECT_EQ(program.tokens[0].type, TokenType::Using);
-  EXPECT_EQ(program.tokens[1].lexeme, "\"lib/math.mini\"");
+  EXPECT_EQ(program.tokens[1].lexeme, "\"lib/math.flu\"");
 }
 
 TEST_F(ProgramLoaderTests, UsesSuppliedMainTextAndSourceDirectory) {
-  write("main.mini", "print 0");
-  write("math.mini", "function square(x) -> x * x end");
-  const auto program = ProgramLoader::load("using \"math.mini\"\nprint square(5)",
-                                          LoadContext{.sourcePath = directory / "main.mini"});
+  write("main.flu", "print 0");
+  write("math.flu", "function square(x) -> x * x end");
+  const auto program = ProgramLoader::load("using \"math.flu\"\nprint square(5)",
+                                          LoadContext{.sourcePath = directory / "main.flu"});
   EXPECT_EQ(execute(program), "25.0\n");
 }
 
 TEST_F(ProgramLoaderTests, AcceptsAbsoluteImportsWithoutContext) {
-  write("math.mini", "function square(x) -> x * x end");
-  const auto program = ProgramLoader::load("using \"" + (directory / "math.mini").string() +
+  write("math.flu", "function square(x) -> x * x end");
+  const auto program = ProgramLoader::load("using \"" + (directory / "math.flu").string() +
                                           "\"\nprint square(4)");
   EXPECT_EQ(execute(program), "16.0\n");
 }
 
 TEST_F(ProgramLoaderTests, RequiresContextForRelativeImports) {
-  EXPECT_THROW(ProgramLoader::load("using \"math.mini\""), std::runtime_error);
-  EXPECT_THROW(ProgramLoader::load("", LoadContext{directory / "main.mini", directory}),
+  EXPECT_THROW(ProgramLoader::load("using \"math.flu\""), std::runtime_error);
+  EXPECT_THROW(ProgramLoader::load("", LoadContext{directory / "main.flu", directory}),
                std::runtime_error);
 }
 
 TEST_F(ProgramLoaderTests, PreservesDirectiveOrderAndSkipsSharedDependencies) {
-  write("common.mini", "function common() -> 1 end");
-  write("a.mini", "using \"common.mini\"\nfunction a() -> common() end");
-  write("b.mini", "using \"common.mini\"\nfunction b() -> common() + 1 end");
-  const auto program = load("using \"a.mini\"\nusing \"b.mini\"\nprint a() + b()");
+  write("common.flu", "function common() -> 1 end");
+  write("a.flu", "using \"common.flu\"\nfunction a() -> common() end");
+  write("b.flu", "using \"common.flu\"\nfunction b() -> common() + 1 end");
+  const auto program = load("using \"a.flu\"\nusing \"b.flu\"\nprint a() + b()");
   ASSERT_EQ(program.statements.size(), 4u);
   const char* names[] = {"common", "a", "b"};
   for (std::size_t i = 0; i < 3; ++i) {
@@ -126,33 +126,33 @@ TEST_F(ProgramLoaderTests, PreservesDirectiveOrderAndSkipsSharedDependencies) {
 }
 
 TEST_F(ProgramLoaderTests, CanonicalizesAlternatePathsAndSymbolicLinks) {
-  write("lib/my math.mini", "function square(x) -> x * x end");
+  write("lib/my math.flu", "function square(x) -> x * x end");
   std::error_code error;
-  fs::create_symlink(directory / "lib/my math.mini", directory / "alias.mini", error);
+  fs::create_symlink(directory / "lib/my math.flu", directory / "alias.flu", error);
   if (error) GTEST_SKIP() << error.message();
-  const auto program = load("using \"lib/my math.mini\"\nusing \"lib/../lib/./my math.mini\"\n"
-                            "using \"alias.mini\"\nprint square(3)");
+  const auto program = load("using \"lib/my math.flu\"\nusing \"lib/../lib/./my math.flu\"\n"
+                            "using \"alias.flu\"\nprint square(3)");
   EXPECT_EQ(program.statements.size(), 2u);
   EXPECT_EQ(execute(program), "9.0\n");
 }
 
 TEST_F(ProgramLoaderTests, ReportsCompleteCycleAndSelfImport) {
-  write("a.mini", "using \"b.mini\"");
-  write("b.mini", "using \"a.mini\"");
-  const auto message = errorFor("using \"a.mini\"");
-  const auto a = fs::canonical(directory / "a.mini").string();
-  const auto b = fs::canonical(directory / "b.mini").string();
+  write("a.flu", "using \"b.flu\"");
+  write("b.flu", "using \"a.flu\"");
+  const auto message = errorFor("using \"a.flu\"");
+  const auto a = fs::canonical(directory / "a.flu").string();
+  const auto b = fs::canonical(directory / "b.flu").string();
   EXPECT_NE(message.find("Циклическая зависимость"), std::string::npos);
   EXPECT_NE(message.find(a + " → " + b + " → " + a), std::string::npos);
-  write("a.mini", "using \"./a.mini\"");
-  EXPECT_NE(errorFor("using \"a.mini\"").find(a + " → " + a), std::string::npos);
+  write("a.flu", "using \"./a.flu\"");
+  EXPECT_NE(errorFor("using \"a.flu\"").find(a + " → " + a), std::string::npos);
 }
 
 TEST_F(ProgramLoaderTests, DetectsImportsBackToMainFileBeforeLibraryParsing) {
-  write("main.mini", "print 0");
-  write("a.mini", "using \"main.mini\"");
+  write("main.flu", "print 0");
+  write("a.flu", "using \"main.flu\"");
   try {
-    ProgramLoader::load("using \"a.mini\"", LoadContext{.sourcePath = directory / "main.mini"});
+    ProgramLoader::load("using \"a.flu\"", LoadContext{.sourcePath = directory / "main.flu"});
     FAIL() << "Ожидался цикл через основной файл";
   } catch (const std::runtime_error& error) {
     EXPECT_NE(std::string(error.what()).find("Циклическая зависимость"), std::string::npos);
@@ -160,68 +160,68 @@ TEST_F(ProgramLoaderTests, DetectsImportsBackToMainFileBeforeLibraryParsing) {
 }
 
 TEST_F(ProgramLoaderTests, ReportsMissingFilesAndDirectoriesWithImportChain) {
-  write("a.mini", "using \"missing.mini\"");
-  const auto message = errorFor("using \"a.mini\"");
+  write("a.flu", "using \"missing.flu\"");
+  const auto message = errorFor("using \"a.flu\"");
   EXPECT_NE(message.find("Ошибка загрузки"), std::string::npos);
-  EXPECT_NE(message.find("a.mini → " + (directory / "missing.mini").string()), std::string::npos);
+  EXPECT_NE(message.find("a.flu → " + (directory / "missing.flu").string()), std::string::npos);
   fs::create_directory(directory / "folder");
   EXPECT_NE(errorFor("using \"folder\"").find("Ожидался обычный файл"), std::string::npos);
 }
 
 TEST_F(ProgramLoaderTests, ReportsUnreadableLibrary) {
-  write("private.mini", "function f() -> 1 end");
-  const auto path = directory / "private.mini";
+  write("private.flu", "function f() -> 1 end");
+  const auto path = directory / "private.flu";
   fs::permissions(path, fs::perms::none);
   std::ifstream probe(path);
   if (probe) GTEST_SKIP() << "Текущий пользователь может читать файл без прав доступа";
-  const auto message = errorFor("using \"private.mini\"");
+  const auto message = errorFor("using \"private.flu\"");
   EXPECT_NE(message.find("Не удалось открыть файл"), std::string::npos);
-  EXPECT_NE(message.find("private.mini"), std::string::npos);
+  EXPECT_NE(message.find("private.flu"), std::string::npos);
 }
 
 TEST_F(ProgramLoaderTests, RejectsNullBytesInPaths) {
   std::string source = "using \"math";
   source.push_back('\0');
-  source += ".mini\"";
+  source += ".flu\"";
   EXPECT_NE(errorFor(source).find("нулевой байт"), std::string::npos);
 }
 
 TEST_F(ProgramLoaderTests, ReportsLexicalAndSyntaxErrorsInLibraries) {
-  write("a.mini", "using \"b.mini\"");
-  write("b.mini", "function f() -> 1. end");
-  auto message = errorFor("using \"a.mini\"");
+  write("a.flu", "using \"b.flu\"");
+  write("b.flu", "function f() -> 1. end");
+  auto message = errorFor("using \"a.flu\"");
   EXPECT_NE(message.find("Ошибка лексического анализа"), std::string::npos);
-  EXPECT_NE(message.find((directory / "b.mini").string()), std::string::npos);
-  EXPECT_NE(message.find("a.mini → " + (directory / "b.mini").string()), std::string::npos);
-  write("b.mini", "print 1");
-  message = errorFor("using \"a.mini\"");
+  EXPECT_NE(message.find((directory / "b.flu").string()), std::string::npos);
+  EXPECT_NE(message.find("a.flu → " + (directory / "b.flu").string()), std::string::npos);
+  write("b.flu", "print 1");
+  message = errorFor("using \"a.flu\"");
   EXPECT_NE(message.find("Ошибка синтаксического анализа"), std::string::npos);
-  EXPECT_NE(message.find("b.mini"), std::string::npos);
+  EXPECT_NE(message.find("b.flu"), std::string::npos);
 }
 
 TEST_F(ProgramLoaderTests, KeepsDuplicateDeclarationsForRuntimeValidation) {
-  write("a.mini", "function f() -> 1 end");
-  write("b.mini", "function f() -> 2 end");
-  const auto program = load("using \"a.mini\"\nusing \"b.mini\"\nprint f()");
+  write("a.flu", "function f() -> 1 end");
+  write("b.flu", "function f() -> 2 end");
+  const auto program = load("using \"a.flu\"\nusing \"b.flu\"\nprint f()");
   EXPECT_THROW(execute(program), std::invalid_argument);
 }
 
 TEST_F(ProgramLoaderTests, ReloadsFilesAfterSuccessAndFailure) {
-  write("a.mini", "function f() -> 1 end");
-  auto first = load("using \"a.mini\"\nprint f()");
-  write("a.mini", "function f() -> 2 end");
+  write("a.flu", "function f() -> 1 end");
+  auto first = load("using \"a.flu\"\nprint f()");
+  write("a.flu", "function f() -> 2 end");
   EXPECT_EQ(execute(first), "1.0\n");
-  EXPECT_EQ(execute(load("using \"a.mini\"\nprint f()")), "2.0\n");
-  write("a.mini", "function f() -> end");
-  EXPECT_THROW(load("using \"a.mini\""), std::runtime_error);
-  write("a.mini", "function f() -> 3 end");
-  EXPECT_EQ(execute(load("using \"a.mini\"\nprint f()")), "3.0\n");
+  EXPECT_EQ(execute(load("using \"a.flu\"\nprint f()")), "2.0\n");
+  write("a.flu", "function f() -> end");
+  EXPECT_THROW(load("using \"a.flu\""), std::runtime_error);
+  write("a.flu", "function f() -> 3 end");
+  EXPECT_EQ(execute(load("using \"a.flu\"\nprint f()")), "3.0\n");
 }
 
 TEST_F(ProgramLoaderTests, ReleasesPartialProgramAndLoadedFilesOnFailure) {
-  write("good.mini", "function square(x) -> x * x end");
-  write("bad.mini", "function f() -> 1 end\nfunction broken() -> end");
-  const std::string source = "using \"good.mini\"\nusing \"bad.mini\"\nprint 1";
+  write("good.flu", "function square(x) -> x * x end");
+  write("bad.flu", "function f() -> 1 end\nfunction broken() -> end");
+  const std::string source = "using \"good.flu\"\nusing \"bad.flu\"\nprint 1";
   std::ptrdiff_t balance = 0;
   bool failed = false;
   {
@@ -234,8 +234,8 @@ TEST_F(ProgramLoaderTests, ReleasesPartialProgramAndLoadedFilesOnFailure) {
 }
 
 TEST_F(ProgramLoaderTests, ReleasesPreparedProgramAfterSuccess) {
-  write("a.mini", "function f() -> 1 end");
-  const std::string source = "using \"a.mini\"\nprint f()";
+  write("a.flu", "function f() -> 1 end");
+  const std::string source = "using \"a.flu\"\nprint f()";
   std::ptrdiff_t balance = 0;
   {
     test::TrackAllocations guard(balance);
@@ -245,13 +245,13 @@ TEST_F(ProgramLoaderTests, ReleasesPreparedProgramAfterSuccess) {
 }
 
 TEST_F(ProgramLoaderTests, LoadsEmptyLibrariesAndLongDependencyChains) {
-  write("empty.mini", "\n\r\n");
-  EXPECT_EQ(load("using \"empty.mini\"").statements.size(), 0u);
+  write("empty.flu", "\n\r\n");
+  EXPECT_EQ(load("using \"empty.flu\"").statements.size(), 0u);
   for (int i = 0; i < 150; ++i) {
     const auto source = i == 149 ? "function f() -> 7 end" :
-      "using \"" + std::to_string(i + 1) + ".mini\"";
-    write(std::to_string(i) + ".mini", source);
+      "using \"" + std::to_string(i + 1) + ".flu\"";
+    write(std::to_string(i) + ".flu", source);
   }
-  EXPECT_EQ(execute(load("using \"0.mini\"\nprint f()")), "7.0\n");
+  EXPECT_EQ(execute(load("using \"0.flu\"\nprint f()")), "7.0\n");
 }
 }

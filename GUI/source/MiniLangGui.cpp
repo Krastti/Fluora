@@ -687,7 +687,7 @@ private:
 class MiniLangWindow : public QMainWindow {
 public:
   MiniLangWindow() {
-    setWindowTitle("MiniLang");
+    setWindowTitle("Fluora");
     resize(1250, 740);
     setMinimumSize(860, 560);
     setStyleSheet(R"(
@@ -753,11 +753,11 @@ public:
     layout->setSpacing(12);
 
     auto* toolbar = new QHBoxLayout;
-    auto* title = new QLabel("MiniLang");
+    auto* title = new QLabel("Fluora");
     title->setObjectName("title");
     toolbar->addWidget(title);
     toolbar->addStretch();
-    open = new QPushButton("Открыть .mini");
+    open = new QPushButton("Открыть .flu");
     open->setToolTip("Открыть файл (Ctrl+O)");
     toolbar->addWidget(open);
     run = new QPushButton("Запустить");
@@ -777,7 +777,7 @@ public:
     const auto mono = QFontDatabase::systemFont(QFontDatabase::FixedFont);
     source = new QPlainTextEdit;
     source->setObjectName("source");
-    source->setAccessibleName("Код MiniLang");
+    source->setAccessibleName("Код Fluora");
     source->setFont(mono);
     source->setLineWrapMode(QPlainTextEdit::NoWrap);
     source->setPlainText(
@@ -939,8 +939,8 @@ private:
   }
 
   void openFile() {
-    const QString path = QFileDialog::getOpenFileName(this, "Открыть программу MiniLang", {},
-                                                     "Программы MiniLang (*.mini);;Все файлы (*)");
+    const QString path = QFileDialog::getOpenFileName(this, "Открыть программу Fluora", {},
+                                                     "Программы Fluora (*.flu);;Все файлы (*)");
     if (path.isEmpty()) return;
     QFile file(path);
     if (!file.open(QIODevice::ReadOnly)) {
@@ -990,7 +990,7 @@ private:
           if (std::filesystem::path(parsed.imports[i]).is_relative()) needsDirectory = true;
         }
         if (needsDirectory && baseDirectory.isEmpty()) {
-          const auto selected = QFileDialog::getExistingDirectory(this, "Каталог библиотек MiniLang");
+          const auto selected = QFileDialog::getExistingDirectory(this, "Каталог библиотек Fluora");
           if (selected.isEmpty()) {
             status->setText("Запуск отменён. Базовый каталог не выбран.");
             return;
@@ -1119,7 +1119,7 @@ private:
 #ifndef MINILANG_GUI_TESTING
 int main(int argc, char* argv[]) {
   QApplication app(argc, argv);
-  app.setApplicationName("MiniLang");
+  app.setApplicationName("Fluora");
   MiniLangWindow window;
   window.show();
   return app.exec();

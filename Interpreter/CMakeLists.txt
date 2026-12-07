@@ -14,8 +14,8 @@ file (GLOB runtimeSources CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/sources/runtime/*.cpp"
 )
 
-# MiniLangCore используется CLI, GUI и тестами интерпретатора.
-add_library(MiniLangCore STATIC
+# FluoraCore используется CLI, GUI и тестами интерпретатора.
+add_library(FluoraCore STATIC
     "${PROJECT_SOURCE_DIR}/Labs/FirstLab/headers/BinaryTreeBase.h"
     "${PROJECT_SOURCE_DIR}/Labs/FirstLab/headers/BinaryTreeBase.tpp"
     sources/lexer/lexer.cpp
@@ -41,26 +41,26 @@ add_library(MiniLangCore STATIC
     headers/runtime/modules/expressionEvaluator.h
     headers/runtime/modules/statementExecutor.h
 )
-target_include_directories(MiniLangCore
+target_include_directories(FluoraCore
     PUBLIC
         "${CMAKE_CURRENT_SOURCE_DIR}/headers"
         "${CMAKE_CURRENT_SOURCE_DIR}/enums"
 )
-target_link_libraries(MiniLangCore
+target_link_libraries(FluoraCore
     PUBLIC Array BinaryTree Optional SmartPointer
     PRIVATE ThirdLabStateMachine
 )
 
-add_executable(MiniLangCpp main.cpp)
-target_link_libraries(MiniLangCpp PRIVATE MiniLangCore)
-install(PROGRAMS "$<TARGET_FILE:MiniLangCpp>"
+add_executable(FluoraCpp main.cpp)
+target_link_libraries(FluoraCpp PRIVATE FluoraCore)
+install(PROGRAMS "$<TARGET_FILE:FluoraCpp>"
     DESTINATION bin
-    RENAME "mini${CMAKE_EXECUTABLE_SUFFIX}"
+    RENAME "fluora${CMAKE_EXECUTABLE_SUFFIX}"
 )
 
-option(MINILANG_AUTO_INSTALL "Обновлять mini после сборки" OFF)
-if(MINILANG_AUTO_INSTALL)
-  add_custom_command(TARGET MiniLangCpp POST_BUILD
+option(FLUORA_AUTO_INSTALL "Обновлять fluora после сборки" OFF)
+if(FLUORA_AUTO_INSTALL)
+  add_custom_command(TARGET FluoraCpp POST_BUILD
     COMMAND "${CMAKE_COMMAND}" --install "${CMAKE_BINARY_DIR}"
       --prefix "$ENV{HOME}/.local"
       --config "$<CONFIG>"
@@ -74,6 +74,6 @@ endif()
 
 if(BUILD_GUI)
     find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
-    add_executable(MiniLangGui "${PROJECT_SOURCE_DIR}/GUI/source/MiniLangGui.cpp")
-    target_link_libraries(MiniLangGui PRIVATE MiniLangCore Qt6::Widgets)
+    add_executable(FluoraGui "${PROJECT_SOURCE_DIR}/GUI/source/MiniLangGui.cpp")
+    target_link_libraries(FluoraGui PRIVATE FluoraCore Qt6::Widgets)
 endif()

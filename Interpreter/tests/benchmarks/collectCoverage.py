@@ -16,10 +16,10 @@ import tempfile
 
 
 def collect(build):
-    objects = build / "Interpreter/CMakeFiles/MiniLangCore.dir/sources"
+    objects = build / "Interpreter/CMakeFiles/FluoraCore.dir/sources"
     notes = sorted(objects.rglob("*.gcno"))
     if not notes:
-        raise RuntimeError("В сборке MiniLangCore нет файлов gcov; добавьте --coverage")
+        raise RuntimeError("В сборке FluoraCore нет файлов gcov; добавьте --coverage")
     results = []
     with tempfile.TemporaryDirectory(prefix="minilang-benchmark-gcov-") as temporary:
         destination = Path(temporary)

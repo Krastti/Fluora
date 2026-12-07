@@ -1,6 +1,6 @@
-# Архитектура MiniLang
+# Архитектура Fluora
 
-Подготовкой программы управляет `ProgramLoader`. Для каждого исходника он вызывает лексер и парсер, обходит зависимости и передаёт общий AST вызывающему коду для исполнения. Библиотека `MiniLangCore` содержит загрузчик, лексер, парсер, AST, дерево выражений, окружение и исполнитель. Её используют CLI, GUI и `InterpreterTests`. Синтаксис и семантика описаны в [спецификации](../../../Interpreter/docs/specification.md).
+Подготовкой программы управляет `ProgramLoader`. Для каждого исходника он вызывает лексер и парсер, обходит зависимости и передаёт общий AST вызывающему коду для исполнения. Библиотека `FluoraCore` содержит загрузчик, лексер, парсер, AST, дерево выражений, окружение и исполнитель. Её используют CLI, GUI и `InterpreterTests`. Синтаксис и семантика описаны в [спецификации](../../../Interpreter/docs/specification.md).
 
 | Компонент | Вход | Результат |
 |---|---|---|
@@ -15,7 +15,7 @@
 ```text
 Interpreter/
 ├── main.cpp           — точка входа CLI
-├── examples/          — примеры .mini
+├── examples/          — примеры .flu
 ├── enums/             — TokenType, LexerState и LexerEvent
 ├── headers/
 │   ├── loader/        — ProgramLoader, LoadState, FileFrame и типы результата
@@ -238,7 +238,7 @@ Interpreter interpreter;
 interpreter.execute(program, std::cout);
 ```
 
-Для примера нужны заголовки `lexer/lexer.h`, `parser/parser.h`, `runtime/interpreter.h` из `../headers` и `<iostream>`. В результате в поток попадёт `14.0` и перевод строки. Файлы запускаются через [CLI MiniLangCpp](../../../README.md#обновление-команды-mini).
+Для примера нужны заголовки `lexer/lexer.h`, `parser/parser.h`, `runtime/interpreter.h` из `../headers` и `<iostream>`. В результате в поток попадёт `14.0` и перевод строки. Файлы запускаются через [CLI FluoraCpp](../../../README.md#обновление-команды-fluora).
 
 ## Проверки
 

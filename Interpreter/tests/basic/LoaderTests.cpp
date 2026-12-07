@@ -31,7 +31,7 @@ protected:
     const auto id = std::chrono::steady_clock::now().time_since_epoch().count();
     directory = std::filesystem::temp_directory_path() / ("minilang-basic-" + std::to_string(id));
     ASSERT_TRUE(std::filesystem::create_directory(directory));
-    library = directory / "lib.mini";
+    library = directory / "lib.flu";
     std::ofstream file(library);
     file << "function f() -> 2 end";
     ASSERT_TRUE(file.good());
@@ -49,7 +49,7 @@ TEST_F(BasicLoaderMethods, CanonicalFileResolvesExistingFile) {
 }
 
 TEST_F(BasicLoaderMethods, CanonicalFileRejectsMissingFile) {
-  EXPECT_THROW(static_cast<void>(loader.canonicalFile(directory / "missing.mini")), std::runtime_error);
+  EXPECT_THROW(static_cast<void>(loader.canonicalFile(directory / "missing.flu")), std::runtime_error);
 }
 
 TEST_F(BasicLoaderMethods, ReadReturnsFileContents) {
@@ -57,11 +57,11 @@ TEST_F(BasicLoaderMethods, ReadReturnsFileContents) {
 }
 
 TEST_F(BasicLoaderMethods, ReadRejectsMissingFile) {
-  EXPECT_THROW(static_cast<void>(loader.read(directory / "missing.mini")), std::runtime_error);
+  EXPECT_THROW(static_cast<void>(loader.read(directory / "missing.flu")), std::runtime_error);
 }
 
 TEST_F(BasicLoaderMethods, LoadImportAddsOnePendingFile) {
-  loader.loadImport("lib.mini", directory);
+  loader.loadImport("lib.flu", directory);
   ASSERT_TRUE(loader.hasPendingFile());
   EXPECT_EQ(loader.pendingFile().path, std::filesystem::canonical(library));
   EXPECT_EQ(loader.pendingFile().parsed.statements.size(), 1u);

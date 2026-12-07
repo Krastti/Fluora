@@ -1,0 +1,3 @@
+using "math.flu"
+
+print sqrt(4)

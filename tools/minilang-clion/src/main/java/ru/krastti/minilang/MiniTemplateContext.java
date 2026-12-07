@@ -4,7 +4,7 @@ import com.intellij.codeInsight.template.TemplateActionContext;
 import com.intellij.codeInsight.template.TemplateContextType;
 
 public final class MiniTemplateContext extends TemplateContextType {
-  public MiniTemplateContext() { super("MiniLang"); }
+  public MiniTemplateContext() { super("Fluora"); }
 
   @Override public boolean isInContext(TemplateActionContext context) {
     var file = context.getFile();

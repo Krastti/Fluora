@@ -15,4 +15,4 @@ add_executable(InterpreterBenchmarks EXCLUDE_FROM_ALL
     IoBenchmarks.cpp
     InterpreterBenchmarks.cpp
 )
-target_link_libraries(InterpreterBenchmarks PRIVATE MiniLangCore GTest::gtest_main)
+target_link_libraries(InterpreterBenchmarks PRIVATE FluoraCore GTest::gtest_main)

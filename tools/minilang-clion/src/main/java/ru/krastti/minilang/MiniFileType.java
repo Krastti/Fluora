@@ -11,7 +11,7 @@ public final class MiniFileType extends LanguageFileType {
   }
 
   @Override public String getName() { return "MiniLang"; }
-  @Override public String getDescription() { return "MiniLang source file"; }
-  @Override public String getDefaultExtension() { return "mini"; }
+  @Override public String getDescription() { return "Fluora source file"; }
+  @Override public String getDefaultExtension() { return "flu"; }
   @Override public Icon getIcon() { return null; }
 }
