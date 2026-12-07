@@ -4,7 +4,7 @@
 
 #include "Array/Array.h"
 #include "Dict/Dict.h"
-#include "Stack/stack.h"
+#include "callFramePool.h"
 #include "value.h"
 
 #include <cstddef>
@@ -53,24 +53,9 @@ private:
   Dict<std::string, bool> constants;
   Array<Variables*> localScopes;
 
-  struct CallFrame {
-    Variables locals;
-    Dict<std::string, bool> globals;
-    Dict<std::string, bool> constants;
-    // С этой позиции начинаются области циклов текущей функции.
-    std::size_t firstLoopScope;
-    std::size_t depth;
+  CallFramePool callFrames;
 
-    CallFrame(std::size_t firstLoopScope, std::size_t depth)
-      : firstLoopScope(firstLoopScope), depth(depth) {}
-
-    CallFrame(const CallFrame&) = delete;
-    CallFrame(CallFrame&&) = default;
-  };
-
-  Stack<CallFrame> callFrames;
-
-  [[nodiscard]] Variables* findLocalScope(const std::string& name) const;
+  [[nodiscard]] Value* findLocalValue(const std::string& name) const;
 };
 
 }

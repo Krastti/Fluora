@@ -8,8 +8,11 @@ namespace minilang {
 // Run выводится из вызываемого объекта, например лямбды, которая выполняет цикл.
 template<typename Run>
 void Environment::withLoopVariable(const std::string& name, Run&& run) {
-  if (!callFrames.empty() && callFrames.top().globals.containsKey(name)) {
-    throw std::invalid_argument("Ошибка выполнения: счётчик конфликтует с global: " + name);
+  if (!callFrames.empty()) {
+    const auto* binding = callFrames.top().find(name);
+    if (binding && binding->kind == CallFrame::BindingKind::Global) {
+      throw std::invalid_argument("Ошибка выполнения: счётчик конфликтует с global: " + name);
+    }
   }
   Variables local;
   local.insert(name, Value{0.0});
@@ -33,23 +36,14 @@ Environment::Value Environment::withFunctionScope(
   if (parameters.size() != arguments.size()) {
     throw std::invalid_argument("Ошибка выполнения: число аргументов не совпадает с числом параметров");
   }
-  constexpr std::size_t maxDepth = 128;
-
-  const std::size_t depth = callFrames.empty() ? 1 : callFrames.top().depth + 1;
-  if (depth > maxDepth) {
-    throw std::invalid_argument("Ошибка выполнения: превышена глубина вызовов функций");
-  }
-
-  CallFrame frame(localScopes.size(), depth);
+  auto lease = callFrames.acquire(localScopes.size());
+  auto& frame = lease.frame();
   for (std::size_t i = 0; i < parameters.size(); ++i) {
-    frame.locals.insert(parameters[i], arguments[i]);
+    auto& binding = frame.prepare(parameters[i]);
+    if (binding.kind != CallFrame::BindingKind::Inactive) continue;
+    binding.value = arguments[i];
+    binding.kind = CallFrame::BindingKind::Local;
   }
-  callFrames.push(std::move(frame));
-
-  struct PopFrame {
-    Stack<CallFrame>& frames;
-    ~PopFrame() { frames.pop(); }
-  } guard{callFrames};
 
   return std::forward<Run>(run)();
 }

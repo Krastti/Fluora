@@ -7,20 +7,19 @@
 namespace minilang {
 
 void Environment::reset() {
+  callFrames.reset();
   variables = Variables{};
   constants = Dict<std::string, bool>{};
 }
 
 const Environment::Value& Environment::lookup(const std::string& name) const {
-  if (const auto* local = findLocalScope(name)) return local->at(name);
+  if (const auto* local = findLocalValue(name)) return *local;
   if (!callFrames.empty()) {
-    const auto& locals = callFrames.top().locals;
-    if (locals.containsKey(name)) return locals.at(name);
+    const auto* binding = callFrames.top().find(name);
+    if (binding && binding->kind == CallFrame::BindingKind::Local) return binding->value;
   }
-  if (!variables.containsKey(name)) {
-    throw std::invalid_argument("Ошибка выполнения: неизвестная переменная: " + name);
-  }
-  return variables.at(name);
+  if (const auto* value = variables.find(name)) return *value;
+  throw std::invalid_argument("Ошибка выполнения: неизвестная переменная: " + name);
 }
 
 Environment::Value& Environment::lookupMutable(const std::string& name) const {
@@ -30,21 +29,34 @@ Environment::Value& Environment::lookupMutable(const std::string& name) const {
 
 void Environment::assign(const std::string& name, Value value) {
   requireMutable(name);
-  if (auto* local = findLocalScope(name)) {
-    local->at(name) = std::move(value);
+  if (auto* local = findLocalValue(name)) {
+    *local = std::move(value);
     return;
   }
-  const bool global = !callFrames.empty() && callFrames.top().globals.containsKey(name);
-  auto& target = callFrames.empty() || global ? variables : callFrames.top().locals;
-  if (target.containsKey(name)) target.replace(name, std::move(value));
-  else target.insert(name, std::move(value));
+  if (!callFrames.empty()) {
+    auto& frame = callFrames.top();
+    const auto* previous = frame.find(name);
+    if (!previous || previous->kind != CallFrame::BindingKind::Global) {
+      auto& binding = frame.prepare(name);
+      binding.value = std::move(value);
+      binding.kind = CallFrame::BindingKind::Local;
+      return;
+    }
+  }
+  if (auto* previous = variables.find(name)) *previous = std::move(value);
+  else variables.insert(name, std::move(value));
 }
 
 // Проверяем именно видимое имя, учитывая затенение параметром или счётчиком
 void Environment::requireMutable(const std::string& name) const {
-  if (findLocalScope(name)) return;
-  if (!callFrames.empty() && callFrames.top().locals.containsKey(name)) {
-    if (!callFrames.top().constants.containsKey(name)) return;
+  if (findLocalValue(name)) return;
+  if (!callFrames.empty()) {
+    const auto* binding = callFrames.top().find(name);
+    if (binding && binding->kind == CallFrame::BindingKind::Local) {
+      if (!binding->constant) return;
+    } else if (!constants.containsKey(name)) {
+      return;
+    }
   } else if (!constants.containsKey(name)) {
     return;
   }
@@ -54,33 +66,44 @@ void Environment::requireMutable(const std::string& name) const {
 void Environment::bindGlobal(const std::string& name) {
   if (callFrames.empty()) throw std::invalid_argument("Ошибка выполнения: global вне функции");
   auto& frame = callFrames.top();
-  if (frame.locals.containsKey(name) || findLocalScope(name)) {
+  const auto* binding = frame.find(name);
+  if ((binding && binding->kind == CallFrame::BindingKind::Local) || findLocalValue(name)) {
     throw std::invalid_argument("Ошибка выполнения: global конфликтует с локальным именем: " + name);
   }
   if (!variables.containsKey(name)) {
     throw std::invalid_argument("Ошибка выполнения: неизвестная глобальная переменная: " + name);
   }
-  if (!frame.globals.containsKey(name)) frame.globals.insert(name, true);
+  frame.prepare(name).kind = CallFrame::BindingKind::Global;
 }
 
 void Environment::declareConstant(const std::string& name, Value value) {
-  if (!callFrames.empty() && callFrames.top().globals.containsKey(name)) {
-    throw std::invalid_argument("Ошибка выполнения: имя уже связано через global: " + name);
+  if (!callFrames.empty()) {
+    auto& frame = callFrames.top();
+    const auto* previous = frame.find(name);
+    if (previous && previous->kind == CallFrame::BindingKind::Global) {
+      throw std::invalid_argument("Ошибка выполнения: имя уже связано через global: " + name);
+    }
+    if (findLocalValue(name) || previous) {
+      throw std::invalid_argument("Ошибка выполнения: имя уже объявлено: " + name);
+    }
+    auto& binding = frame.prepare(name);
+    binding.value = std::move(value);
+    binding.constant = true;
+    binding.kind = CallFrame::BindingKind::Local;
+    return;
   }
-  auto& target = callFrames.empty() ? variables : callFrames.top().locals;
-  auto& marks = callFrames.empty() ? constants : callFrames.top().constants;
-  if (findLocalScope(name) || target.containsKey(name)) {
+  if (findLocalValue(name) || variables.containsKey(name)) {
     throw std::invalid_argument("Ошибка выполнения: имя уже объявлено: " + name);
   }
-  target.insert(name, std::move(value));
-  marks.insert(name, true);
+  variables.insert(name, std::move(value));
+  constants.insert(name, true);
 }
 
-Environment::Variables* Environment::findLocalScope(const std::string& name) const {
+Environment::Value* Environment::findLocalValue(const std::string& name) const {
   const std::size_t first = callFrames.empty() ? 0 : callFrames.top().firstLoopScope;
   for (std::size_t i = localScopes.size(); i > first; --i) {
     auto* scope = localScopes[i - 1];
-    if (scope->containsKey(name)) return scope;
+    if (auto* value = scope->find(name)) return value;
   }
   return nullptr;
 }

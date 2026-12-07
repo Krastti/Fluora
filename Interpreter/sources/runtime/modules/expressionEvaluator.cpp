@@ -26,8 +26,9 @@ Value& lookupField(Value& object, const std::string& field,
   auto* structure = std::get_if<minilang::StructValue>(&object);
   if (!structure) throw std::invalid_argument("Ошибка выполнения: поле доступно только у структуры");
   auto& fields = structure->get().fields;
-  if (!fields.containsKey(field)) throw std::invalid_argument("Ошибка выполнения: неизвестное поле: " + field);
-  auto& value = fields.at(field);
+  auto* found = fields.find(field);
+  if (!found) throw std::invalid_argument("Ошибка выполнения: неизвестное поле: " + field);
+  auto& value = *found;
   if (!allowUninitialized && std::holds_alternative<minilang::UninitializedField>(value)) {
     throw std::invalid_argument("Ошибка выполнения: поле не инициализировано: " + field);
   }
@@ -303,8 +304,8 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
     }
     return;
   }
-  if (context.structures.containsKey(node.name)) {
-    const auto& declaration = *context.structures.at(node.name);
+  if (const auto* found = context.structures.find(node.name)) {
+    const auto& declaration = **found;
     if (declaration.defaults.size() != 0 && declaration.defaults.size() != declaration.fields.size()) {
       throw std::invalid_argument("Ошибка выполнения: неверное число значений полей по умолчанию: " + node.name);
     }
@@ -326,10 +327,11 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
     lastValue = Value{minilang::StructValue(std::move(instance))};
     return;
   }
-  if (!context.functions.containsKey(node.name)) {
+  const auto* found = context.functions.find(node.name);
+  if (!found) {
     throw std::invalid_argument("Ошибка выполнения: неизвестная функция: " + node.name);
   }
-  const auto& function = *context.functions.at(node.name);
+  const auto& function = **found;
   if (function.parameters.size() != node.arguments.size()) {
     throw std::invalid_argument("Ошибка выполнения: неверное число аргументов: " + node.name);
   }

@@ -16,6 +16,8 @@ add_library(MiniLangCore STATIC
     sources/ast/ast.cpp
     headers/runtime/value.h
     sources/runtime/value.cpp
+    headers/runtime/callFramePool.h
+    sources/runtime/callFramePool.cpp
     sources/runtime/environment.cpp
     sources/runtime/interpreter.cpp
     headers/runtime/modules/observer.h
@@ -66,6 +68,7 @@ if(BUILD_TESTING)
     target_link_libraries(InterpreterBasicTests PRIVATE MiniLangCore GTest::gtest_main)
 
     add_executable(InterpreterTests
+        tests/advanced/CallFramePoolTests.cpp
         tests/advanced/ArrayFailureTests.cpp
         tests/advanced/LexerTests.cpp
         tests/advanced/ExpressionTreeTests.cpp

@@ -88,8 +88,8 @@ void LoadState::loadImport(const std::string& import, const fs::path& directory)
   const auto path = canonicalFile(requested.is_absolute() ? requested : directory / requested);
   const auto key = path.string();
 
-  if (files.containsKey(key)) {
-    if (!files.at(key)) {
+  if (const auto* loaded = files.find(key)) {
+    if (!*loaded) {
       chain.push_back(key);
       fail("загрузки", key, "Циклическая зависимость");
     }

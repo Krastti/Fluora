@@ -8,7 +8,6 @@
 
 #include <string>
 
-// TODO Написать IDE на WPF (C#)
 
 class Lexer {
 private:
