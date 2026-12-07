@@ -56,6 +56,24 @@ if(MINILANG_AUTO_INSTALL)
 endif()
 
 if(BUILD_TESTING)
+    # Бенчмарки запускаются вручную, чтобы замеры не входили в обычный CTest
+    add_executable(InterpreterBenchmarks EXCLUDE_FROM_ALL
+        tests/benchmarks/BenchmarkSupport.cpp
+        tests/benchmarks/LexerBenchmarks.cpp
+        tests/benchmarks/ParserBenchmarks.cpp
+        tests/benchmarks/AstBenchmarks.cpp
+        tests/benchmarks/ValueBenchmarks.cpp
+        tests/benchmarks/EnvironmentBenchmarks.cpp
+        tests/benchmarks/CallFramePoolBenchmarks.cpp
+        tests/benchmarks/ExpressionEvaluatorBenchmarks.cpp
+        tests/benchmarks/StatementExecutorBenchmarks.cpp
+        tests/benchmarks/LoaderBenchmarks.cpp
+        tests/benchmarks/ScalingBenchmarks.cpp
+        tests/benchmarks/InvalidAstBenchmarks.cpp
+        tests/benchmarks/IoBenchmarks.cpp
+        tests/benchmarks/InterpreterBenchmarks.cpp
+    )
+    target_link_libraries(InterpreterBenchmarks PRIVATE MiniLangCore GTest::gtest_main)
     add_executable(InterpreterBasicTests
         tests/basic/LexerTests.cpp
         tests/basic/ParserTests.cpp
