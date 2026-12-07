@@ -31,6 +31,7 @@ protected:
     directory = fs::temp_directory_path() /
       ("minilang-loader-" + std::to_string(time) + "-" + std::to_string(sequence++));
     ASSERT_TRUE(fs::create_directory(directory));
+    directory = fs::canonical(directory);
   }
 
   void TearDown() override {

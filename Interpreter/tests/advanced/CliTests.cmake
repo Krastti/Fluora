@@ -30,8 +30,9 @@ function(check_cli name expected_code expected_output expected_error)
   endif()
 endfunction()
 
-file(WRITE "${TEST_WORK_DIR}/success with spaces.flu"
-  "remember x = 10\r\nremember y = (x + 2) * 3\r\nprint y\r\nprint y >= 30\r\nprint y / 2")
+file(CONFIGURE OUTPUT "${TEST_WORK_DIR}/success with spaces.flu"
+  CONTENT "remember x = 10\nremember y = (x + 2) * 3\nprint y\nprint y >= 30\nprint y / 2"
+  NEWLINE_STYLE CRLF)
 file(WRITE "${TEST_WORK_DIR}/empty.flu" "")
 file(WRITE "${TEST_WORK_DIR}/lexical.flu" "print 1\n@")
 file(WRITE "${TEST_WORK_DIR}/syntax.flu" "print 1\nprint (")
