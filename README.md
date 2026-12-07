@@ -6,7 +6,7 @@
 
 Учебный проект по структурам данных и алгоритмам на C++20. Контейнеры используются в прикладных задачах: поиске по тексту, индексах записей, работе с графами и интерпретаторе языка Fluora. Для части задач есть графические приложения на Qt 6.
 
-[Fluora: начало работы](Interpreter/docs/README.md) · [Справочник языка](Interpreter/docs/specification.md) · [Сборка](#сборка-и-тесты)
+[GitHub](https://github.com/Krastti/Fluora) · [Релизы](https://github.com/Krastti/Fluora/releases) · [Fluora: начало работы](Interpreter/docs/README.md) · [Справочник языка](Interpreter/docs/specification.md) · [Сборка](#сборка-и-тесты)
 
 ## Fluora
 
