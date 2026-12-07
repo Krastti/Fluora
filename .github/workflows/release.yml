@@ -19,7 +19,7 @@ jobs:
             flags: '-static-libgcc -static-libstdc++'
           - os: windows-2022
             platform: windows-x86_64
-            flags: '/utf-8'
+            flags: '/utf-8 /EHsc'
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
