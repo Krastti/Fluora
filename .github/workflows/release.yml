@@ -17,16 +17,18 @@ jobs:
           - os: ubuntu-22.04
             platform: linux-x86_64
             flags: '-static-libgcc -static-libstdc++'
+            linker_flags: ''
           - os: windows-2022
             platform: windows-x86_64
             flags: '/utf-8 /EHsc'
+            linker_flags: '/STACK:8388608'
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v6
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
       - name: Configure
-        run: cmake -S . -B build -DBUILD_GUI=OFF -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=${{ matrix.flags }}"
+        run: cmake -S . -B build -DBUILD_GUI=OFF -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=${{ matrix.flags }}" "-DCMAKE_EXE_LINKER_FLAGS=${{ matrix.linker_flags }}"
       - name: Build
         run: cmake --build build --config Release --target InterpreterTests --parallel 2
       - name: Test
