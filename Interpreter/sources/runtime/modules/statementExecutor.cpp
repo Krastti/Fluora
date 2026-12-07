@@ -19,7 +19,7 @@
 namespace minilang {
 
 namespace {
-using LoopControl = ExecutionContext::LoopControl;
+using ControlKind = ExecutionControl::Kind;
 
 bool isBuiltin(const std::string& name) {
   return name == "readLine" || name == "readNumber" || name == "readText" || name == "writeText";
@@ -31,10 +31,9 @@ StatementExecutor::StatementExecutor(ExecutionContext& context, ExpressionEvalua
 
 void StatementExecutor::executeStatements(const Array<UniquePtr<ast::Statement>>& statements) {
   for (const auto & statement : statements) {
+    if (context.currentFrame->control.kind() != ControlKind::Normal) return;
     if (!statement) throw std::invalid_argument("Ошибка выполнения: пустая инструкция");
     executeStatement(*statement);
-    if (context.currentReturn && context.currentReturn->has_value()) return;
-    if (context.loopControl != LoopControl::None) return;
   }
 }
 
@@ -51,26 +50,22 @@ void StatementExecutor::executeStatement(const ast::Statement& statement) {
 
 Value StatementExecutor::executeFunction(const ast::Function& function, const Array<Value>& arguments) {
   return context.environment.withFunctionScope(function.parameters, arguments, [&]() -> Value {
-    Optional<Value> returnValue;
+    ExecutionFrame functionFrame{ExecutionFrame::Kind::Function};
 
-    // Вложенный вызов восстанавливает слот возврата и управление циклом вызывающей функции
+    // Охранник восстанавливает указатель до разрушения локального кадра при любом выходе
     const struct RestoreCaller {
       ExecutionContext& context;
-      Optional<Value>* returnSlot;
-      LoopControl loopControl;
-      ~RestoreCaller() {
-        context.currentReturn = returnSlot;
-        context.loopControl = loopControl;
-      }
-    } caller{.context = context, .returnSlot = context.currentReturn, .loopControl = context.loopControl};
-
-    context.loopControl = LoopControl::None;
-    context.currentReturn = &returnValue;
+      ExecutionFrame* previous;
+      ~RestoreCaller() noexcept { context.currentFrame = previous; }
+    } caller{context, context.currentFrame};
+    context.currentFrame = &functionFrame;
 
     executeStatements(function.body);
-    context.loopControl = caller.loopControl;
-
-    if (returnValue.has_value()) return std::move(returnValue.value());
+    const auto kind = functionFrame.control.kind();
+    if (kind == ControlKind::Return) return functionFrame.control.takeReturn();
+    if (kind != ControlKind::Normal) {
+      throw std::invalid_argument("Ошибка выполнения: управление циклом вне цикла функции: " + function.name);
+    }
 
     if (const auto* result = function.result.getRoot()) return expressions.evaluate(*result);
 
@@ -194,13 +189,13 @@ void StatementExecutor::visit(const ast::Print& node) {
 }
 
 void StatementExecutor::visit(const ast::Return& node) {
-  if (!context.currentReturn) throw std::invalid_argument("Ошибка выполнения: return вне вызова функции");
+  if (context.currentFrame->kind != ExecutionFrame::Kind::Function) throw std::invalid_argument("Ошибка выполнения: return вне вызова функции");
   const auto* expression = node.expression.getRoot();
   if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение return");
   // Вычисление может вызвать другую функцию, поэтому записываем результат после его завершения
   Value result = expressions.evaluate(*expression);
   rejectArray(result);
-  *context.currentReturn = std::move(result);
+  context.currentFrame->control.signalReturn(std::move(result));
 }
 
 void StatementExecutor::visit(const ast::When& node) {
@@ -211,10 +206,8 @@ void StatementExecutor::visit(const ast::When& node) {
 void StatementExecutor::visit(const ast::RepeatWhile& node) {
   while (expressions.evaluateCondition(node.condition, "repeat while")) {
     executeStatements(node.body);
-    if (context.currentReturn && context.currentReturn->has_value()) return;
-    const LoopControl control = context.loopControl;
-    context.loopControl = LoopControl::None;
-    if (control == LoopControl::Break) return;
+    const auto control = context.currentFrame->control.consumeLoopSignal();
+    if (control == ControlKind::Return || control == ControlKind::Break) return;
   }
 }
 
@@ -244,16 +237,14 @@ void StatementExecutor::visit(const ast::For& node) {
     for (std::uint64_t index = 0; index < limit; ++index) {
       counter = static_cast<double>(index);
       executeStatements(node.body);
-      if (context.currentReturn && context.currentReturn->has_value()) return;
-      const LoopControl control = context.loopControl;
-      context.loopControl = LoopControl::None;
-      if (control == LoopControl::Break) return;
+      const auto control = context.currentFrame->control.consumeLoopSignal();
+      if (control == ControlKind::Return || control == ControlKind::Break) return;
     }
   });
 }
 
-void StatementExecutor::visit(const ast::BreakStatement&) { context.loopControl = LoopControl::Break; }
+void StatementExecutor::visit(const ast::BreakStatement&) { context.currentFrame->control.signalBreak(); }
 
-void StatementExecutor::visit(const ast::ContinueStatement&) { context.loopControl = LoopControl::Continue; }
+void StatementExecutor::visit(const ast::ContinueStatement&) { context.currentFrame->control.signalContinue(); }
 
 }

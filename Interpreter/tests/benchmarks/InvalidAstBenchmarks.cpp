@@ -38,10 +38,10 @@ TEST(StatementInvalidAstBenchmarks, MissingExpressionsAndInvalidFieldTarget) {
   measureError([&] { runtime.statements.executeStatements(ast); }, "выражение изменения", "rejectMissingUpdateValue");
   ast[0] = UniquePtr<ast::Statement>(new ast::Return({}));
   measureError([&] { runtime.statements.executeStatements(ast); }, "вне вызова", "rejectReturnOutsideCall");
-  Optional<Value> slot;
-  runtime.context.currentReturn = &slot;
+  ExecutionFrame frame{ExecutionFrame::Kind::Function};
+  runtime.context.currentFrame = &frame;
   measureError([&] { runtime.statements.executeStatements(ast); }, "выражение return", "rejectMissingReturnValue");
-  runtime.context.currentReturn = nullptr;
+  runtime.context.currentFrame = &runtime.context.rootFrame;
   ast[0] = UniquePtr<ast::Statement>(new ast::For("i", {}, {}));
   measureError([&] { runtime.statements.executeStatements(ast); }, "граница range", "rejectMissingRangeBound");
 }

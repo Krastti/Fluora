@@ -3,6 +3,7 @@
 
 #include "Array/Array.h"
 #include "lexer/token.h"
+#include "parseContextMachine.h"
 #include <cstddef>
 
 class ParseContext {
@@ -20,6 +21,10 @@ public:
     return position_;
   }
 
+  [[nodiscard]] ParseContextMachine& machine() {
+    return machine_;
+  }
+
   void moveTo(std::size_t position);
 
   [[nodiscard]] const Token& at(std::size_t position) const;
@@ -30,6 +35,7 @@ public:
   );
 
 private:
+  ParseContextMachine machine_;
   const Array<Token>& tokens_;
   std::size_t position_ = 0;
 };

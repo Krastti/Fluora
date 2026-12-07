@@ -2,7 +2,7 @@
 #define DATASTRUCTURES_EXECUTION_CONTEXT_H
 
 #include "Array/Array.h"
-#include "Optional/Optional.h"
+#include "runtime/modules/executionControl.h"
 #include "Dict/Dict.h"
 #include "runtime/environment.h"
 #include "runtime/modules/observer.h"
@@ -18,10 +18,21 @@ struct StructDeclaration;
 
 namespace minilang {
 
-struct ExecutionContext {
-  enum class LoopControl { None, Break, Continue };
+struct ExecutionFrame {
+  enum class Kind { Program, Function };
 
+  explicit ExecutionFrame(Kind kind) : kind(kind) {}
+
+  const Kind kind;
+  ExecutionControl control;
+};
+
+struct ExecutionContext {
   ExecutionContext(std::istream& input, std::ostream& output, RuntimeObserver* observer);
+  ExecutionContext(const ExecutionContext&) = delete;
+  ExecutionContext& operator=(const ExecutionContext&) = delete;
+  ExecutionContext(ExecutionContext&&) = delete;
+  ExecutionContext& operator=(ExecutionContext&&) = delete;
 
   // При раскрутке стека сохраняем исходное исключение, даже если callback завершения тоже бросит
   void leaveFailedCall() const noexcept;
@@ -32,9 +43,9 @@ struct ExecutionContext {
   Dict<std::string, const ast::StructDeclaration*> structures;
   Dict<std::string, const ast::Function*> functions;
 
-  // Слот принадлежит активному кадру функции
-  Optional<Value>* currentReturn = nullptr;
-  LoopControl loopControl = LoopControl::None;
+  ExecutionFrame rootFrame{ExecutionFrame::Kind::Program};
+  // Заимствует корневой кадр или живой локальный кадр активного вызова
+  ExecutionFrame* currentFrame = &rootFrame;
 
   std::istream& input;
   std::ostream& output;

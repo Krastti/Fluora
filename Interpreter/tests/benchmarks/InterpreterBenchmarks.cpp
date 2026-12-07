@@ -83,8 +83,8 @@ TEST(ExecutionContextBenchmarks, ConstructionAndFailedCallWithNoObserver) {
   measure([&] {
     ExecutionContext context(input, output, nullptr);
     context.leaveFailedCall();
-    valid = &context.input == &input && &context.output == &output && !context.currentReturn &&
-      context.loopControl == ExecutionContext::LoopControl::None;
+    valid = &context.input == &input && &context.output == &output && &context.rootFrame == context.currentFrame &&
+      context.currentFrame->control.kind() == ExecutionControl::Kind::Normal;
   }, [&] { ASSERT_TRUE(valid); }, "createContextAndLeaveCall");
 }
 

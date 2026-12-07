@@ -7,7 +7,20 @@ add_library(MiniLangCore STATIC
     sources/parser/modules/parseContext.cpp
     sources/parser/modules/expressionParser.cpp
     sources/parser/modules/statementParser.cpp
+    sources/parser/modules/statementHandlers/parseGlobal.cpp
+    sources/parser/modules/statementHandlers/parseDeclaration.cpp
+    sources/parser/modules/statementHandlers/parseUpdate.cpp
+    sources/parser/modules/statementHandlers/parsePrint.cpp
+    sources/parser/modules/statementHandlers/parseWhen.cpp
+    sources/parser/modules/statementHandlers/parseRepeatWhile.cpp
+    sources/parser/modules/statementHandlers/parseFor.cpp
+    sources/parser/modules/statementHandlers/parseReturn.cpp
+    sources/parser/modules/statementHandlers/parseLoopControl.cpp
+    sources/parser/modules/statementHandlers/parseStruct.cpp
+    sources/parser/modules/statementHandlers/parseFunction.cpp
+    headers/parser/modules/parseContextMachine.h
     headers/loader/loadState.h
+    headers/loader/fileLoadMachine.h
     headers/loader/programLoader.h
     sources/loader/programLoader.cpp
     enums/tokenType.h
@@ -21,6 +34,7 @@ add_library(MiniLangCore STATIC
     sources/runtime/environment.cpp
     sources/runtime/interpreter.cpp
     headers/runtime/modules/observer.h
+    headers/runtime/modules/executionControl.h
     headers/runtime/modules/executionContext.h
     sources/runtime/modules/executionContext.cpp
     headers/runtime/modules/expressionEvaluator.h

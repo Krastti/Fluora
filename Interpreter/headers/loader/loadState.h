@@ -8,6 +8,7 @@
 #include "lexer/token.h"
 #include "Stack/stack.h"
 #include "parser/parser.h"
+#include "loader/fileLoadMachine.h"
 
 #include <cstddef>
 #include <filesystem>
@@ -53,8 +54,8 @@ protected:
   // Имена файлов от основного исходника до текущего для сообщений об ошибках.
   Array<std::string> chain;
 
-  // Канонические пути обработанных файлов. False обозначает активный файл, true — успешно загруженный.
-  Dict<std::string, bool> files;
+  // Состояния файлов по каноническому пути; отсутствие записи означает Unvisited
+  Dict<std::string, FileLoadState> files;
 
   // Прерывает загрузку с указанием этапа, файла, причины и цепочки подключений.
   [[noreturn]] void fail(const std::string& stage, const std::string& path, const std::string& reason) const;

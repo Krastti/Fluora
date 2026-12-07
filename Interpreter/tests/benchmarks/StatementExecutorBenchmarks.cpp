@@ -37,16 +37,16 @@ TEST(StatementControlBenchmarks, DirectFunctionRestoresCallerState) {
   const auto* function = dynamic_cast<const ast::Function*>(ast[0].get());
   ASSERT_NE(function, nullptr);
   Runtime runtime;
-  Optional<Value> callerReturn;
-  runtime.context.currentReturn = &callerReturn;
-  runtime.context.loopControl = ExecutionContext::LoopControl::Continue;
+  ExecutionFrame caller{ExecutionFrame::Kind::Function};
+  caller.control.signalContinue();
+  runtime.context.currentFrame = &caller;
   Array<Value> arguments;
   arguments.push_back(2.0);
   Value result;
   measure([&] { result = runtime.statements.executeFunction(*function, arguments); }, [&] {
     ASSERT_EQ(std::get<double>(result), 3.0);
-    ASSERT_EQ(runtime.context.currentReturn, &callerReturn);
-    ASSERT_EQ(runtime.context.loopControl, ExecutionContext::LoopControl::Continue);
+    ASSERT_EQ(runtime.context.currentFrame, &caller);
+    ASSERT_EQ(caller.control.kind(), ExecutionControl::Kind::Continue);
   }, "executeFunction");
 }
 

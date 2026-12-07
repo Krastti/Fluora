@@ -63,7 +63,7 @@ Parser::ParsedFile Parser::parseFile(const Array<Token>& tokens, const SourceKin
         parsedStatement = statements.parseStruct();
         break;
       default:
-        parsedStatement = statements.parseStatement(false, false);
+        parsedStatement = statements.parseStatement();
         break;
     }
 

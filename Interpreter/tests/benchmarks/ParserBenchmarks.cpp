@@ -144,7 +144,7 @@ TEST(StatementParserBenchmarks, BodyAndTerminator) {
   Array<UniquePtr<ast::Statement>> result;
   measure([&] {
     context.moveTo(0);
-    result = parser.parseBody({TokenType::End}, "benchmark", false, false);
+    result = parser.parseBody({TokenType::End}, "benchmark");
   }, [&] { ASSERT_EQ(result.size(), 2u); ASSERT_EQ(context.at(context.position()).type, TokenType::End); }, "parseBodyUntilEnd");
 }
 
@@ -176,7 +176,7 @@ TEST(StatementParserBenchmarks, WriteTextStatement) {
   ExpressionParser expressions(context);
   StatementParser parser(context, expressions);
   UniquePtr<ast::Statement> result;
-  measure([&] { context.moveTo(0); result = parser.parseStatement(false, false); parser.requireStatementEnd(); }, [&] {
+  measure([&] { context.moveTo(0); result = parser.parseStatement(); parser.requireStatementEnd(); }, [&] {
     ASSERT_NE(dynamic_cast<const ast::UpdateStatement*>(result.get()), nullptr);
     ASSERT_EQ(context.at(context.position()).type, TokenType::EndOfFile);
   }, "parseWriteTextStatement");

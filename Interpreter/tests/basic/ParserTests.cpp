@@ -174,7 +174,7 @@ TEST(BasicStatementParser, ParsesStatement) {
   ParseContext context(tokens);
   ExpressionParser expressions(context);
   StatementParser statements(context, expressions);
-  const auto statement = statements.parseStatement(false, false);
+  const auto statement = statements.parseStatement();
   EXPECT_NE(statement.get(), nullptr);
   EXPECT_NO_THROW(statements.requireStatementEnd());
 }
@@ -204,7 +204,7 @@ TEST(BasicStatementParser, ParsesBodyUntilEnd) {
   ParseContext context(tokens);
   ExpressionParser expressions(context);
   StatementParser statements(context, expressions);
-  const auto body = statements.parseBody({TokenType::End}, "when", false, false);
+  const auto body = statements.parseBody({TokenType::End}, "when");
   EXPECT_EQ(body.size(), 1u);
 }
 

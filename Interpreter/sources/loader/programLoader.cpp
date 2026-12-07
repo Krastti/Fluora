@@ -88,15 +88,16 @@ void LoadState::loadImport(const std::string& import, const fs::path& directory)
   const auto path = canonicalFile(requested.is_absolute() ? requested : directory / requested);
   const auto key = path.string();
 
-  if (const auto* loaded = files.find(key)) {
-    if (!*loaded) {
-      chain.push_back(key);
-      fail("загрузки", key, "Циклическая зависимость");
-    }
-    return;
+  const auto* state = files.find(key);
+  const auto transition = FileLoadMachine::transition(
+    state ? *state : FileLoadState::Unvisited, FileLoadEvent::Discover);
+  if (transition.action == FileLoadMachine::Action::Skip) return;
+  if (transition.action == FileLoadMachine::Action::Cycle) {
+    chain.push_back(key);
+    fail("загрузки", key, "Циклическая зависимость");
   }
   chain.push_back(key);
-  files.insert(key, false);
+  files.insert(key, transition.state);
 
   Array<Token> tokens;
   auto parsed = parse(read(path), key, Parser::SourceKind::Library, tokens);
@@ -115,7 +116,8 @@ PreparedProgram LoadState::loadProgram(const std::string& source, const LoadCont
   if (!context.sourcePath.empty()) {
     path = canonicalFile(context.sourcePath);
     directory = path.parent_path();
-    files.insert(path.string(), false);
+    files.insert(path.string(), FileLoadMachine::transition(
+      FileLoadState::Unvisited, FileLoadEvent::Discover).state);
   } else if (!context.baseDirectory.empty()) {
     std::error_code error;
     directory = fs::absolute(context.baseDirectory, error);
@@ -141,7 +143,10 @@ PreparedProgram LoadState::loadProgram(const std::string& source, const LoadCont
     for (auto & statement : frame.parsed.statements) {
       program.statements.push_back(std::move(statement));
     }
-    if (!frame.path.empty()) files.at(frame.path.string()) = true;
+    if (!frame.path.empty()) {
+      auto& state = files.at(frame.path.string());
+      state = FileLoadMachine::transition(state, FileLoadEvent::Finish).state;
+    }
     pending.pop();
     chain.pop_back();
   }
