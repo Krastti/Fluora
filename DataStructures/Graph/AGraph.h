@@ -4,9 +4,6 @@
 #include "Graph.h"
 #include "../../Labs/FirstLab/headers/RedBlackTree.h"
 
-// TODO Реализовать HashTable как альтернативу Map.
-// TODO Сделать разрешение коллизий через цепочки и смещение.
-// TODO Провести сравнение по производительности: словаря на деревьях VS на хэш-таблицах.
 // TODO Как сделать так, что переключение с одного варианта на другой выполнялось одной строчкой.
 
 template<typename Vertex, typename Weight>

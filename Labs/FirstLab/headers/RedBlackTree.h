@@ -35,6 +35,7 @@ private:
 
 public:
     using Base::at;
+    using Base::find;
     using Base::containsKey;
     using Base::entries;
     using Base::get_root;

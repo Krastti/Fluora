@@ -2,6 +2,7 @@
 #include "RedBlackTree.h"
 
 #include <gtest/gtest.h>
+#include <limits>
 #include <map>
 #include <random>
 #include <stdexcept>
@@ -11,7 +12,12 @@
 namespace {
   struct CollisionKey {
     int value = 0;
-    bool operator==(const CollisionKey&) const = default;
+    std::size_t hashCode = 0;
+    static inline std::size_t comparisons = 0;
+    bool operator==(const CollisionKey& other) const {
+      ++comparisons;
+      return value == other.value && hashCode == other.hashCode;
+    }
   };
   struct ThrowingKey {
     int value = 0;
@@ -22,7 +28,7 @@ namespace {
 
 namespace std {
   template<> struct hash<CollisionKey> {
-    size_t operator()(const CollisionKey&) const noexcept { return 0; }
+    size_t operator()(const CollisionKey& key) const noexcept { return key.hashCode; }
   };
   template<> struct hash<ThrowingKey> {
     size_t operator()(const ThrowingKey& key) const {
@@ -251,3 +257,163 @@ TEST(HashTable, IteratorsVisitCollisionsAndSkipEmptyBuckets) {
 }
 
 static_assert(std::forward_iterator<HashTable<int, int>::Iterator>);
+
+TEST(HashTable, HybridPreservesSearchAndUniquenessAfterDeletion) {
+  HashTable<CollisionKey, int> table;
+  for (int i = 0; i < 11; ++i) table.insert({i}, i);
+  table.remove({1});
+  EXPECT_EQ(table.at({10}), 10);
+  table.insert({10}, 99);
+  EXPECT_EQ(table.size(), 10u);
+  EXPECT_EQ(table.at({10}), 10);
+  // Опустошаем исходную цепочку, оставляя смещённую запись в следующей корзине
+  for (int i = 0; i < 10; ++i) {
+    if (i != 1) table.remove({i});
+  }
+  EXPECT_EQ(table.at({10}), 10);
+  table.insert({10}, 99);
+  EXPECT_EQ(table.size(), 1u);
+  table.insert({11}, 11);
+  EXPECT_EQ(table.at({11}), 11);
+  EXPECT_EQ(table.size(), 2u);
+  EXPECT_FALSE(table.containsKey({99}));
+  EXPECT_THROW(table.remove({99}), std::out_of_range);
+  EXPECT_THROW(table.at({99}), std::out_of_range);
+  for (auto& [key, value] : table) value = key.value * 2;
+  EXPECT_EQ(table.entries().size(), table.size());
+  for (const auto& entry : table.entries()) EXPECT_EQ(entry.second, entry.first.value * 2);
+}
+
+TEST(HashTable, HybridTerminatesWithOnlyDeletedEmptySlots) {
+  using Table = HashTable<int, int>;
+  Table table;
+  table.insert(7, 7);
+  table.insert(15, 15);
+  table.remove(7);
+  EXPECT_EQ(table.at(15), 15);
+  table.remove(15);
+  // Последовательно оставляем отметку в каждой корзине без роста числа живых записей
+  for (int i = 0; i < 8; ++i) {
+    table.insert(i, i);
+    table.remove(i);
+  }
+  EXPECT_FALSE(table.containsKey(99));
+  table.insert(99, 99);
+  EXPECT_EQ(table.at(99), 99);
+  table.replace(99, 42);
+  EXPECT_EQ(std::as_const(table).at(99), 42);
+}
+
+TEST(HashTable, HybridGrowthCopyAndMovePreserveRecords) {
+  using Table = HashTable<CollisionKey, int>;
+  Table table;
+  table.insert({0}, 0);
+  int* first = &table.at({0});
+  for (int i = 1; i < 100; ++i) table.insert({i}, i);
+  EXPECT_EQ(&table.at({0}), first);
+  table.remove({1});
+  Table copy(table);
+  copy.replace({0}, 42);
+  EXPECT_EQ(table.at({0}), 0);
+  Table assigned;
+  assigned = copy;
+  Table moved(std::move(assigned));
+  EXPECT_EQ(moved.at({0}), 42);
+  EXPECT_EQ(assigned.size(), 0u);
+  assigned.insert({3}, 3);
+  copy = std::move(moved);
+  moved.insert({4}, 4);
+  EXPECT_EQ(moved.at({4}), 4);
+  EXPECT_EQ(copy.keys().size(), 99u);
+  for (int i = 2; i < 100; ++i) EXPECT_EQ(copy.at({i}), i);
+}
+
+TEST(HashTable, HybridFailedRehashPreservesRecords) {
+  using Table = HashTable<ThrowingKey, int>;
+  Table table;
+  for (int i = 0; i < 6; ++i) table.insert({i}, i);
+  ThrowingKey::fail = true;
+  EXPECT_THROW(table.insert({99}, 99), std::runtime_error);
+  ThrowingKey::fail = false;
+  EXPECT_EQ(table.size(), 6u);
+  for (int i = 0; i < 6; ++i) EXPECT_EQ(table.at({i}), i);
+  table.insert({99}, 99);
+  EXPECT_EQ(table.at({99}), 99);
+}
+
+TEST(HashTable, HybridLimitsChainsToTenNodesAndWrapsToFirstBucket) {
+  HashTable<CollisionKey, int> table;
+  const std::size_t lastBucketHash = std::numeric_limits<std::size_t>::max();
+  for (int i = 0; i < 10; ++i) table.insert({i, lastBucketHash}, i);
+  table.insert({-1, 0}, -1);
+  table.insert({10, lastBucketHash}, 10);
+
+  // Первые десять записей остаются в последней корзине, одиннадцатая переходит в нулевую
+  auto it = table.begin();
+  ASSERT_NE(it, table.end());
+  EXPECT_EQ(it->first.value, 10);
+  ++it;
+  ASSERT_NE(it, table.end());
+  EXPECT_EQ(it->first.value, -1);
+  std::size_t remaining = 0;
+  while (++it != table.end()) ++remaining;
+  EXPECT_EQ(remaining, 10u);
+  for (int i = 0; i < 11; ++i) EXPECT_EQ(table.at({i, lastBucketHash}), i);
+
+  // Рост и повторное размещение также должны сохранить ограничение цепочек
+  table.insert({11, lastBucketHash}, 11);
+  for (int i = 0; i < 12; ++i) EXPECT_EQ(table.at({i, lastBucketHash}), i);
+  remaining = 0;
+  for (const auto& entry : table) {
+    if (entry.first.value == -1) break;
+    ++remaining;
+  }
+  EXPECT_EQ(remaining, 2u);
+}
+
+TEST(HashTable, MissingKeyStopsBeforeUnrelatedOccupiedBuckets) {
+  HashTable<CollisionKey, int> table;
+  for (int i = 0; i < 10000; ++i) table.insert({i, static_cast<std::size_t>(i)}, i);
+  CollisionKey::comparisons = 0;
+  for (int i = 16384; i < 20000; ++i) {
+    EXPECT_FALSE(table.containsKey({i, static_cast<std::size_t>(i)}));
+  }
+  EXPECT_LE(CollisionKey::comparisons, 2u * 3616u);
+}
+
+TEST(HashTable, RemovingDisplacedRecordsRestoresEarlySearchTermination) {
+  HashTable<CollisionKey, int> table;
+  const auto hashCode = std::numeric_limits<std::size_t>::max();
+  for (int i = 0; i < 31; ++i) table.insert({i, hashCode}, i);
+  // После опустошения промежуточной корзины поиск должен проходить через неё
+  for (int i = 10; i < 20; ++i) table.remove({i, hashCode});
+  EXPECT_EQ(table.at({30, hashCode}), 30);
+  table.insert({30, hashCode}, -1);
+  EXPECT_EQ(table.size(), 21u);
+  table.insert({31, hashCode}, 31);
+  EXPECT_EQ(table.at({31, hashCode}), 31);
+  for (int i = 20; i < 32; ++i) table.remove({i, hashCode});
+  // За исходной полной цепочкой больше нет вытесненных записей
+  CollisionKey::comparisons = 0;
+  EXPECT_FALSE(table.containsKey({99, hashCode}));
+  EXPECT_LE(CollisionKey::comparisons, 20u);
+  for (int i = 0; i < 10; ++i) EXPECT_EQ(table.at({i, hashCode}), i);
+}
+
+TEST(HashTable, FindReachesDisplacedKeysAndPreservesAddressAcrossGrowth) {
+  HashTable<CollisionKey, int> table;
+  table.insert({0}, 0);
+  auto* first = table.find({0});
+  ASSERT_NE(first, nullptr);
+  for (int i = 1; i < 100; ++i) table.insert({i}, i);
+  EXPECT_EQ(table.find({0}), first);
+  for (int i = 0; i < 10; ++i) table.remove({i});
+  const auto& view = table;
+  for (int i = 10; i < 100; ++i) {
+    ASSERT_NE(table.find({i}), nullptr);
+    EXPECT_EQ(*table.find({i}), i);
+    EXPECT_EQ(view.find({i}), table.find({i}));
+  }
+  EXPECT_EQ(table.find({0}), nullptr);
+  EXPECT_EQ(view.find({100}), nullptr);
+}

@@ -120,6 +120,11 @@ if(BUILD_TESTING)
   target_link_libraries(HashTableTests PRIVATE Array BinaryTree GTest::gtest_main)
   gtest_discover_tests(HashTableTests PROPERTIES LABELS HashTable)
 
+  # Замеры запускаются явно и не входят в обычный CTest
+  add_executable(DictionaryBenchmarks EXCLUDE_FROM_ALL
+          DataStructures/tests/HashTable/DictionaryBenchmarks.cpp)
+  target_link_libraries(DictionaryBenchmarks PRIVATE Array BinaryTree GTest::gtest_main)
+
   add_executable(StackTests DataStructures/tests/Stack/StackTests.cpp)
   target_link_libraries(StackTests PRIVATE Stack GTest::gtest_main)
   gtest_discover_tests(StackTests PROPERTIES LABELS Stack)

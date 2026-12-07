@@ -2,18 +2,16 @@
 #define DATASTRUCTURES_HASHTABLE_H
 
 #include "../Array/Array.h"
-#include "../Iterator/IEnumerator.h"
+#include "HashTableEnumerator.h"
 
 #include <cstddef>
-#include <iterator>
 #include <utility>
-
-// Не трогать мои TODO!
-// TODO Сделать хэш-таблицу через цепочки и через смещение
 
 template<typename Key, typename Value>
 class HashTable {
 private:
+  static constexpr std::size_t maxChainLength = 10;
+
   struct Node {
     std::pair<const Key, Value> entry;
     Node* next = nullptr;
@@ -21,40 +19,18 @@ private:
     Node(Key key, Value data, Node* next = nullptr);
   };
 
-  class HashTableEnumerator : public IEnumerator<std::pair<const Key, Value>> {
-  private:
-    friend class HashTable;
-    const HashTable* table = nullptr;
-    std::size_t nextBucket = 0;
-    Node* currentNode = nullptr;
+  friend class HashTableEnumerator<Key, Value>;
+  using HashTableEnumerator = ::HashTableEnumerator<Key, Value>;
 
-    explicit HashTableEnumerator(const HashTable& table, bool atEnd = false) noexcept;
-
-  public:
-    using iterator_category = std::forward_iterator_tag;
-    using value_type = std::pair<const Key, Value>;
-    using difference_type = std::ptrdiff_t;
-    using reference = value_type&;
-    using pointer = value_type*;
-
-    HashTableEnumerator() noexcept = default;
-    explicit HashTableEnumerator(HashTable& table, bool atEnd = false) noexcept;
-
-    // Продолжает текущую цепочку, затем переходит к следующей непустой корзине
-    [[nodiscard]] bool moveNext() noexcept override;
-    [[nodiscard]] reference current() override;
-    [[nodiscard]] const value_type& current() const override;
-
-    reference operator*() const;
-    pointer operator->() const;
-    HashTableEnumerator& operator++() noexcept;
-    HashTableEnumerator operator++(int) noexcept;
-    bool operator==(const HashTableEnumerator& other) const noexcept;
-  };
-
-  // Таблица владеет узлами цепочек; пустая корзина содержит nullptr
+  // Таблица владеет узлами цепочек. Пустая корзина содержит nullptr
   Array<Node*> buckets;
   std::size_t nodeCount = 0;
+
+  // Число записей, путь пробирования которых проходит через корзину дальше
+  Array<std::size_t> displaced;
+
+  // Ищет ключ в цепочках и запоминает первую корзину с местом для вставки
+  std::size_t probeIndex(const Key& key, bool forInsertion = false) const;
 
   std::size_t bucketIndex(const Key& key) const;
 
@@ -85,6 +61,9 @@ public:
 
   Value& at(const Key& key);
   const Value& at(const Key& key) const;
+
+  Value* find(const Key& key);
+  const Value* find(const Key& key) const;
 
   [[nodiscard]] bool containsKey(const Key& key) const;
   [[nodiscard]] std::size_t size() const noexcept;

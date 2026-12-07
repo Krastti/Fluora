@@ -9,33 +9,6 @@ HashTable<Key, Value>::Node::Node(Key key, Value data, Node* next)
   : entry(std::move(key), std::move(data)), next(next) {}
 
 template<typename Key, typename Value>
-HashTable<Key, Value>::HashTableEnumerator::HashTableEnumerator(const HashTable& table, bool atEnd) noexcept
-  : table(&table), nextBucket(atEnd ? table.buckets.size() : 0) {}
-
-template<typename Key, typename Value>
-HashTable<Key, Value>::HashTableEnumerator::HashTableEnumerator(HashTable& table, bool atEnd) noexcept
-  : HashTableEnumerator(std::as_const(table), atEnd) {}
-
-template<typename Key, typename Value>
-bool HashTable<Key, Value>::HashTableEnumerator::moveNext() noexcept {
-  if (currentNode != nullptr) currentNode = currentNode->next;
-  while (currentNode == nullptr && table != nullptr && nextBucket < table->buckets.size()) {
-    currentNode = table->buckets[nextBucket++];
-  }
-  return currentNode != nullptr;
-}
-
-template<typename Key, typename Value>
-HashTable<Key, Value>::HashTableEnumerator::reference HashTable<Key, Value>::HashTableEnumerator::current() {
-  return **this;
-}
-
-template<typename Key, typename Value>
-const HashTable<Key, Value>::HashTableEnumerator::value_type& HashTable<Key, Value>::HashTableEnumerator::current() const {
-  return **this;
-}
-
-template<typename Key, typename Value>
 HashTable<Key, Value>::HashTable() = default;
 
 template<typename Key, typename Value>
@@ -62,13 +35,15 @@ HashTable<Key, Value>& HashTable<Key, Value>::operator=(const HashTable& other) 
 
 template<typename Key, typename Value>
 HashTable<Key, Value>::HashTable(HashTable&& other) noexcept
-  : buckets(std::move(other.buckets)), nodeCount(std::exchange(other.nodeCount, 0)) {}
+  : buckets(std::move(other.buckets)), nodeCount(std::exchange(other.nodeCount, 0)),
+    displaced(std::move(other.displaced)) {}
 
 template<typename Key, typename Value>
 HashTable<Key, Value>& HashTable<Key, Value>::operator=(HashTable&& other) noexcept {
   if (this == &other) return *this;
   clear();
   buckets = std::move(other.buckets);
+  displaced = std::move(other.displaced);
   nodeCount = std::exchange(other.nodeCount, 0);
   return *this;
 }
@@ -79,21 +54,37 @@ std::size_t HashTable<Key, Value>::bucketIndex(const Key& key) const {
 }
 
 template<typename Key, typename Value>
+std::size_t HashTable<Key, Value>::probeIndex(const Key& key, const bool forInsertion) const {
+  const std::size_t count = buckets.size();
+  std::size_t firstAvailable = count;
+  std::size_t index = bucketIndex(key);
+  for (std::size_t visited = 0; visited < count; ++visited) {
+    std::size_t length = 0;
+    for (const Node* node = buckets[index]; node != nullptr; node = node->next) {
+      if (node->entry.first == key) return index;
+      ++length;
+    }
+    if (length < maxChainLength && firstAvailable == count) firstAvailable = index;
+    // Без проходящих дальше записей поиск завершён; вставке ещё может понадобиться место
+    if (displaced[index] == 0 && (!forInsertion || firstAvailable != count)) return firstAvailable;
+    index = (index + 1) % count;
+  }
+  return firstAvailable;
+}
+
+template<typename Key, typename Value>
 const HashTable<Key, Value>::Node* HashTable<Key, Value>::findNode(const Key& key) const {
   if (buckets.size() == 0) return nullptr;
-
-  const Node* node = buckets[bucketIndex(key)];
-  while (node != nullptr) {
+  const std::size_t index = probeIndex(key);
+  if (index == buckets.size()) return nullptr;
+  for (const Node* node = buckets[index]; node != nullptr; node = node->next) {
     if (node->entry.first == key) return node;
-    node = node->next;
   }
-
   return nullptr;
 }
 
 template<typename Key, typename Value>
 HashTable<Key, Value>::Node* HashTable<Key, Value>::findNode(const Key& key) {
-  // Поиск общий для обеих перегрузок; изменяемый доступ возвращается только для неконстантной таблицы
   return const_cast<Node*>(std::as_const(*this).findNode(key));
 }
 
@@ -104,11 +95,24 @@ void HashTable<Key, Value>::rehash(std::size_t bucketCount) {
   Array<Node*> newBuckets;
   for (std::size_t i = 0; i < bucketCount; ++i) newBuckets.push_back(nullptr);
 
-  // Сначала вычисляем индексы, чтобы ошибка хеширования не повредила цепочки
+  Array<std::size_t> newDisplaced;
+  Array<std::size_t> lengths;
+  for (std::size_t i = 0; i < bucketCount; ++i) {
+    newDisplaced.push_back(0);
+    lengths.push_back(0);
+  }
+
+  // Рассчитываем размещение с ограничением цепочек до изменения связей между узлами
   Array<std::size_t> indices;
   for (const Node* head : buckets) {
     for (const Node* node = head; node != nullptr; node = node->next) {
-      indices.push_back(std::hash<Key>{}(node->entry.first) % bucketCount);
+      std::size_t index = std::hash<Key>{}(node->entry.first) % bucketCount;
+      while (lengths[index] == maxChainLength) {
+        ++newDisplaced[index];
+        index = (index + 1) % bucketCount;
+      }
+      indices.push_back(index);
+      ++lengths[index];
     }
   }
 
@@ -123,6 +127,7 @@ void HashTable<Key, Value>::rehash(std::size_t bucketCount) {
     }
   }
   buckets = std::move(newBuckets);
+  displaced = std::move(newDisplaced);
 }
 
 template<typename Key, typename Value>
@@ -138,23 +143,34 @@ void HashTable<Key, Value>::insert(Key key, Value data) {
     rehash(buckets.size() * 2);
   }
 
-  const std::size_t index = bucketIndex(key);
+  const std::size_t index = probeIndex(key, true);
+  const std::size_t home = bucketIndex(key);
   Node* node = new Node(std::move(key), std::move(data), buckets[index]);
 
   buckets[index] = node;
+  for (std::size_t crossed = home; crossed != index; crossed = (crossed + 1) % buckets.size()) {
+    ++displaced[crossed];
+  }
   ++nodeCount;
 }
 
 template<typename Key, typename Value>
 void HashTable<Key, Value>::remove(Key key) {
   if (nodeCount == 0) throw std::logic_error("Root is NULL");
+  const std::size_t index = probeIndex(key);
+  if (index == buckets.size()) throw std::out_of_range("Key does not exist");
   // Указатель на звено позволяет одинаково удалить начало и внутренний узел цепочки
-  Node** slot = &buckets[bucketIndex(key)];
+  Node** slot = &buckets[index];
   while (*slot != nullptr) {
     if ((*slot)->entry.first == key) {
+      // Хеш вычисляется до изменения таблицы, поскольку пользовательский хеш может бросить исключение
+      const std::size_t home = bucketIndex(key);
       Node* node = *slot;
       *slot = node->next;
       delete node;
+      for (std::size_t crossed = home; crossed != index; crossed = (crossed + 1) % buckets.size()) {
+        --displaced[crossed];
+      }
       --nodeCount;
       return;
     }
@@ -181,6 +197,18 @@ const Value& HashTable<Key, Value>::at(const Key& key) const {
   const Node* node = findNode(key);
   if (node == nullptr) throw std::out_of_range("Key does not exist");
   return node->entry.second;
+}
+
+template<typename Key, typename Value>
+Value* HashTable<Key, Value>::find(const Key& key) {
+  Node* node = findNode(key);
+  return node == nullptr ? nullptr : &node->entry.second;
+}
+
+template<typename Key, typename Value>
+const Value* HashTable<Key, Value>::find(const Key& key) const {
+  const Node* node = findNode(key);
+  return node == nullptr ? nullptr : &node->entry.second;
 }
 
 template<typename Key, typename Value>
@@ -224,40 +252,12 @@ void HashTable<Key, Value>::clear() noexcept {
     }
   }
   nodeCount = 0;
+  for (std::size_t i = 0; i < displaced.size(); ++i) displaced[i] = 0;
 }
 
 template<typename Key, typename Value>
 HashTable<Key, Value>::~HashTable() {
   clear();
-}
-
-template<typename Key, typename Value>
-HashTable<Key, Value>::HashTableEnumerator::reference HashTable<Key, Value>::HashTableEnumerator::operator*() const {
-  if (currentNode == nullptr) throw std::out_of_range("Перечислитель не установлен на элемент");
-  return currentNode->entry;
-}
-
-template<typename Key, typename Value>
-HashTable<Key, Value>::HashTableEnumerator::pointer HashTable<Key, Value>::HashTableEnumerator::operator->() const {
-  return &**this;
-}
-
-template<typename Key, typename Value>
-HashTable<Key, Value>::HashTableEnumerator& HashTable<Key, Value>::HashTableEnumerator::operator++() noexcept {
-  (void)moveNext();
-  return *this;
-}
-
-template<typename Key, typename Value>
-HashTable<Key, Value>::HashTableEnumerator HashTable<Key, Value>::HashTableEnumerator::operator++(int) noexcept {
-  HashTableEnumerator previous = *this;
-  ++*this;
-  return previous;
-}
-
-template<typename Key, typename Value>
-bool HashTable<Key, Value>::HashTableEnumerator::operator==(const HashTableEnumerator& other) const noexcept {
-  return table == other.table && currentNode == other.currentNode && nextBucket == other.nextBucket;
 }
 
 template<typename Key, typename Value>

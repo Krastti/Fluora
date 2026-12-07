@@ -63,8 +63,12 @@ public:
   void replace(Key key, Data data);
 
   Data get_root() const;
+
   Data& at(const Key& key);
   const Data& at(const Key& key) const;
+
+  Data* find(const Key& key);
+  const Data* find(const Key& key) const;
 
   [[nodiscard]] bool containsKey(const Key& key) const;
   [[nodiscard]] bool containsSubtree(const BinaryTree& subtree) const;
