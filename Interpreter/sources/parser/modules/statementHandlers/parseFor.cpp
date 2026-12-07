@@ -1,7 +1,6 @@
 #include "parser/modules/StatementParser.h"
 
 #include <cstddef>
-#include <stdexcept>
 #include <utility>
 
 UniquePtr<ast::Statement> StatementParser::parseFor() const {
