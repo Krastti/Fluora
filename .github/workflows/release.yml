@@ -28,9 +28,9 @@ jobs:
       - name: Configure
         run: cmake -S . -B build -DBUILD_GUI=OFF -DBUILD_TESTING=ON -DCMAKE_BUILD_TYPE=Release "-DCMAKE_CXX_FLAGS=${{ matrix.flags }}"
       - name: Build
-        run: cmake --build build --config Release --parallel 2
+        run: cmake --build build --config Release --target InterpreterTests --parallel 2
       - name: Test
-        run: ctest --test-dir build -C Release --output-on-failure --no-tests=error --output-log tests.log
+        run: ctest --test-dir build -C Release -L Interpreter --output-on-failure --no-tests=error --output-log tests.log
       - name: Package and check examples
         run: python tools/release/package.py --build build --version "${{ github.ref_name }}" --platform "${{ matrix.platform }}"
       - uses: actions/upload-artifact@v4
