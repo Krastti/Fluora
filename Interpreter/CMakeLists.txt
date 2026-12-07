@@ -75,6 +75,7 @@ if(BUILD_TESTING)
     )
     target_link_libraries(InterpreterBenchmarks PRIVATE MiniLangCore GTest::gtest_main)
     add_executable(InterpreterBasicTests
+        tests/basic/AutomataTests.cpp
         tests/basic/LexerTests.cpp
         tests/basic/ParserTests.cpp
         tests/basic/InterpreterTests.cpp
@@ -86,6 +87,7 @@ if(BUILD_TESTING)
     target_link_libraries(InterpreterBasicTests PRIVATE MiniLangCore GTest::gtest_main)
 
     add_executable(InterpreterTests
+        tests/advanced/AutomataContextTests.cpp
         tests/advanced/CallFramePoolTests.cpp
         tests/advanced/ArrayFailureTests.cpp
         tests/advanced/LexerTests.cpp
