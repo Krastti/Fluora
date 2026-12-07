@@ -328,14 +328,15 @@ TEST(BasicEnvironment, GlobalBindingPreservesConstantsAndUnwindsAfterFailure) {
   minilang::Environment environment;
   environment.declareConstant("fixed", 10.0);
   environment.assign("x", 1.0);
-  EXPECT_THROW(environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+  const auto failInScope = [&]() -> minilang::Value {
     environment.bindGlobal("fixed");
     EXPECT_EQ(std::get<double>(environment.lookup("fixed")), 10.0);
     EXPECT_THROW(environment.assign("fixed", 2.0), std::invalid_argument);
     EXPECT_THROW(environment.lookupMutable("fixed"), std::invalid_argument);
     environment.bindGlobal("x");
     throw std::invalid_argument("ошибка тела");
-  }), std::invalid_argument);
+  };
+  EXPECT_THROW(environment.withFunctionScope({}, {}, failInScope), std::invalid_argument);
   environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
     environment.assign("x", 5.0);
     return 0.0;
