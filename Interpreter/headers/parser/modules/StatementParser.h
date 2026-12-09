@@ -3,37 +3,56 @@
 #include "ParseContext.h"
 #include "ast/statements.h"
 #include "ExpressionParser.h"
+#include "StateMachine/StateMachine.h"
+#include "statementState.h"
 #include <initializer_list>
 #include <utility>
 
 class StatementParser {
 public:
-  explicit StatementParser(ParseContext& context, ExpressionParser& expressions) : context(context), expressions(expressions) {}
+  explicit StatementParser(ParseContext& context, ExpressionParser& expressions);
 
-  [[nodiscard]] UniquePtr<ast::Statement> parseStatement() const;
+  [[nodiscard]] UniquePtr<ast::Statement> parseStatement();
 
-  [[nodiscard]] UniquePtr<ast::Statement> parseStruct() const;
+  [[nodiscard]] UniquePtr<ast::Statement> parseTopLevelStatement();
 
-  [[nodiscard]] UniquePtr<ast::Statement> parseFunction() const;
+  [[nodiscard]] UniquePtr<ast::Statement> parseStruct();
+
+  [[nodiscard]] UniquePtr<ast::Statement> parseFunction();
 
   Array<UniquePtr<ast::Statement>> parseBody(
     std::initializer_list<TokenType> terminators,
     const char* blockName
-  ) const;
+  );
 
   void requireStatementEnd() const;
 
 private:
+  StateMachine<StatementState, StatementEvent> statementMachine;
   ParseContext& context;
   ExpressionParser& expressions;
 
-  [[nodiscard]] UniquePtr<ast::Statement> parseGlobal() const;
-  [[nodiscard]] UniquePtr<ast::Statement> parseDeclaration() const;
-  [[nodiscard]] UniquePtr<ast::Statement> parseUpdate() const;
+  const Token& readStatementToken(std::size_t position, const char* message);
+
+  void advanceStatement(StatementEvent event);
+
+  void configureTokenTransitions();
+
+  [[nodiscard]] UniquePtr<ast::Statement> parseStructDeclaration();
+
+  [[nodiscard]] UniquePtr<ast::Statement> runMachine(bool allowDeclarations);
+
+  [[nodiscard]] UniquePtr<ast::Statement> parseFunctionHeader(bool& hasBody);
+  UniquePtr<ast::Statement> parseGlobal();
+  UniquePtr<ast::Statement> parseDeclaration();
+  UniquePtr<ast::Statement> parseArrayDeclaration(const Token& name, bool isConstant);
+  Array<ast::ExpressionTree> parseArrayInitializer();
+  UniquePtr<ast::Statement> parseFieldAssignment(std::size_t position);
+  UniquePtr<ast::Statement> parseUpdate();
   [[nodiscard]] UniquePtr<ast::Statement> parsePrint() const;
-  [[nodiscard]] UniquePtr<ast::Statement> parseWhen() const;
-  [[nodiscard]] UniquePtr<ast::Statement> parseRepeatWhile() const;
-  [[nodiscard]] UniquePtr<ast::Statement> parseFor() const;
+  UniquePtr<ast::Statement> parseWhenHeader();
+  UniquePtr<ast::Statement> parseRepeatWhileHeader();
+  UniquePtr<ast::Statement> parseForHeader();
   [[nodiscard]] UniquePtr<ast::Statement> parseReturn() const;
   [[nodiscard]] UniquePtr<ast::Statement> parseLoopControl() const;
 

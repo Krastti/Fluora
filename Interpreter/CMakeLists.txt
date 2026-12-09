@@ -24,6 +24,7 @@ add_library(FluoraCore STATIC
     ${statementHandlerSources}
     ${runtimeModuleSources}
     ${runtimeSources}
+    enums/statementState.h
     headers/parser/modules/parseContextMachine.h
     headers/loader/loadState.h
     headers/loader/fileLoadMachine.h
@@ -47,8 +48,7 @@ target_include_directories(FluoraCore
         "${CMAKE_CURRENT_SOURCE_DIR}/enums"
 )
 target_link_libraries(FluoraCore
-    PUBLIC Array BinaryTree Optional SmartPointer
-    PRIVATE ThirdLabStateMachine
+    PUBLIC Array BinaryTree Optional SmartPointer ThirdLabStateMachine
 )
 
 add_executable(FluoraCpp main.cpp)

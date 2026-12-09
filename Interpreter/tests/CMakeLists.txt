@@ -14,6 +14,7 @@ target_link_libraries(InterpreterBasicTests PRIVATE FluoraCore GTest::gtest_main
 
 add_executable(InterpreterTests
     advanced/AutomataContextTests.cpp
+    advanced/StatementMachineTests.cpp
     advanced/CallFramePoolTests.cpp
     advanced/ArrayFailureTests.cpp
     advanced/LexerTests.cpp

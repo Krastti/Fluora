@@ -193,7 +193,7 @@ TEST(BasicStatementParser, ParsesStruct) {
   const auto tokens = Lexer::tokenize("struct P\nx\nend");
   ParseContext context(tokens);
   ExpressionParser expressions(context);
-  const StatementParser statements(context, expressions);
+  StatementParser statements(context, expressions);
   const auto statement = statements.parseStruct();
   EXPECT_NE(statement.get(), nullptr);
   EXPECT_NO_THROW(statements.requireStatementEnd());

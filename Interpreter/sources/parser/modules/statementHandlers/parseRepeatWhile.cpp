@@ -4,9 +4,9 @@
 #include <stdexcept>
 #include <utility>
 
-UniquePtr<ast::Statement> StatementParser::parseRepeatWhile() const {
+UniquePtr<ast::Statement> StatementParser::parseRepeatWhileHeader() {
   const std::size_t position = context.position();
-  context.requireToken(position + 1, TokenType::While, "Ожидался while после repeat");
+  readStatementToken(position + 1, "Ожидался while после repeat");
 
   const TokenType firstConditionToken = context.at(position + 2).type;
   if (firstConditionToken == TokenType::Newline || firstConditionToken == TokenType::EndOfFile) {
@@ -15,12 +15,9 @@ UniquePtr<ast::Statement> StatementParser::parseRepeatWhile() const {
 
   context.moveTo(position + 2);
   auto condition = expressions.parseEquality();
-  context.requireToken(context.position(), TokenType::Newline,
-               "Ожидался перевод строки после условия repeat while");
+  readStatementToken(context.position(), "Ожидался перевод строки после условия repeat while");
 
   context.moveTo(context.position() + 1);
-  ParseContextMachine::Guard guard(context.machine(), ContextFrame::BlockKind::Loop);
-  auto body = parseBody({TokenType::End}, "repeat while");
-  return finish(UniquePtr<ast::Statement>(
-    new ast::RepeatWhile(std::move(condition), std::move(body))), context.position() + 1);
+  return UniquePtr<ast::Statement>(
+    new ast::RepeatWhile(std::move(condition), {}));
 }

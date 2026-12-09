@@ -54,18 +54,7 @@ Parser::ParsedFile Parser::parseFile(const Array<Token>& tokens, const SourceKin
     }
 
     context.moveTo(position);
-    UniquePtr<ast::Statement> parsedStatement;
-    switch (type) {
-      case TokenType::Function:
-        parsedStatement = statements.parseFunction();
-        break;
-      case TokenType::Struct:
-        parsedStatement = statements.parseStruct();
-        break;
-      default:
-        parsedStatement = statements.parseStatement();
-        break;
-    }
+    auto parsedStatement = statements.parseTopLevelStatement();
 
     statements.requireStatementEnd();
     file.statements.push_back(std::move(parsedStatement));
