@@ -65,8 +65,8 @@ add_library(Optional INTERFACE
 
 add_library(Graph INTERFACE
         DataStructures/Graph/Graph.h
-        DataStructures/Graph/AGraph.h
-        DataStructures/Graph/AGraph.tpp
+        DataStructures/Graph/IGraph.h
+        DataStructures/Graph/Graph.tpp
 )
 
 add_library(ThirdLabPaths INTERFACE

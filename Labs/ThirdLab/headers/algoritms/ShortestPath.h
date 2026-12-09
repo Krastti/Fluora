@@ -1,7 +1,7 @@
 #ifndef DATASTRUCTURES_SHORTEST_PATH_H
 #define DATASTRUCTURES_SHORTEST_PATH_H
 
-#include "Graph/AGraph.h"
+#include "Graph/Graph.h"
 #include "Optional/Optional.h"
 
 template<typename Vertex, typename Weight>
@@ -12,12 +12,12 @@ struct PathResult {
 };
 
 template<typename Vertex, typename Weight>
-PathResult<Vertex, Weight> dijkstra(const Graph<Vertex, Weight>& graph,
+PathResult<Vertex, Weight> dijkstra(const IGraph<Vertex, Weight>& graph,
                                     const Vertex& source,
                                     const Vertex& target);
 
 template<typename Vertex, typename Weight>
-PathResult<Vertex, Weight> bellmanFord(const Graph<Vertex, Weight>& graph,
+PathResult<Vertex, Weight> bellmanFord(const IGraph<Vertex, Weight>& graph,
                                       const Vertex& source, const Vertex& target);
 
 template<typename Vertex, typename Weight>

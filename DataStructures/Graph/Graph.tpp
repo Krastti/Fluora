@@ -1,12 +1,12 @@
 #pragma once
 
 template<typename Vertex, typename Weight>
-void AGraph<Vertex, Weight>::addVertex(const Vertex& vertex) {
+void Graph<Vertex, Weight>::addVertex(const Vertex& vertex) {
   if (!storage.containsKey(vertex)) storage.insert(vertex, Array<Edge>{});
 }
 
 template<typename Vertex, typename Weight>
-bool AGraph<Vertex, Weight>::upsertEdge(const Vertex& from, const Vertex& to, const Weight& weight) {
+bool Graph<Vertex, Weight>::upsertEdge(const Vertex& from, const Vertex& to, const Weight& weight) {
   Array<Edge>& edges = storage.at(from);
 
   for (size_t i = 0; i < edges.size(); ++i) {
@@ -36,27 +36,27 @@ void DirectedGraph<Vertex, Weight>::addEdge(const Vertex& from, const Vertex& to
 }
 
 template<typename Vertex, typename Weight>
-bool AGraph<Vertex, Weight>::containsVertex(const Vertex& vertex) const {
+bool Graph<Vertex, Weight>::containsVertex(const Vertex& vertex) const {
   return storage.containsKey(vertex);
 }
 
 template<typename Vertex, typename Weight>
-const Array<typename AGraph<Vertex, Weight>::Edge>&
-AGraph<Vertex, Weight>::neighbors(const Vertex& vertex) const {
+const Array<typename Graph<Vertex, Weight>::Edge>&
+Graph<Vertex, Weight>::neighbors(const Vertex& vertex) const {
   return storage.at(vertex);
 }
 
 template<typename Vertex, typename Weight>
-Array<Vertex> AGraph<Vertex, Weight>::vertices() const {
+Array<Vertex> Graph<Vertex, Weight>::vertices() const {
   return storage.keys();
 }
 
 template<typename Vertex, typename Weight>
-size_t AGraph<Vertex, Weight>::vertexCount() const {
+size_t Graph<Vertex, Weight>::vertexCount() const {
   return storage.size();
 }
 
 template<typename Vertex, typename Weight>
-size_t AGraph<Vertex, Weight>::edgeCount() const {
+size_t Graph<Vertex, Weight>::edgeCount() const {
   return edgesCount;
 }

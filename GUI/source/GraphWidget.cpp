@@ -5,7 +5,7 @@
 namespace {
 struct Result {
   QString error;
-  std::shared_ptr<Graph<int, int>> graph;
+  std::shared_ptr<IGraph<int, int>> graph;
   PathResult<int, int> path;
   QString summary;
   QStringList times;
@@ -71,7 +71,7 @@ QWidget* graphTab() {
   status->setSizePolicy(QSizePolicy::Preferred, QSizePolicy::Maximum);
   status->setObjectName("status");
   layout->addWidget(status);
-  auto state = std::make_shared<std::shared_ptr<Graph<int, int>>>();
+  auto state = std::make_shared<std::shared_ptr<IGraph<int, int>>>();
   auto invalidate = [=] {
     state->reset();
     scene->clear();

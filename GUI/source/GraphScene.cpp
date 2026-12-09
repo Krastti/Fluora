@@ -60,7 +60,7 @@ public:
 };
 }
 
-void GraphScene::display(const Graph<int, int>& graph, bool directed, const Array<int>& path) {
+void GraphScene::display(const IGraph<int, int>& graph, bool directed, const Array<int>& path) {
   clear();
   if (graph.vertexCount() > 200 || graph.edgeCount() > 1000) {
     addText("Большой граф: используйте таблицу рёбер (визуализация до 200 вершин и 1000 рёбер)");

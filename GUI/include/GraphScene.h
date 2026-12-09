@@ -9,7 +9,7 @@
 class GraphScene : public QGraphicsScene {
 public:
   using QGraphicsScene::QGraphicsScene;
-  void display(const Graph<int, int>& graph, bool directed, const Array<int>& path);
+  void display(const IGraph<int, int>& graph, bool directed, const Array<int>& path);
 };
 
 class GraphView : public QGraphicsView {

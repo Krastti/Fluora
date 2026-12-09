@@ -40,7 +40,7 @@ PathResult<Vertex, Weight> restorePath(
 }
 
 template<typename Vertex, typename Weight>
-PathResult<Vertex, Weight> dijkstra(const Graph<Vertex, Weight>& graph, const Vertex& source, const Vertex& target) {
+PathResult<Vertex, Weight> dijkstra(const IGraph<Vertex, Weight>& graph, const Vertex& source, const Vertex& target) {
 
   // Если начальной или конечной вершины нет в графе, бросаем исключение.
   if (!graph.containsVertex(source) || !graph.containsVertex(target)) {
@@ -112,7 +112,7 @@ PathResult<Vertex, Weight> dijkstra(const Graph<Vertex, Weight>& graph, const Ve
 }
 
 template<typename Vertex, typename Weight>
-PathResult<Vertex, Weight> bellmanFord(const Graph<Vertex, Weight>& graph, const Vertex& source, const Vertex& target) {
+PathResult<Vertex, Weight> bellmanFord(const IGraph<Vertex, Weight>& graph, const Vertex& source, const Vertex& target) {
 
   if (!graph.containsVertex(source) || !graph.containsVertex(target)) {
     throw std::invalid_argument("Начальная и конечная вершины должны существовать");

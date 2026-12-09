@@ -2,7 +2,7 @@
 #define DATASTRUCTURES_STATEMACHINE_H
 
 #include "../../../../DataStructures/Array/Array.h"
-#include "../../../../DataStructures/Graph/AGraph.h"
+#include "../../../../DataStructures/Graph/Graph.h"
 
 template<typename State, typename Event>
 class StateMachine {
