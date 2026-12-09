@@ -31,27 +31,25 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install GoogleTest and Valgrind
+      - name: Install GoogleTest, Ninja and Valgrind
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtest-dev valgrind
+          sudo apt-get install -y libgtest-dev ninja-build valgrind
 
       - name: Configure without Qt
         run: |
-          cmake -S . -B build \
-            -DBUILD_GUI=OFF -DBUILD_TESTING=ON \
-            -DCMAKE_BUILD_TYPE=Debug
+          cmake --preset debug
 
       - name: Build test target
         env:
           TEST_TARGET: ${{ matrix.target }}
-        run: cmake --build build --target "$TEST_TARGET" --parallel 2
+        run: cmake --build --preset debug --target "$TEST_TARGET"
 
       - name: Run Memcheck
         env:
           TEST_TARGET: ${{ matrix.target }}
         run: |
-          TEST_BINARY="$(find build -type f -name "$TEST_TARGET" -perm -111 -print -quit)"
+          TEST_BINARY="$(find build/debug -type f -name "$TEST_TARGET" -perm -111 -print -quit)"
           test -n "$TEST_BINARY"
           # Сохраняем тестовые operator new/delete, моделирующие отказ выделения памяти.
           valgrind --tool=memcheck \

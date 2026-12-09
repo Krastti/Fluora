@@ -230,7 +230,7 @@ Interpreter interpreter;
 interpreter.execute(program, std::cout);
 ```
 
-Для примера нужны заголовки `fluora/lexer/lexer.h`, `fluora/parser/parser.h`, `fluora/runtime/interpreter.h` из `libs/fluora/include` и `<iostream>`. В результате в поток попадёт `14.0` и перевод строки. Файлы запускаются через [CLI FluoraCpp](../../../README.md#обновление-команды-fluora).
+Для примера нужны заголовки `fluora/lexer/lexer.h`, `fluora/parser/parser.h`, `fluora/runtime/interpreter.h` из `libs/fluora/include` и `<iostream>`. В результате в поток попадёт `14.0` и перевод строки. Файлы запускаются через [CLI FluoraCpp](../../../apps/fluora_cli/README.md#обновление-команды-fluora).
 
 ## Проверки
 
@@ -244,4 +244,4 @@ interpreter.execute(program, std::cout);
 | [MiniLangGuiTests.cpp](../../../apps/fluora_gui/tests/MiniLangGuiTests.cpp) | Контекст файла и редактора, выбор каталога, отмена, ошибки библиотек, пошаговое выполнение и остановка. |
 | [CliTests.cmake](../../../libs/fluora/tests/advanced/CliTests.cmake) | Запуск бинарника, коды завершения, стандартный вывод и ошибки, включая незакрытый блок и неверный тип условия. |
 
-Команды для сборки и запуска проверок приведены в разделе [Сборка и тестирование](../../../README.md#сборка-и-тесты).
+Команды для сборки и запуска проверок приведены в разделе [Сборка и тестирование](../../build/README.md#сборка-и-тесты).

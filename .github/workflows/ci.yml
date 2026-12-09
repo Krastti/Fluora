@@ -12,17 +12,29 @@ permissions:
 jobs:
   test:
     name: ${{ matrix.name }}
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
         include:
-          - name: Build and test
-            build_type: Release
+          - name: Linux / Release
+            os: ubuntu-24.04
+            preset: tests
             cxx_flags: ""
             linker_flags: ""
-          - name: AddressSanitizer and UndefinedBehaviorSanitizer
-            build_type: Debug
+          - name: macOS / Release
+            os: macos-15
+            preset: tests
+            cxx_flags: ""
+            linker_flags: ""
+          - name: Windows / Release
+            os: windows-2022
+            preset: tests
+            cxx_flags: /utf-8 /EHsc
+            linker_flags: /STACK:8388608
+          - name: Linux / AddressSanitizer and UndefinedBehaviorSanitizer
+            os: ubuntu-24.04
+            preset: debug
             cxx_flags: -fsanitize=address,undefined -fno-omit-frame-pointer -fno-sanitize-recover=all
             linker_flags: -fsanitize=address,undefined
 
@@ -31,29 +43,27 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Install GoogleTest
+      - uses: ilammy/msvc-dev-cmd@v1
+        if: runner.os == 'Windows'
+
+      - name: Install Ninja
+        if: runner.os != 'Linux'
+        run: python -m pip install ninja
+
+      - name: Install GoogleTest and Ninja
+        if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y libgtest-dev
+          sudo apt-get install -y libgtest-dev ninja-build
 
-      - name: Configure from a clean build directory
-        env:
-          BUILD_TYPE: ${{ matrix.build_type }}
-          CXX_FLAGS: ${{ matrix.cxx_flags }}
-          LINKER_FLAGS: ${{ matrix.linker_flags }}
-        run: |
-          cmake -E rm -rf build
-          cmake -S . -B build \
-            -DBUILD_GUI=OFF -DBUILD_TESTING=ON \
-            -DCMAKE_BUILD_TYPE="$BUILD_TYPE" \
-            -DCMAKE_CXX_FLAGS="$CXX_FLAGS" \
-            -DCMAKE_EXE_LINKER_FLAGS="$LINKER_FLAGS"
+      - name: Configure
+        run: cmake --preset ${{ matrix.preset }} "-DCMAKE_CXX_FLAGS=${{ matrix.cxx_flags }}" "-DCMAKE_EXE_LINKER_FLAGS=${{ matrix.linker_flags }}"
 
       - name: Build
-        run: cmake --build build --parallel 2
+        run: cmake --build --preset ${{ matrix.preset }}
 
       - name: Run CTest
         env:
           ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
           UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
-        run: ctest --test-dir build --output-on-failure --no-tests=error --output-log tests.log
+        run: ctest --preset ${{ matrix.preset }} --output-log tests.log

@@ -19,25 +19,9 @@ print "5! = " + factorial(5)
 
 ## Сборка и первый запуск
 
-Нужны CMake 3.20 или новее и компилятор C++20. Из корня репозитория выполните:
+Сборка, запуск программ и установка команды `fluora` описаны в [README CLI](../../apps/fluora_cli/README.md). Все пресеты и требования — в [руководстве по сборке](../build/README.md).
 
-```bash
-cmake -S . -B /tmp/ds-build -DCMAKE_BUILD_TYPE=Release -DBUILD_GUI=OFF -DBUILD_TESTING=OFF
-cmake --build /tmp/ds-build --target FluoraCpp --parallel 2
-/tmp/ds-build/Interpreter/FluoraCpp examples/fluora/main.flu
-```
-
-Qt и GoogleTest для этой сборки не нужны. Текущий `main.flu` читает одну строку через `readLine` и выводит её обратно. Свой код сохраните, например, в `hello.flu` и передайте путь к нему вместо пути к примеру.
-
-Чтобы установить команду `fluora` в пользовательский каталог:
-
-```bash
-cmake --install /tmp/ds-build --prefix "$HOME/.local"
-export PATH="$HOME/.local/bin:$PATH"
-fluora examples/fluora/main.flu
-```
-
-Для постоянной настройки добавьте каталог `~/.local/bin` в `PATH` своей оболочки. После изменений исходников повторите сборку и установку. Опция CMake `-DFLUORA_AUTO_INSTALL=ON` позволяет обновлять команду в `~/.local/bin` после каждой сборки CLI.
+Текущий `main.flu` читает одну строку через `readLine` и выводит её обратно.
 
 ## Что есть в языке
 
@@ -87,18 +71,18 @@ print square(10)
 
 ## Графический запуск
 
-При сборке с `BUILD_GUI=ON` доступен редактор `FluoraGui` с просмотром токенов, AST, трассы и вывода. Порядок сборки описан в [корневом README](../../README.md#графические-приложения).
+При сборке с `BUILD_GUI=ON` доступен редактор `FluoraGui` с просмотром токенов, AST, трассы и вывода. Порядок сборки описан в [README приложений](../../apps/README.md#графические-приложения).
 
-В графической сессии запустите `/tmp/ds-build/Interpreter/FluoraGui`. Кнопка «Открыть .flu» загружает и сразу запускает файл. После редактирования нажмите «Запустить» или «Пошагово». «Следующий шаг» и F8 продолжают выполнение, «Остановить» завершает его.
+В графической сессии запустите `./build/gui/Interpreter/FluoraGui`. Кнопка «Открыть .flu» загружает и сразу запускает файл. После редактирования нажмите «Запустить» или «Пошагово». «Следующий шаг» и F8 продолжают выполнение, «Остановить» завершает его.
 
 Для текста без сохранённого пути GUI запрашивает каталог при относительном `using` и сохраняет выбор для следующих запусков. Отмена выбора отменяет запуск; открытие другого файла задаёт новый каталог подключений. Консольные примеры с `readLine` и `readNumber` запускайте через CLI.
 
 ## Проверка интерпретатора
 
-```bash
-cmake -S . -B /tmp/ds-build -DCMAKE_BUILD_TYPE=Release -DBUILD_GUI=OFF -DBUILD_TESTING=ON
-cmake --build /tmp/ds-build --target InterpreterTests --parallel 2
-ctest --test-dir /tmp/ds-build -L Interpreter --output-on-failure
+```sh
+cmake --preset tests
+cmake --build --preset tests --target InterpreterTests
+ctest --preset tests -L Interpreter
 ```
 
 При включённых тестах нужен GoogleTest: CMake найдёт системную установку или загрузит зависимость. [Архитектура интерпретатора](../development/minilang/architecture.md) описана отдельно от пользовательского справочника.

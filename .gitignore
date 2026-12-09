@@ -28,3 +28,6 @@ Thumbs.db
 .vscode/
 output/
 dist/
+CMakeUserPresets.json
+!docs/build/
+!docs/build/README.md

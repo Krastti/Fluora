@@ -1,0 +1,119 @@
+{
+  "version": 2,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 20,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "cacheVariables": {
+        "BUILD_GUI": "OFF",
+        "BUILD_TESTING": "OFF",
+        "FLUORA_AUTO_INSTALL": "OFF"
+      }
+    },
+    {
+      "name": "cli",
+      "inherits": "base",
+      "displayName": "CLI Fluora",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "OFF",
+        "BUILD_GUI": "OFF"
+      }
+    },
+    {
+      "name": "tests",
+      "inherits": "base",
+      "displayName": "Release с тестами",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "ON",
+        "BUILD_GUI": "OFF"
+      }
+    },
+    {
+      "name": "debug",
+      "inherits": "base",
+      "displayName": "Debug с тестами",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_TESTING": "ON",
+        "BUILD_GUI": "OFF"
+      }
+    },
+    {
+      "name": "gui",
+      "inherits": "base",
+      "displayName": "Графические приложения",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_TESTING": "OFF",
+        "BUILD_GUI": "ON"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "cli",
+      "configurePreset": "cli",
+      "configuration": "Release",
+      "jobs": 2,
+      "targets": [
+        "FluoraCpp"
+      ]
+    },
+    {
+      "name": "tests",
+      "configurePreset": "tests",
+      "configuration": "Release",
+      "jobs": 2
+    },
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "configuration": "Debug",
+      "jobs": 2
+    },
+    {
+      "name": "gui",
+      "configurePreset": "gui",
+      "configuration": "Release",
+      "jobs": 2,
+      "targets": [
+        "FluoraGui",
+        "DataStructuresGui",
+        "TreesGui"
+      ]
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "tests",
+      "configurePreset": "tests",
+      "configuration": "Release",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    },
+    {
+      "name": "debug",
+      "configurePreset": "debug",
+      "configuration": "Debug",
+      "output": {
+        "outputOnFailure": true
+      },
+      "execution": {
+        "noTestsAction": "error"
+      }
+    }
+  ]
+}
