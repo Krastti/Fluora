@@ -1,0 +1,48 @@
+name: Сообщить об ошибке
+description: Опишите воспроизводимую ошибку проекта
+title: "[Ошибка]: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Перед отправкой проверьте, нет ли уже issue об этой ошибке. Один issue — одна ошибка.
+  - type: textarea
+    id: summary
+    attributes:
+      label: Описание ошибки
+      description: Что работает неправильно?
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Как воспроизвести
+      description: Перечислите шаги и входные данные, необходимые для повторения ошибки.
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Ожидаемое и фактическое поведение
+      description: Что произошло и что, по вашему ожиданию, должно было произойти?
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Окружение
+      description: ОС, компилятор, версия проекта и другие важные условия.
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Сообщения об ошибках и дополнительные материалы
+      description: Добавьте относящиеся к ошибке логи или фрагменты кода.
+    validations:
+      required: false

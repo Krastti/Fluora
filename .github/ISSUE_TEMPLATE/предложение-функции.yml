@@ -1,0 +1,37 @@
+name: Предложить функцию
+description: Опишите одну идею или функцию для проекта
+title: "[Предложение]: "
+labels: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Перед отправкой проверьте, нет ли уже похожего предложения. Один issue должен описывать одну самостоятельную идею или функцию. Существенные изменения обсудите до начала реализации.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Какую потребность решает предложение?
+      description: Опишите проблему или задачу, с которой сталкиваются пользователи.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Предлагаемое решение
+      description: Опишите желаемое поведение и ожидаемый результат.
+    validations:
+      required: true
+  - type: textarea
+    id: users
+    attributes:
+      label: Для кого это полезно?
+      description: Укажите предполагаемых пользователей или сценарий использования.
+    validations:
+      required: false
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Рассмотренные варианты
+      description: Опишите известные обходные пути или альтернативы, если они есть.
+    validations:
+      required: false
