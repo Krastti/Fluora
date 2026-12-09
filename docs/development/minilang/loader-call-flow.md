@@ -1,6 +1,6 @@
 # Вызовы методов загрузчика Fluora
 
-Схемы составлены по текущей реализации `ProgramLoader` и `LoadState`. Пример показывает подготовку текста через API ядра. [Реализация загрузчика](../../../Interpreter/sources/loader/programLoader.cpp)
+Схемы составлены по текущей реализации `ProgramLoader` и `LoadState`. Пример показывает подготовку текста через API ядра. [Реализация загрузчика](../../../libs/fluora/src/loader/programLoader.cpp)
 
 ## Пример входных файлов
 

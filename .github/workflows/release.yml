@@ -34,7 +34,7 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Release -L Interpreter --output-on-failure --no-tests=error --output-log tests.log
       - name: Package and check examples
-        run: python tools/release/package.py --build build --version "${{ github.ref_name }}" --platform "${{ matrix.platform }}"
+        run: python tools/release/package_cli.py --build build --version "${{ github.ref_name }}" --platform "${{ matrix.platform }}" --test-log tests.log --output dist
       - uses: actions/upload-artifact@v4
         with:
           name: fluora-${{ matrix.platform }}

@@ -4,11 +4,10 @@ tmp
 .codegraph
 .agents
 .specify
-DataStructures/docs/reports/
+docs/coursework/reports/
 TEMPLATE.md
 docs/specs
-Labs/FirstLab/docs/theory
-Interpreter/docs
+docs/coursework/trees/theory
 # Артефакты сборки и временные файлы
 build/
 bin/
@@ -28,3 +27,4 @@ Thumbs.db
 *.swp
 .vscode/
 output/
+dist/

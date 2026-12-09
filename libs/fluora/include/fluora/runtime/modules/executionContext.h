@@ -1,0 +1,60 @@
+#ifndef DATASTRUCTURES_EXECUTION_CONTEXT_H
+#define DATASTRUCTURES_EXECUTION_CONTEXT_H
+
+#include "ds/array/Array.h"
+#include "fluora/runtime/modules/executionControl.h"
+#include "ds/dict/Dict.h"
+#include "fluora/runtime/environment.h"
+#include "fluora/runtime/modules/observer.h"
+
+#include <functional>
+#include <iosfwd>
+#include <string>
+
+namespace ast {
+struct Function;
+struct StructDeclaration;
+}
+
+namespace minilang {
+
+struct ExecutionFrame {
+  enum class Kind { Program, Function };
+
+  explicit ExecutionFrame(Kind kind) : kind(kind) {}
+
+  const Kind kind;
+  ExecutionControl control;
+};
+
+struct ExecutionContext {
+  ExecutionContext(std::istream& input, std::ostream& output, RuntimeObserver* observer);
+  ExecutionContext(const ExecutionContext&) = delete;
+  ExecutionContext& operator=(const ExecutionContext&) = delete;
+  ExecutionContext(ExecutionContext&&) = delete;
+  ExecutionContext& operator=(ExecutionContext&&) = delete;
+
+  // При раскрутке стека сохраняем исходное исключение, даже если callback завершения тоже бросит
+  void leaveFailedCall() const noexcept;
+
+  Environment environment;
+
+  // Объявления заимствуются у AST на время запуска
+  Dict<std::string, const ast::StructDeclaration*> structures;
+  Dict<std::string, const ast::Function*> functions;
+
+  ExecutionFrame rootFrame{ExecutionFrame::Kind::Program};
+  // Заимствует корневой кадр или живой локальный кадр активного вызова
+  ExecutionFrame* currentFrame = &rootFrame;
+
+  std::istream& input;
+  std::ostream& output;
+  RuntimeObserver* const observer;
+
+  // Фасад связывает вызов функции из выражения с исполнением её тела
+  std::function<Value(const ast::Function&, const Array<Value>&)> executeFunction;
+};
+
+}
+
+#endif //DATASTRUCTURES_EXECUTION_CONTEXT_H

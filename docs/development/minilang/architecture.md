@@ -1,6 +1,6 @@
 # Архитектура Fluora
 
-Подготовкой программы управляет `ProgramLoader`. Для каждого исходника он вызывает лексер и парсер, обходит зависимости и передаёт общий AST вызывающему коду для исполнения. Библиотека `FluoraCore` содержит загрузчик, лексер, парсер, AST, дерево выражений, окружение и исполнитель. Её используют CLI, GUI и `InterpreterTests`. Синтаксис и семантика описаны в [спецификации](../../../Interpreter/docs/specification.md).
+Подготовкой программы управляет `ProgramLoader`. Для каждого исходника он вызывает лексер и парсер, обходит зависимости и передаёт общий AST вызывающему коду для исполнения. Библиотека `FluoraCore` содержит загрузчик, лексер, парсер, AST, дерево выражений, окружение и исполнитель. Её используют CLI, GUI и `InterpreterTests`. Синтаксис и семантика описаны в [спецификации](../../fluora/specification.md).
 
 | Компонент | Вход | Результат |
 |---|---|---|
@@ -13,22 +13,14 @@
 ## Файлы модуля
 
 ```text
-Interpreter/
-├── main.cpp           — точка входа CLI
-├── examples/          — примеры .flu
-├── enums/             — TokenType, LexerState и LexerEvent
-├── headers/
-│   ├── loader/        — ProgramLoader, LoadState, FileFrame и типы результата
-│   ├── lexer/         — лексер и токены
-│   ├── parser/        — интерфейс и методы разбора
-│   ├── ast/           — узлы AST, дерево выражений и посетители
-│   └── runtime/       — исполнитель и окружение
-└── sources/
-    ├── loader/        — разрешение путей, чтение библиотек и объединение AST
-    ├── lexer/         — преобразование текста в токены
-    ├── parser/        — разбор токенов
-    ├── ast/           — конструкторы узлов, accept и сборка дерева выражений
-    └── runtime/       — выполнение AST и работа с переменными
+libs/fluora/
+├── include/fluora/    — публичные интерфейсы loader, lexer, parser, ast, runtime
+├── src/              — реализации и внутренние заголовки парсера
+├── tests/            — базовые, расширенные и CLI-проверки
+└── benchmarks/       — отдельная цель замеров и сбор покрытия
+apps/fluora_cli/      — точка входа CLI и установка команды fluora
+apps/fluora_gui/      — графический редактор
+examples/fluora/      — примеры .flu
 ```
 
 ## Загрузка библиотек
@@ -115,7 +107,7 @@ flowchart TD
 
 ## Посетитель для AST
 
-В [visitors.h](../../../Interpreter/headers/ast/visitors.h) объявлены два интерфейса в пространстве имён `ast`: `ExprVisitor` для выражений и `StatementVisitor` для инструкций. Для каждого конкретного узла предусмотрена своя перегрузка `visit(const Node&)`.
+В [visitors.h](../../../libs/fluora/include/fluora/ast/visitors.h) объявлены два интерфейса в пространстве имён `ast`: `ExprVisitor` для выражений и `StatementVisitor` для инструкций. Для каждого конкретного узла предусмотрена своя перегрузка `visit(const Node&)`.
 
 Базовые `Expr` и `Statement` объявляют чисто виртуальный `accept`, а конкретный узел вызывает в нём `visitor.visit(*this)`. Даже при обращении через базовый тип обработчик выбирается по фактическому типу узла:
 
@@ -238,18 +230,18 @@ Interpreter interpreter;
 interpreter.execute(program, std::cout);
 ```
 
-Для примера нужны заголовки `lexer/lexer.h`, `parser/parser.h`, `runtime/interpreter.h` из `../headers` и `<iostream>`. В результате в поток попадёт `14.0` и перевод строки. Файлы запускаются через [CLI FluoraCpp](../../../README.md#обновление-команды-fluora).
+Для примера нужны заголовки `fluora/lexer/lexer.h`, `fluora/parser/parser.h`, `fluora/runtime/interpreter.h` из `libs/fluora/include` и `<iostream>`. В результате в поток попадёт `14.0` и перевод строки. Файлы запускаются через [CLI FluoraCpp](../../../README.md#обновление-команды-fluora).
 
 ## Проверки
 
 | Файл | Покрытие |
 |---|---|
-| [LexerTests.cpp](../../../Interpreter/tests/advanced/LexerTests.cpp) | Токены, границы лексем, переводы строк и ошибки. |
-| [ParserTests.cpp](../../../Interpreter/tests/advanced/ParserTests.cpp) | Грамматика, форма AST, вложенные блоки, повторный разбор, Visitor и ошибки. |
-| [ExpressionTreeTests.cpp](../../../Interpreter/tests/advanced/ExpressionTreeTests.cpp) | Перемещение и адреса узлов, сохранение ветвей при ошибке, очистка глубокого дерева. |
-| [InterpreterTests.cpp](../../../Interpreter/tests/advanced/InterpreterTests.cpp) | Вычисления, условия, циклы, локальные счётчики `for`, независимость запусков, вывод, ошибки и события наблюдателя. |
-| [ProgramLoaderTests.cpp](../../../Interpreter/tests/advanced/ProgramLoaderTests.cpp) | Вложенные библиотеки, пути, повторы, циклы, диагностика, владение AST и освобождение ресурсов. |
-| [MiniLangGuiTests.cpp](../../../GUI/tests/MiniLangGuiTests.cpp) | Контекст файла и редактора, выбор каталога, отмена, ошибки библиотек, пошаговое выполнение и остановка. |
-| [CliTests.cmake](../../../Interpreter/tests/advanced/CliTests.cmake) | Запуск бинарника, коды завершения, стандартный вывод и ошибки, включая незакрытый блок и неверный тип условия. |
+| [LexerTests.cpp](../../../libs/fluora/tests/advanced/LexerTests.cpp) | Токены, границы лексем, переводы строк и ошибки. |
+| [ParserTests.cpp](../../../libs/fluora/tests/advanced/ParserTests.cpp) | Грамматика, форма AST, вложенные блоки, повторный разбор, Visitor и ошибки. |
+| [ExpressionTreeTests.cpp](../../../libs/fluora/tests/advanced/ExpressionTreeTests.cpp) | Перемещение и адреса узлов, сохранение ветвей при ошибке, очистка глубокого дерева. |
+| [InterpreterTests.cpp](../../../libs/fluora/tests/advanced/InterpreterTests.cpp) | Вычисления, условия, циклы, локальные счётчики `for`, независимость запусков, вывод, ошибки и события наблюдателя. |
+| [ProgramLoaderTests.cpp](../../../libs/fluora/tests/advanced/ProgramLoaderTests.cpp) | Вложенные библиотеки, пути, повторы, циклы, диагностика, владение AST и освобождение ресурсов. |
+| [MiniLangGuiTests.cpp](../../../apps/fluora_gui/tests/MiniLangGuiTests.cpp) | Контекст файла и редактора, выбор каталога, отмена, ошибки библиотек, пошаговое выполнение и остановка. |
+| [CliTests.cmake](../../../libs/fluora/tests/advanced/CliTests.cmake) | Запуск бинарника, коды завершения, стандартный вывод и ошибки, включая незакрытый блок и неверный тип условия. |
 
-Команды для сборки и запуска проверок приведены в разделе [Сборка и тестирование](../../../README.md#сборка-и-тестирование).
+Команды для сборки и запуска проверок приведены в разделе [Сборка и тестирование](../../../README.md#сборка-и-тесты).

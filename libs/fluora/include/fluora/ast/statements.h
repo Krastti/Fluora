@@ -1,0 +1,144 @@
+#ifndef DATASTRUCTURES_AST_STATEMENTS_H
+#define DATASTRUCTURES_AST_STATEMENTS_H
+
+#include "ds/array/Array.h"
+#include "ds/optional/Optional.h"
+#include "smart_pointers/UniquePtr.h"
+#include "fluora/ast/expressionTree.h"
+
+#include <string>
+
+namespace ast {
+
+struct StatementVisitor;
+
+struct Statement {
+  virtual ~Statement() = default;
+  virtual void accept(StatementVisitor& visitor) const = 0;
+};
+
+struct BreakStatement : Statement {
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct ContinueStatement : Statement {
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct StructDeclaration : Statement {
+  std::string name;
+  Array<std::string> fields;
+
+  // Пустое дерево в позиции поля означает отсутствие значения по умолчанию
+  Array<ExpressionTree> defaults;
+
+  StructDeclaration(std::string name, Array<std::string> fields,
+                    Array<ExpressionTree> defaults = {});
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct FieldAssignment : Statement {
+  ExpressionTree target;
+  ExpressionTree right;
+
+  FieldAssignment(ExpressionTree target, ExpressionTree right);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct Global : Statement {
+  std::string variable;
+
+  explicit Global(std::string variable);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct ArrayDeclaration : Statement {
+  std::string variable;
+  Optional<ExpressionTree> size;
+  Array<ExpressionTree> initializers;
+
+  ArrayDeclaration(std::string variable, Optional<ExpressionTree> size, Array<ExpressionTree> initializers);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct IndexAssignment : Statement {
+  std::string variable;
+  ExpressionTree index;
+  ExpressionTree right;
+
+  IndexAssignment(std::string variable, ExpressionTree index, ExpressionTree right);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct Remember : Statement {
+  std::string variable;
+  ExpressionTree right;
+  TokenType operation;
+  bool isConstant;
+
+  Remember(std::string variable, ExpressionTree right, TokenType operation = TokenType::Equals, bool isConstant = false);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct UpdateStatement : Statement {
+  ExpressionTree expression;
+
+  explicit UpdateStatement(ExpressionTree expression);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct Print : Statement {
+  ExpressionTree forOutput;
+
+  explicit Print(ExpressionTree forOutput);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct Return : Statement {
+  ExpressionTree expression;
+
+  explicit Return(ExpressionTree expression);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct When : Statement {
+  ExpressionTree condition;
+  Array<UniquePtr<Statement>> thenBranch;
+  Array<UniquePtr<Statement>> otherwiseBranch;
+
+  explicit When(ExpressionTree condition, Array<UniquePtr<Statement>> thenBranch,
+    Array<UniquePtr<Statement>> otherwiseBranch);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct RepeatWhile : Statement {
+  ExpressionTree condition;
+  Array<UniquePtr<Statement>> body;
+
+  explicit RepeatWhile(ExpressionTree condition, Array<UniquePtr<Statement>> body);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct For : Statement {
+  std::string variable;
+  ExpressionTree stop;
+  Array<UniquePtr<Statement>> body;
+
+  For(std::string variable, ExpressionTree stop, Array<UniquePtr<Statement>> body);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct Function : Statement {
+  std::string name;
+  Array<std::string> parameters;
+  Array<UniquePtr<Statement>> body;
+  ExpressionTree result;
+
+  Function(std::string name, Array<std::string> parameters, ExpressionTree result,
+           Array<UniquePtr<Statement>> body = {});
+  void accept(StatementVisitor& visitor) const override;
+};
+
+}
+
+#endif //DATASTRUCTURES_AST_STATEMENTS_H

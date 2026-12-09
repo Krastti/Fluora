@@ -10,35 +10,35 @@
 
 ## Структура проекта
 
-Проект на C++20 содержит реализации структур данных, графические приложения на Qt 6 и интерпретатор MiniLang. Точка входа приложения структур данных — `GUI/source/main.cpp`; точка входа GUI-интерпретатора — `GUI/source/MiniLangGui.cpp`. Деревья ЛР-1 и их тесты находятся в `Labs/FirstLab/headers/` и `Labs/FirstLab/tests/`. Остальные структуры и их тесты находятся в `DataStructures/` и `DataStructures/tests/`. Индексы ЛР-2 находятся в `Labs/SecondLab/include/` и `Labs/SecondLab/source/`. Умные указатели находятся в `Labs/SmartPointers/include/`, их тесты — в `Labs/SmartPointers/tests/`. Интерфейс и сервисы находятся в `GUI/include/` и `GUI/source/`, тесты интерфейса — в `GUI/tests/`. Алгоритмы поиска кратчайшего пути ЛР-3 находятся в `Labs/ThirdLab/headers`, их тесты — в `Labs/ThirdLab/tests/`. Задания находятся в `Labs/SecondLab/docs/` и `Labs/ThirdLab/docs/`, изображения — в `DataStructures/docs/img/`.
+Проект на C++20 содержит библиотеки в `libs/` и приложения в `apps/`. Структуры данных, деревья и множества находятся в `libs/data_structures/include/ds/`, их тесты — в `libs/data_structures/tests/`. Указатели и тесты находятся в `libs/smart_pointers/`, индексы — в `libs/indexes/`, графовые алгоритмы — в `libs/graph_algorithms/`, автомат — в `libs/state_machine/`. Ядро Fluora находится в `libs/fluora/`, CLI — в `apps/fluora_cli/`. GUI разделён на `apps/trees_gui/`, `apps/data_structures_gui/` и `apps/fluora_gui/`. Учебные материалы находятся в `docs/coursework/`, пользовательская документация — в `docs/fluora/`, примеры языка — в `examples/fluora/`. Общие тестовые помощники находятся в `tests/support/`.
 
 ## Изменения в ЛР-1
 
-Создавайте, редактируйте, переименовывайте, перемещайте и удаляйте файлы ЛР-1 только по прямой просьбе пользователя об изменении ЛР-1 или с его явного разрешения. Правило распространяется на весь каталог `Labs/FirstLab/` и на файлы за его пределами, посвящённые ЛР-1, включая GUI деревьев и документацию. Общая задача по репозиторию сама по себе такого разрешения не даёт.
+Создавайте, редактируйте, переименовывайте, перемещайте и удаляйте файлы ЛР-1 только по прямой просьбе пользователя об изменении ЛР-1 или с его явного разрешения. Правило распространяется на деревья и множества в `libs/data_structures/include/ds/trees/` и `libs/data_structures/include/ds/sets/`, их тесты в `libs/data_structures/tests/trees/`, приложение `apps/trees_gui/`, материалы `docs/coursework/trees/` и прежний каталог `Labs/FirstLab/` и на файлы за его пределами, посвящённые ЛР-1, включая GUI деревьев и документацию. Общая задача по репозиторию сама по себе такого разрешения не даёт.
 
 ## Дизайн учебных работ
 
-Перед реализацией подготовьте дизайн по требованиям преподавателя из локального файла `TEMPLATE.md`. Пример оформления приведён в [дизайне умных указателей](Labs/SmartPointers/docs/Дизайн-Умных-Указателей.md).
+Перед реализацией подготовьте дизайн по требованиям преподавателя из локального файла `TEMPLATE.md`. Пример оформления приведён в [дизайне умных указателей](docs/coursework/smart_pointers/Дизайн-Умных-Указателей.md).
 
 Все спецификации обязательно пишите на русском языке.
 
 ## Интерпретатор MiniLang
 
-Учебный интерпретатор на C++20 находится в `Interpreter/` и разрабатывается по образцу Java-проекта MiniLang. В `Interpreter/headers/` и `Interpreter/sources/` выделены каталоги `lexer`, `parser`, `ast` и `runtime`. Типы токенов, состояния и события лексера находятся в `Interpreter/enums/`.
+Учебный интерпретатор на C++20 находится в `libs/fluora/` и разрабатывается по образцу Java-проекта MiniLang. В `libs/fluora/include/fluora/` и `libs/fluora/src/` выделены каталоги `lexer`, `parser`, `ast` и `runtime`. Типы токенов, состояния и события лексера находятся в `libs/fluora/include/fluora/lexer/`.
 
 - `Lexer::tokenize` преобразует исходный текст в собственный `Array<Token>` с завершающим `EndOfFile`. Лексер использует `StateMachine<LexerState, LexerEvent>` из ЛР-3. Токен хранит тип и исходную лексему. Лексема строки включает кавычки. Правила для ключевых слов, строк, операторов и переводов строк описаны в спецификации.
 - `Parser::parse` разбирает токены рекурсивным спуском и возвращает `Array<UniquePtr<ast::Statement>>`. Узлы инструкций — `Remember`, `Print`, `When`, `RepeatWhile` и `For`. Блочные узлы владеют списками вложенных инструкций, а выражения хранятся в `ast::ExpressionTree` на основе `BinaryTreeBase`. Узлы AST поддерживают `accept` и интерфейсы `ast::ExprVisitor` и `ast::StatementVisitor`.
 - `Interpreter::execute` обходит AST через оба посетителя и пишет результат в переданный поток. Значение выражения имеет тип `double`, `bool` или `std::string`. Промежуточный результат вычисления хранится в `Optional<Value>`. Каждый запуск начинается с пустого окружения.
 - `minilang::Environment` хранит общие переменные в `Map<std::string, Value>`, а локальные таблицы активных `for` — через `Array<Variables*>`. Поиск имени начинается во внутренней области, присваивание обновляет ближайшее видимое имя. Счётчик `for` живёт в пределах цикла, а новые имена из `remember` попадают в общую таблицу.
-- `MiniLangCpp` запускает программы из файла. Точка входа — `Interpreter/main.cpp`, пример — `Interpreter/examples/main.mini`. `MiniLangGui` из `GUI/source/MiniLangGui.cpp` показывает токены, AST, трассу и вывод программы. Для пошагового выполнения GUI использует `Interpreter::Observer`, который получает события вызовов и вычисленные значения.
-- CLI, GUI и тесты используют библиотеку `MiniLangCore`. Тесты лексера, парсера, дерева выражений и исполнителя находятся в `Interpreter/tests/` и собираются в цели `InterpreterBasicTests` и `InterpreterTests`. `MiniLangCliTests` отдельно проверяет запуск бинарника через CMake-сценарий. Эти проверки можно выбрать в CTest по метке `Interpreter`.
+- `FluoraCpp` запускает программы из файла. Точка входа — `apps/fluora_cli/main.cpp`, пример — `examples/fluora/main.flu`. `FluoraGui` из `apps/fluora_gui/src/FluoraGui.cpp` показывает токены, AST, трассу и вывод программы. Для пошагового выполнения GUI использует `Interpreter::Observer`, который получает события вызовов и вычисленные значения.
+- CLI, GUI и тесты используют библиотеку `FluoraCore`. Тесты лексера, парсера, дерева выражений и исполнителя находятся в `libs/fluora/tests/` и собираются в цели `InterpreterBasicTests` и `InterpreterTests`. `FluoraCliTests` отдельно проверяет запуск бинарника через CMake-сценарий. Эти проверки можно выбрать в CTest по метке `Interpreter`.
 
-Перед продолжением работы изучите [документацию MiniLang](Interpreter/docs/README.md).
+Перед продолжением работы изучите [документацию MiniLang](docs/fluora/README.md).
 
 - [Дизайн](docs/development/minilang/design.md) — постановка задачи, архитектура и функциональные требования к интерпретатору и GUI.
-- [Спецификация](Interpreter/docs/specification.md) — правила лексики, грамматика EBNF, семантика и ошибки.
+- [Спецификация](docs/fluora/specification.md) — правила лексики, грамматика EBNF, семантика и ошибки.
 - [Архитектура](docs/development/minilang/architecture.md) — лексер, парсер, AST, окружение, исполнитель и трассировка.
-- [CLI MiniLangCpp](README.md#обновление-команды-mini) — сборка, установка и запуск интерпретатора из файла.
+- [CLI FluoraCpp](README.md#обновление-команды-fluora) — сборка, установка и запуск интерпретатора из файла.
 - [План реализации](docs/development/minilang/implementation-plan.md) — открытые задачи и будущие проверки.
 
 Используйте собственные структуры данных проекта. `Array::push_back` поддерживает некопируемые элементы с присваиванием перемещением без исключений, включая `UniquePtr`. Копируемые элементы сохраняют прежнюю ветку копирования. `Stack::push` принимает копируемые lvalue и перемещаемые rvalue, а `top` возвращает ссылку на вершину.
@@ -56,12 +56,12 @@ ctest --test-dir /tmp/ds-build --output-on-failure
 
 Для сборки без графических приложений задайте `-DBUILD_GUI=OFF`. Для интерактивного GUI нужна графическая сессия; тесты интерфейса CTest запускает через Qt offscreen.
 
-Для сборки только MiniLangCpp без Qt и GoogleTest:
+Для сборки только FluoraCpp без Qt и GoogleTest:
 
 ```bash
 cmake -S . -B /tmp/ds-build -DCMAKE_BUILD_TYPE=Release -DBUILD_GUI=OFF -DBUILD_TESTING=OFF
-cmake --build /tmp/ds-build --target MiniLangCpp --parallel 2
-/tmp/ds-build/MiniLangCpp Interpreter/examples/main.mini
+cmake --build /tmp/ds-build --target FluoraCpp --parallel 2
+/tmp/ds-build/FluoraCpp examples/fluora/main.flu
 ```
 
 Для запуска CTest включите `-DBUILD_TESTING=ON` (значение по умолчанию), выполните полную сборку и команды CTest выше. При `BUILD_TESTING=OFF` GoogleTest не ищется и не загружается.
@@ -84,6 +84,6 @@ cmake --build /tmp/ds-build --target MiniLangCpp --parallel 2
 
 ## Создаваемые файлы и конфигурация
 
-Новые файлы в `DataStructures`, `Interpreter` и `GUI` добавляйте в Git через `git add`, чтобы они не оставались неотслеживаемыми.
+Новые файлы в `libs`, `apps`, `examples` и `tests` добавляйте в Git через `git add`, чтобы они не оставались неотслеживаемыми.
 
 Не коммитьте настройки IDE, бинарники, кеши CMake и каталоги сборки: `.idea/`, `cmake-build-debug/`, `.build-*/`. Для проверок собирайте проект в `/tmp/ds-build`. Не добавляйте секреты и конфигурацию конкретного компьютера.
