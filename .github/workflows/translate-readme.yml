@@ -20,7 +20,10 @@ concurrency:
 jobs:
   translate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 30
+    env:
+      ARGOS_MODEL_PROVIDER: OPENNMT
+      ARGOS_DEVICE_TYPE: cpu
     steps:
       - uses: actions/checkout@v4
         with:
@@ -28,7 +31,20 @@ jobs:
           persist-credentials: true
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.12'
+          python-version: '3.11'
+      - name: Install local translation engine
+        run: |
+          python3 -m pip install torch==2.5.1+cpu --index-url https://download.pytorch.org/whl/cpu
+          python3 -m pip install argostranslate==1.9.6
+      - name: Cache translation model
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.local/share/argos-translate
+            ~/.local/cache/argos-translate
+          key: argos-ru-en-1.9.6-v1
+      - name: Prepare Russian to English model
+        run: python3 tools/translate_readme.py --install-model
       - name: Translate README
         run: python3 tools/translate_readme.py
       - name: Create or update pull request

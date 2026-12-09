@@ -1,83 +1,143 @@
 #!/usr/bin/env python3
-"""Build README.en.md from the Russian README using stable Markdown-safe replacements."""
+"""Translate README.md with a local Argos ru→en model; keep Markdown syntax."""
 
+import argparse
+from functools import lru_cache
 from pathlib import Path
 import re
 
-
-TRANSLATIONS = {
-    "Документация": "Documentation",
-    "Справочник языка": "Language reference",
-    "Примеры": "Examples",
-    "Релизы": "Releases",
-    "Участие в разработке": "Contributing",
-    "участие-в-разработке": "contributing",
-    "Fluora — учебный язык программирования с интерпретатором на C++": "Fluora is an educational programming language with an interpreter written in C++",
-    "Этот репозиторий содержит ядро языка, консольный интерпретатор, графический редактор и документацию, а также собственные структуры данных и приложения, в которых они используются.": "This repository contains the language core, a command-line interpreter, a graphical editor, documentation, and custom data structures with applications that use them.",
-    "CLI и редактор используют общее ядро `FluoraCore`. Его контейнеры, деревья, таблицы и умные указатели реализованы в этом же репозитории.": "The CLI and editor share the `FluoraCore` library. Its containers, trees, maps, and smart pointers are implemented in this repository.",
-    "## Установка": "## Installation",
-    "Архивы CLI доступны в [релизах](https://github.com/Krastti/Fluora/releases). Инструкции запуска находятся в `RUN.txt` внутри архива.": "CLI archives are available in [Releases](https://github.com/Krastti/Fluora/releases). See `RUN.txt` inside an archive for launch instructions.",
-    "Для знакомства с языком начните с [руководства Fluora](docs/fluora/README.md). Правила синтаксиса и поведения описаны в [справочнике](docs/fluora/specification.md).": "To get started, read the [Fluora guide](docs/fluora/README.md). Syntax and behavior are described in the [language reference](docs/fluora/specification.md).",
-    "## Сборка из исходников": "## Build from source",
-    "Требования, пресеты CMake и команды проверки описаны в [руководстве по сборке](docs/build/README.md).": "Requirements, CMake presets, and verification commands are covered in the [build guide](docs/build/README.md).",
-    "Запуск приложений — в [README приложений](apps/README.md).": "For running the applications, see the [applications README](apps/README.md).",
-    "Установка команды `fluora` — в [README CLI](apps/fluora_cli/README.md).": "For installing the `fluora` command, see the [CLI README](apps/fluora_cli/README.md).",
-    "## Документация": "## Documentation",
-    "[Начало работы]": "[Getting started]",
-    "[справочник языка]": "[language reference]",
-    "и [примеры программ]": "and [program examples]",
-    "[Учебные материалы]": "[Coursework]",
-    "деревья, индексы, графы и умные указатели.": "trees, indexes, graphs, and smart pointers.",
-    "## Участие в разработке": "## Contributing",
-    "Ошибки и предложения можно описать в [Issues](https://github.com/Krastti/Fluora/issues), изменения — предложить через pull request. Для сообщения об ошибке приложите программу, команду запуска, ожидаемый результат и фактический вывод.": "Report bugs and propose features in [Issues](https://github.com/Krastti/Fluora/issues), and submit changes through pull requests. When reporting a bug, include a program, the command you ran, and the expected and actual output.",
-    "Перед изменениями ознакомьтесь с [правилами контрибьюторов](CONTRIBUTING.md) и [правилами проекта](AGENTS.md). Для новых сообщений доступны шаблоны [ошибки]": "Before contributing, read the [contributor guidelines](CONTRIBUTING.md) and [project instructions](AGENTS.md). New reports use the [bug report]",
-    " и [предложения функции]": " and [feature proposal]",
-    ", а также [шаблон pull request]": ". Use the [pull request template]",
-    ". В описании PR укажите поведение, затронутые компоненты и выполненные проверки.": " and describe the behavior, affected components, and checks performed.",
-    "## Лицензия": "## License",
-    "Проект распространяется под [лицензией MIT](LICENSE). Автор — [Krastti](https://github.com/Krastti).": "This project is distributed under the [MIT License](LICENSE). Author: [Krastti](https://github.com/Krastti).",
-}
-
-
-# Код, HTML и адреса ссылок сохраняются буквально при замене текста
-PROTECTED = re.compile(
-    r"(?m)^([ \t]*)(`{3,}|~{3,})[^\n]*\n[\s\S]*?^\1\2[ \t]*(?:\n|$)"
-    r"|(`+)[^`\n]*\3|<[^>]+>|(?<=\]\()[^\n)]*(?=\))"
+RUSSIAN = re.compile(r"[А-Яа-яЁё]")
+SWITCH_RU = '<p align="center">\n  <a href="README.en.md">English</a> |\n  <b>Русский</b>\n</p>'
+SWITCH_EN = '<p align="center">\n  <b>English</b> |\n  <a href="README.md">Русский</a>\n</p>'
+# Разметка и адреса остаются вне переводчика, переводятся также подписи ссылок
+INLINE = re.compile(
+    r"(?P<code>(`+).*?\2(?!`))|<!--.*?-->|<[^>]*>"
+    r"|(?P<destination>\]\((?:[^()\\]|\\.|\([^()]*\))*\))"
+    r"|\]\[[^\]]*\]|https?://[^\s<>]+|&(?:#\d+|#x[0-9a-fA-F]+|\w+);"
+    r"|\\.|[*_\[\]~|]", re.S
 )
 
 
-def build_english(source: str) -> str:
-    protected = {}
+def install_model() -> None:
+    import argostranslate.package as package
 
-    def mask(text: str) -> str:
-        def hold(match: re.Match) -> str:
-            value = match.group()
-            if value not in protected:
-                protected[value] = f"\x00{len(protected)}\x00"
-            return protected[value]
-        return PROTECTED.sub(hold, text)
+    if any(p.from_code == 'ru' and p.to_code == 'en' for p in package.get_installed_packages()):
+        return
+    package.update_package_index()
+    model = next((p for p in package.get_available_packages() if p.from_code == 'ru' and p.to_code == 'en'), None)
+    if model is None:
+        raise RuntimeError('No direct Argos ru→en model in the package index')
+    package.install_from_path(model.download())
 
-    switch_ru = '<p align="center">\n  <a href="README.en.md">English</a> |\n  <b>Русский</b>\n</p>'
-    switch_en = '<p align="center">\n  <b>English</b> |\n  <a href="README.md">Русский</a>\n</p>'
-    if not source.startswith(switch_ru):
-        raise ValueError("Missing Russian language switch at the start of README.md")
-    result = mask(source[len(switch_ru):])
-    for russian, english in sorted(TRANSLATIONS.items(), key=lambda item: len(item[0]), reverse=True):
-        # Маскируем и образец, чтобы фразы с кодом и ссылками переводились целиком
-        result = result.replace(mask(russian), mask(english))
-    if re.search(r"[А-Яа-яЁё]", result):
-        raise ValueError("Untranslated Russian text: update TRANSLATIONS before generating README.en.md")
-    for value, marker in protected.items():
-        result = result.replace(marker, value)
-    # Локальный якорь меняется вместе с переведённым заголовком
-    result = result.replace('](#участие-в-разработке)', '](#contributing)')
-    return switch_en + result
+
+def local_translator():
+    import argostranslate.translate as translate
+
+    languages = {language.code: language for language in translate.get_installed_languages()}
+    if 'ru' not in languages or 'en' not in languages:
+        raise RuntimeError('Install the ru→en model with --install-model first')
+    translation = languages['ru'].get_translation(languages['en'])
+    if translation is None:
+        raise RuntimeError('No installed ru→en translation')
+    return translation.translate
+
+
+def build_english(source: str, translator) -> str:
+    if not source.startswith(SWITCH_RU):
+        raise ValueError('Missing Russian language switch at start of README.md')
+
+    @lru_cache(maxsize=None)
+    def prose(text: str) -> str:
+        if not RUSSIAN.search(text):
+            return text
+        # Модель может удалять запятые и пробелы у границ ссылок и кода
+        bounds = re.match(r'^([^\w+]*)(.*?)([^\w+]*)$', text, re.S)
+        left, content, right = bounds.groups()
+        translated = translator(content)
+        if not isinstance(translated, str) or not translated.strip():
+            raise ValueError('Local model returned an empty translation')
+        if '\n' in translated or '\r' in translated:
+            raise ValueError('Local model introduced a line break')
+        # Сохраняем контекст целой фразы, пока модель не теряет идентификаторы
+        names = re.findall(r'[A-Za-z][A-Za-z0-9_+-]*', content)
+        if any(not re.search(r'(?<![A-Za-z0-9_])' + re.escape(name) + r'(?![A-Za-z0-9_])', translated) for name in names):
+            parts = re.split(r'([A-Za-z][A-Za-z0-9_+-]*)', content)
+            return left + ''.join(part if i % 2 else prose(part) for i, part in enumerate(parts)) + right
+        # Не позволяем выводу модели добавлять собственную Markdown-разметку
+        translated = translated.strip().rstrip('.,;:!?…')
+        translated = re.sub(r'([\\`*_{}\[\]<>|])', r'\\\1', translated)
+        return left + translated + right
+
+    def inline(text: str) -> str:
+        output = []
+        cursor = 0
+        for token in INLINE.finditer(text):
+            output.extend((prose(text[cursor:token.start()]), token.group()))
+            cursor = token.end()
+        output.append(prose(text[cursor:]))
+        return ''.join(output)
+
+    output = [SWITCH_EN]
+    fence = None
+    raw_html = None
+    anchors = {}
+    for line in source[len(SWITCH_RU):].splitlines(keepends=True):
+        opening = re.match(r'^ {0,3}(`{3,}|~{3,})', line)
+        if fence:
+            output.append(line)
+            if re.match(r'^ {0,3}' + re.escape(fence[0]) + '{' + str(len(fence)) + r',}\s*$', line):
+                fence = None
+            continue
+        if opening:
+            fence = opening[1]
+            output.append(line)
+            continue
+        if raw_html:
+            output.append(line)
+            if re.search(r'</' + raw_html + r'\s*>', line, re.I):
+                raw_html = None
+            continue
+        raw = re.search(r'<(pre|code|script|style)\b', line, re.I)
+        if raw:
+            output.append(line)
+            if not re.search(r'</' + raw[1] + r'\s*>', line, re.I):
+                raw_html = raw[1]
+            continue
+        # Отступы кода и определения ссылок должны оставаться буквальными
+        if line.startswith(('    ', '\t')) or re.match(r'^ {0,3}\[[^\]]+\]:', line):
+            output.append(line)
+            continue
+        prefix = re.match(r'^(?: {0,3}(?:#{1,6}\s+|>\s*|[-+*]\s+|\d+[.)]\s+))*', line)[0]
+        text = line[len(prefix):]
+        heading = re.match(r'^ {0,3}#{1,6}\s+(.+?)\s*#*\s*$', line)
+        if heading and RUSSIAN.search(heading[1]):
+            # Сохраняем исходные якоря, чтобы локальные и внешние ссылки не ломались
+            slug = re.sub(r'[^\w\- ]', '', heading[1].lower()).replace(' ', '-')
+            count = anchors.get(slug, 0)
+            anchors[slug] = count + 1
+            anchor = slug + (f'-{count}' if count else '')
+            output.append(f'<a id="{anchor}"></a>\n')
+        output.append(prefix + inline(text))
+    return ''.join(output)
 
 
 def main() -> None:
-    source = Path("README.md").read_text(encoding="utf-8")
-    Path("README.en.md").write_text(build_english(source), encoding="utf-8")
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--install-model', action='store_true', help='Download and install the ru→en model, then exit')
+    args = parser.parse_args()
+    if args.install_model:
+        install_model()
+        return
+    source = Path('README.md').read_text(encoding='utf-8')
+    result = build_english(source, local_translator())
+    destination = Path('README.en.md')
+    temporary = destination.with_suffix('.md.tmp')
+    try:
+        temporary.write_text(result, encoding='utf-8')
+        temporary.replace(destination)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
-if __name__ == "__main__":
+if __name__ == '__main__':
     main()

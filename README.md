@@ -10,7 +10,7 @@
   </picture>
 </p>
 
-# Fluora - Programming language 
+# Fluora - Programming language
 
 [Документация](docs/fluora/README.md) · [Справочник языка](docs/fluora/specification.md) · [Примеры](examples/fluora) · [Релизы](https://github.com/Krastti/Fluora/releases) · [Участие в разработке](#участие-в-разработке)
 
