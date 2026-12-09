@@ -58,9 +58,9 @@ def translate_document(source: str, translator=translate) -> str:
 
 
 def main() -> None:
-    with open("README.ru.md", encoding="utf-8") as source_file:
+    with open("README.md", encoding="utf-8") as source_file:
         translated = translate_document(source_file.read())
-    with open("README.md", "w", encoding="utf-8", newline="") as output_file:
+    with open("README.en.md", "w", encoding="utf-8", newline="") as output_file:
         output_file.write(translated)
 
 

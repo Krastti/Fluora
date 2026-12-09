@@ -3,7 +3,7 @@ name: Update English README
 on:
   push:
     branches: [main]
-    paths: [README.ru.md]
+    paths: [README.md]
   workflow_dispatch:
 
 permissions:
@@ -31,4 +31,4 @@ jobs:
           base: main
           title: 'Update English README translation'
           commit-message: 'Update English README translation'
-          body: 'Automatically translated README.ru.md into README.md. Please review the translation.'
+          body: 'Automatically translated README.md into README.en.md. Please review the translation.'
