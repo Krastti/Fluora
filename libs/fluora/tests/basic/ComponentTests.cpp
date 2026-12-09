@@ -10,6 +10,7 @@
 #include "fluora/runtime/modules/expressionEvaluator.h"
 #include "fluora/runtime/modules/statementExecutor.h"
 
+#include <locale>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -158,6 +159,26 @@ protected:
 TEST_F(BasicRuntime, EvaluatesLiteral) {
   ast::NumberLiteral literal("2");
   EXPECT_EQ(std::get<double>(expressions.evaluate(literal)), 2.0);
+}
+
+TEST_F(BasicRuntime, NumericLiteralIgnoresGlobalLocale) {
+  struct CommaPunctuation : std::numpunct<char> {
+    char do_decimal_point() const override { return ','; }
+  };
+  struct LocaleGuard {
+    std::locale original = std::locale();
+    ~LocaleGuard() { std::locale::global(original); }
+  } guard;
+  std::locale::global(std::locale(std::locale::classic(), new CommaPunctuation));
+  ast::NumberLiteral literal("1.25");
+  EXPECT_EQ(std::get<double>(expressions.evaluate(literal)), 1.25);
+}
+
+TEST_F(BasicRuntime, RejectsMalformedAndOutOfRangeNumericLiterals) {
+  for (const char* text : {"", " 1", "+1", "1x", "1e9999", "1e-9999", "nan", "inf"}) {
+    ast::NumberLiteral literal(text);
+    EXPECT_THROW(expressions.evaluate(literal), std::invalid_argument) << text;
+  }
 }
 
 TEST_F(BasicRuntime, DiscardedUpdateStillChangesVariable) {
