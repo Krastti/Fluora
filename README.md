@@ -12,9 +12,9 @@
 [![CI](https://github.com/Krastti/Fluora/actions/workflows/ci.yml/badge.svg)](https://github.com/Krastti/Fluora/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Fluora — учебный язык программирования с интерпретатором на C++20. Этот репозиторий содержит ядро языка, консольный интерпретатор, графический редактор и документацию, а также собственные структуры данных и приложения, в которых они используются.
+Fluora — учебный язык программирования с интерпретатором на C++. 
 
-В языке есть переменные и константы, функции, условия и циклы, массивы, структуры, ввод и вывод, работа с файлами и подключение библиотек.
+Этот репозиторий содержит ядро языка, консольный интерпретатор, графический редактор и документацию, а также собственные структуры данных и приложения, в которых они используются.
 
 ```text
 function square(value) -> value * value end
@@ -32,15 +32,16 @@ CLI и редактор используют общее ядро `FluoraCore`. �
 
 ## Сборка из исходников
 
-Требования, пресеты CMake и команды проверки описаны в [руководстве по сборке](docs/build/README.md). Запуск приложений — в [README приложений](apps/README.md), установка команды `fluora` — в [README CLI](apps/fluora_cli/README.md).
+Требования, пресеты CMake и команды проверки описаны в [руководстве по сборке](docs/build/README.md). 
+
+Запуск приложений — в [README приложений](apps/README.md). 
+
+Установка команды `fluora` — в [README CLI](apps/fluora_cli/README.md).
 
 ## Документация
 
 - [Начало работы](docs/fluora/README.md), [справочник языка](docs/fluora/specification.md) и [примеры программ](examples/fluora).
-- [Дизайн](docs/development/fluora/design.md), [архитектура](docs/development/fluora/architecture.md) и [план разработки](docs/development/fluora/implementation-plan.md).
 - [Учебные материалы](docs/coursework): деревья, индексы, графы и умные указатели.
-
-Библиотеки находятся в [`libs/`](libs), приложения — в [`apps/`](apps), общие тестовые помощники — в [`tests/support/`](tests/support). Тесты отдельных компонентов расположены рядом с их кодом.
 
 ## Участие в разработке
 
