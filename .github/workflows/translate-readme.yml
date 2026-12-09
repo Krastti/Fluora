@@ -3,25 +3,34 @@ name: Update English README
 on:
   push:
     branches: [main]
-    paths: [README.md]
+    paths:
+      - README.md
+      - tools/translate_readme.py
+      - .github/workflows/translate-readme.yml
   workflow_dispatch:
 
 permissions:
   contents: write
   pull-requests: write
 
+concurrency:
+  group: translate-readme
+  cancel-in-progress: false
+
 jobs:
   translate:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           persist-credentials: true
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
       - name: Translate README
-        run: python tools/translate_readme.py
+        run: python3 tools/translate_readme.py
       - name: Create or update pull request
         uses: peter-evans/create-pull-request@v7
         with:
@@ -29,6 +38,7 @@ jobs:
           delete-branch: false
           token: ${{ secrets.GITHUB_TOKEN }}
           base: main
+          add-paths: README.en.md
           title: 'Update English README translation'
           commit-message: 'Update English README translation'
           body: 'Automatically translated README.md into README.en.md. Please review the translation.'

@@ -17,7 +17,7 @@
 [![CI](https://github.com/Krastti/Fluora/actions/workflows/ci.yml/badge.svg)](https://github.com/Krastti/Fluora/actions/workflows/ci.yml)
 [![MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-Fluora is an educational programming language with a C++ interpreter.
+Fluora is an educational programming language with an interpreter written in C++.
 
 This repository contains the language core, a command-line interpreter, a graphical editor, documentation, and custom data structures with applications that use them.
 
@@ -45,14 +45,14 @@ For installing the `fluora` command, see the [CLI README](apps/fluora_cli/README
 
 ## Documentation
 
-- [Getting started](docs/fluora/README.md), the [language reference](docs/fluora/specification.md), and [program examples](examples/fluora).
+- [Getting started](docs/fluora/README.md), [language reference](docs/fluora/specification.md) and [program examples](examples/fluora).
 - [Coursework](docs/coursework): trees, indexes, graphs, and smart pointers.
 
 ## Contributing
 
 Report bugs and propose features in [Issues](https://github.com/Krastti/Fluora/issues), and submit changes through pull requests. When reporting a bug, include a program, the command you ran, and the expected and actual output.
 
-Before contributing, read the [contributor guidelines](CONTRIBUTING.md) and [project instructions](AGENTS.md). Use the [bug report](https://github.com/Krastti/Fluora/issues/new?template=%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B0.yml) or [feature proposal](https://github.com/Krastti/Fluora/issues/new?template=%D0%BF%D1%80%D0%B5%D0%B4%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%B8.yml) template. Use the [pull request template](.github/pull_request_template.md) and describe the behavior, affected components, and checks performed.
+Before contributing, read the [contributor guidelines](CONTRIBUTING.md) and [project instructions](AGENTS.md). New reports use the [bug report](https://github.com/Krastti/Fluora/issues/new?template=%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B0.yml) and [feature proposal](https://github.com/Krastti/Fluora/issues/new?template=%D0%BF%D1%80%D0%B5%D0%B4%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%B8.yml). Use the [pull request template](.github/pull_request_template.md) and describe the behavior, affected components, and checks performed.
 
 ## License
 

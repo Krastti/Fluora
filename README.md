@@ -1,6 +1,6 @@
 <p align="center">
-  <b>English</b> |
-  <a href="README.en.md">Русский</a>
+  <a href="README.en.md">English</a> |
+  <b>Русский</b>
 </p>
 
 <p align="center">
