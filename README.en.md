@@ -3,6 +3,8 @@
   <a href="README.md">Русский</a>
 </p>
 
+<!-- Generated from README.md by tools/translate_readme.py. Edit the Russian source. -->
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/fluora-logo-dark.png">
