@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="docs/assets/fluora-logo.png" alt="Fluora" width="420">
+</p>
+
 # Fluora
 
 [Документация](docs/fluora/README.md) · [Справочник языка](docs/fluora/specification.md) · [Примеры](examples/fluora) · [Релизы](https://github.com/Krastti/Fluora/releases) · [Участие в разработке](#участие-в-разработке)
