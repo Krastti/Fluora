@@ -46,6 +46,14 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
 
+      - name: Set up GCC on macOS
+        if: runner.os == 'macOS'
+        run: |
+          brew install gcc
+          GCC_PREFIX="$(brew --prefix gcc)"
+          echo "CC=$(find "$GCC_PREFIX/bin" -name 'gcc-[0-9]*' -type f -print -quit)" >> "$GITHUB_ENV"
+          echo "CXX=$(find "$GCC_PREFIX/bin" -name 'g++-[0-9]*' -type f -print -quit)" >> "$GITHUB_ENV"
+
       - name: Install Ninja
         if: runner.os != 'Linux'
         run: python -m pip install ninja
