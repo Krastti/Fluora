@@ -1,4 +1,9 @@
 <p align="center">
+  <b>English</b> |
+  <a href="README.ru.md">Русский</a>
+</p>
+
+<p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="docs/assets/fluora-logo-dark.png">
     <img src="docs/assets/fluora-logo.png" alt="Fluora" width="360">
@@ -6,8 +11,6 @@
 </p>
 
 # Fluora
-
-[English](README.md) · [Русский](README.ru.md)
 
 [Documentation](docs/fluora/README.md) · [Language reference](docs/fluora/specification.md) · [Examples](examples/fluora) · [Releases](https://github.com/Krastti/Fluora/releases) · [Contributing](#contributing)
 
