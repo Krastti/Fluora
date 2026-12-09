@@ -14,42 +14,42 @@
 | Текущий путь | Целевой путь | Цели сборки и потребители |
 | --- | --- | --- |
 | `DataStructures/{Array,Sequence,Stack,Graph,HashTable,Dict,Iterator,Optional}/` | `libs/data_structures/include/ds/{array,sequence,stack,graph,hash_table,dict,iterator,optional}/` | `Array`, `Sequence`, `Stack`, `Graph`, `Optional`; учебные библиотеки, Fluora и GUI |
-| `Labs/FirstLab/headers/BinaryTree*`, `RedBlackTree*` | `libs/data_structures/include/ds/trees/` | `BinaryTree`; графы, индексы, Fluora и GUI деревьев |
-| `Labs/FirstLab/headers/Set*` | `libs/data_structures/include/ds/sets/` | `BinaryTree`; существующие потребители множеств |
-| `DataStructures/tests/` и `Labs/FirstLab/tests/` | `libs/data_structures/tests/` | `ArrayTests`, `DictTests`, `HashTableTests`, `StackTests`, `EnumeratorTests`, `TreesTests` |
-| `DataStructures/tests/HashTable/DictionaryBenchmarks.cpp` | `libs/data_structures/benchmarks/` | `DictionaryBenchmarks`, запускается отдельно |
-| `Labs/SmartPointers/include/` и `tests/` | `libs/smart_pointers/include/smart_pointers/` и `tests/` | `SmartPointer`, `SmartPointersTests`; индексы и Fluora |
-| `Labs/SecondLab/include/`, `source/`, `tests/`, `examples/` | `libs/indexes/include/indexes/`, `src/`, `tests/`, `examples/` | `SecondLabIndexes`, `SecondLabTests`; GUI индексов |
-| `Labs/ThirdLab/headers/algoritms/` | `libs/graph_algorithms/include/graph_algorithms/` | `ThirdLabPaths`; графический интерфейс |
-| `Labs/ThirdLab/headers/StateMachine/` и `tests/StateMachineTests.cpp` | `libs/state_machine/include/state_machine/` и `tests/` | `ThirdLabStateMachine`, `ThirdLabTests`; Fluora |
-| `Interpreter/headers/`, `enums/`, `sources/` | `libs/fluora/include/fluora/` и `src/` с разделением по подсистемам | `FluoraCore`; CLI, GUI, тесты и замеры |
-| `Interpreter/tests/` | `libs/fluora/tests/` и `benchmarks/` | `InterpreterBasicTests`, `InterpreterTests`, `InterpreterBenchmarks`; существующая CLI-проверка |
-| `Interpreter/main.cpp` | `apps/fluora_cli/main.cpp` | `FluoraCpp`, установленная команда `fluora` |
-| `GUI/source/MiniLangGui.cpp` и соответствующий тест | `apps/fluora_gui/` | `FluoraGui`, `MiniLangGuiTests` |
-| `GUI/source/TreesGui.cpp` | `apps/trees_gui/` | `TreesGui`, защищённая область ЛР-1 |
-| Остальной код `GUI/` | `apps/data_structures_gui/` | `DataStructuresGuiWidgets`, `DataStructuresGui`, `GuiTests` |
-| `Interpreter/examples/` | `examples/fluora/` | Примеры CLI и материалы релиза |
+| `Labs/FirstLab/headers/BinaryTree*`, `RedBlackTree*` | `../../../libs/data_structures/include/ds/trees` | `BinaryTree`; графы, индексы, Fluora и GUI деревьев |
+| `Labs/FirstLab/headers/Set*` | `../../../libs/data_structures/include/ds/sets` | `BinaryTree`; существующие потребители множеств |
+| `DataStructures/tests/` и `Labs/FirstLab/tests/` | `../../../libs/data_structures/tests` | `ArrayTests`, `DictTests`, `HashTableTests`, `StackTests`, `EnumeratorTests`, `TreesTests` |
+| `DataStructures/tests/HashTable/DictionaryBenchmarks.cpp` | `../../../libs/data_structures/benchmarks` | `DictionaryBenchmarks`, запускается отдельно |
+| `Labs/SmartPointers/include/` и `../../../tests` | `../../../libs/smart_pointers/include/smart_pointers` и `tests/` | `SmartPointer`, `SmartPointersTests`; индексы и Fluora |
+| `Labs/SecondLab/include/`, `source/`, `../../../tests`, `examples/` | `../../../libs/indexes/include/indexes`, `src/`, `tests/`, `examples/` | `SecondLabIndexes`, `SecondLabTests`; GUI индексов |
+| `Labs/ThirdLab/headers/algoritms/` | `../../../libs/graph_algorithms/include/graph_algorithms` | `ThirdLabPaths`; графический интерфейс |
+| `Labs/ThirdLab/headers/StateMachine/` и `tests/StateMachineTests.cpp` | `../../../libs/state_machine/include/state_machine` и `tests/` | `ThirdLabStateMachine`, `ThirdLabTests`; Fluora |
+| `Interpreter/headers/`, `enums/`, `sources/` | `../../../libs/fluora/include/fluora` и `src/` с разделением по подсистемам | `FluoraCore`; CLI, GUI, тесты и замеры |
+| `Interpreter/tests/` | `../../../libs/fluora/tests` и `benchmarks/` | `InterpreterBasicTests`, `InterpreterTests`, `InterpreterBenchmarks`; существующая CLI-проверка |
+| `Interpreter/main.cpp` | `../../../apps/fluora_cli/main.cpp` | `FluoraCpp`, установленная команда `fluora` |
+| `GUI/source/MiniLangGui.cpp` и соответствующий тест | `../../../apps/fluora_gui` | `FluoraGui`, `MiniLangGuiTests` |
+| `GUI/source/TreesGui.cpp` | `../../../apps/trees_gui` | `TreesGui`, защищённая область ЛР-1 |
+| Остальной код `GUI/` | `../../../apps/data_structures_gui` | `DataStructuresGuiWidgets`, `DataStructuresGui`, `GuiTests` |
+| `Interpreter/examples/` | `../../../examples/fluora` | Примеры CLI и материалы релиза |
 | Учебные задания, дизайны, теория и отчёты | `docs/coursework/{trees,indexes,smart_pointers,graphs}/` | Перенос только отдельным согласованным этапом |
-| Пользовательская документация интерпретатора | `docs/fluora/` | Отдельный этап с обновлением ссылок |
-| Общие тестовые помощники из `DataStructures/tests/` | `tests/support/` | Только помощники нескольких компонентов; локальные остаются в компоненте |
+| Пользовательская документация интерпретатора | `../../fluora` | Отдельный этап с обновлением ссылок |
+| Общие тестовые помощники из `DataStructures/tests/` | `../../../tests/support` | Только помощники нескольких компонентов; локальные остаются в компоненте |
 
 Шаблонные `.tpp` остаются рядом с заголовками. В `include/` попадает интерфейс,
 необходимый потребителям; внутренние заголовки интерпретатора переносятся в `src/`.
 Определение публичного интерфейса Fluora выполняется на этапе его переноса.
-Существующие документы разработки остаются в `docs/development/`, документы
+Существующие документы разработки остаются в `..`, документы
 Spec Kit — в `docs/specs/`. Создание пустых компонентов и каталогов не требуется.
 
 ## Разделение сборки на этапе 2
 
-- Корневой `CMakeLists.txt`: версия CMake, стандарт C++, параметры и подключение компонентов.
-- `cmake/Dependencies.cmake`: GoogleTest и Threads только при `BUILD_TESTING=ON`.
-- `libs/data_structures/CMakeLists.txt`: существующие структуры, деревья, их тесты и замеры.
-- `libs/smart_pointers/CMakeLists.txt`: указатели и их тесты.
-- `libs/indexes/CMakeLists.txt`: индексы и их тесты.
-- `libs/graph_algorithms/CMakeLists.txt`: алгоритмы кратчайшего пути.
-- `libs/state_machine/CMakeLists.txt`: автомат и существующая цель `ThirdLabTests`.
-- `libs/fluora/CMakeLists.txt`: ядро, тесты и бенчмарки; `apps/fluora_cli/CMakeLists.txt`: CLI.
-- GUI-цели находятся в отдельных `CMakeLists.txt` каталогов `apps/trees_gui`, `apps/fluora_gui`, `apps/data_structures_gui`.
+- Корневой `../../../CMakeLists.txt`: версия CMake, стандарт C++, параметры и подключение компонентов.
+- `../../../cmake/Dependencies.cmake`: GoogleTest и Threads только при `BUILD_TESTING=ON`.
+- `../../../libs/data_structures/CMakeLists.txt`: существующие структуры, деревья, их тесты и замеры.
+- `../../../libs/smart_pointers/CMakeLists.txt`: указатели и их тесты.
+- `../../../libs/indexes/CMakeLists.txt`: индексы и их тесты.
+- `../../../libs/graph_algorithms/CMakeLists.txt`: алгоритмы кратчайшего пути.
+- `../../../libs/state_machine/CMakeLists.txt`: автомат и существующая цель `ThirdLabTests`.
+- `../../../libs/fluora/CMakeLists.txt`: ядро, тесты и бенчмарки; `apps/fluora_cli/CMakeLists.txt`: CLI.
+- GUI-цели находятся в отдельных `../../../CMakeLists.txt` каталогов `apps/trees_gui`, `apps/fluora_gui`, `apps/data_structures_gui`.
 
 Новые файлы компонентов пока ссылаются на исходники через `PROJECT_SOURCE_DIR`.
 Параметры `BUILD_GUI` и `FLUORA_AUTO_INSTALL` объявляются до подключения компонентов.
@@ -99,10 +99,10 @@ CMake не обращался к поиску GTest в этой конфигур
 
 ## Состояние после этапа 6
 
-GUI-приложения перенесены в `apps`, примеры — в `examples/fluora`, справочник —
+GUI-приложения перенесены в `apps`, примеры — в `../../../examples/fluora`, справочник —
 в `docs/fluora`, учебные дизайны — в `docs/coursework`. Дизайн хеш-таблицы находится
 в `docs/development/hash_table`. Существующие материалы разработки остаются в
-`docs/development/minilang`; документы Spec Kit остаются в `docs/specs`.
+`fluora`; документы Spec Kit остаются в `docs/specs`.
 Локальные ссылки и инструкции сборки обновлены. Удалённый `package.py` не восстановлен:
 его заменяет `tools/release/package_cli.py`, подключённый в release workflow.
 Проверка этапа 6 включает Release-сборку без GUI, один запуск существующих тестов,

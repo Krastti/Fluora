@@ -31,4 +31,3 @@ dist/
 CMakeUserPresets.json
 !docs/build/
 !docs/build/README.md
-docs/development/fluora
