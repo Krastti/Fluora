@@ -1,5 +1,8 @@
 <p align="center">
-  <img src="docs/assets/fluora-logo.png" alt="Fluora" width="420">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/fluora-logo-dark.png">
+    <img src="docs/assets/fluora-logo.png" alt="Fluora" width="360">
+  </picture>
 </p>
 
 # Fluora
