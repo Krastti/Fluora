@@ -77,7 +77,7 @@ def build_english(source: str, translator) -> str:
         output.append(prose(text[cursor:]))
         return ''.join(output)
 
-    output = [SWITCH_EN]
+    output = [SWITCH_EN, '\n\n<!-- Generated from README.md by tools/translate_readme.py. Edit the Russian source. -->']
     fence = None
     raw_html = None
     anchors = {}
