@@ -47,7 +47,7 @@ CLI и редактор используют общее ядро `FluoraCore`. �
 
 Ошибки и предложения можно описать в [Issues](https://github.com/Krastti/Fluora/issues), изменения — предложить через pull request. Для сообщения об ошибке приложите программу, команду запуска, ожидаемый результат и фактический вывод.
 
-Перед изменениями ознакомьтесь с [правилами контрибьюторов](CONTRIBUTING.md) и [правилами проекта](AGENTS.md). Для новых сообщений доступны шаблоны [ошибки](https://github.com/Krastti/Fluora/issues/new?template=%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B0.yml) и [предложения функции](https://github.com/Krastti/Fluora/issues/new?template=%D0%BF%D1%80%D0%B5%D0%B4%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%B8.yml). В pull request опишите поведение, затронутые компоненты и выполненные проверки.
+Перед изменениями ознакомьтесь с [правилами контрибьюторов](CONTRIBUTING.md) и [правилами проекта](AGENTS.md). Для новых сообщений доступны шаблоны [ошибки](https://github.com/Krastti/Fluora/issues/new?template=%D0%BE%D1%88%D0%B8%D0%B1%D0%BA%D0%B0.yml) и [предложения функции](https://github.com/Krastti/Fluora/issues/new?template=%D0%BF%D1%80%D0%B5%D0%B4%D0%BB%D0%BE%D0%B6%D0%B5%D0%BD%D0%B8%D0%B5-%D1%84%D1%83%D0%BD%D0%BA%D1%86%D0%B8%D0%B8.yml), а также [шаблон pull request](.github/pull_request_template.md). В описании PR укажите поведение, затронутые компоненты и выполненные проверки.
 
 ## Лицензия
 
