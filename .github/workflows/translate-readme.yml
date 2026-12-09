@@ -1,0 +1,30 @@
+name: Update English README
+
+on:
+  push:
+    branches: [main]
+    paths: [README.ru.md]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Translate README
+        run: python tools/translate_readme.py
+      - name: Create or update pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: automation/translate-readme
+          delete-branch: true
+          title: 'Update English README translation'
+          commit-message: 'Update English README translation'
+          body: 'Automatically translated README.ru.md into README.md. Please review the translation.'
