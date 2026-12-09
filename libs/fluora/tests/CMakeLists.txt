@@ -38,7 +38,7 @@ set_property(DIRECTORY APPEND PROPERTY TEST_INCLUDE_FILES
 add_test(NAME FluoraCliTests
     COMMAND "${CMAKE_COMMAND}"
         "-DFLUORA_EXECUTABLE=$<TARGET_FILE:FluoraCpp>"
-        "-DTEST_WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/minilang-cli-tests"
+        "-DTEST_WORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/fluora-cli-tests"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/advanced/CliTests.cmake"
 )
 set_tests_properties(FluoraCliTests PROPERTIES LABELS "Interpreter;InterpreterAdvanced")

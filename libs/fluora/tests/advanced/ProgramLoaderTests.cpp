@@ -29,7 +29,7 @@ protected:
     static std::atomic<unsigned int> sequence{0};
     const auto time = std::chrono::steady_clock::now().time_since_epoch().count();
     directory = fs::temp_directory_path() /
-      ("minilang-loader-" + std::to_string(time) + "-" + std::to_string(sequence++));
+      ("fluora-loader-" + std::to_string(time) + "-" + std::to_string(sequence++));
     ASSERT_TRUE(fs::create_directory(directory));
     directory = fs::canonical(directory);
   }

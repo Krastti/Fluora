@@ -117,7 +117,7 @@ TemporaryDirectory::TemporaryDirectory() {
   const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
   for (std::size_t attempt = 0; attempt < 100; ++attempt) {
     path = std::filesystem::temp_directory_path() /
-      ("minilang-benchmark-" + std::to_string(stamp) + '-' + std::to_string(sequence++));
+      ("fluora-benchmark-" + std::to_string(stamp) + '-' + std::to_string(sequence++));
     if (std::filesystem::create_directory(path)) return;
   }
   throw std::runtime_error("Не удалось создать каталог бенчмарка");

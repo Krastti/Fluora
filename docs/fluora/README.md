@@ -85,4 +85,4 @@ cmake --build --preset tests --target InterpreterTests
 ctest --preset tests -L Interpreter
 ```
 
-При включённых тестах нужен GoogleTest: CMake найдёт системную установку или загрузит зависимость. [Архитектура интерпретатора](../development/minilang/architecture.md) описана отдельно от пользовательского справочника.
+При включённых тестах нужен GoogleTest: CMake найдёт системную установку или загрузит зависимость. [Архитектура интерпретатора](../development/fluora/architecture.md) описана отдельно от пользовательского справочника.

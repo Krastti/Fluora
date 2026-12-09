@@ -29,7 +29,7 @@ protected:
 
   void SetUp() override {
     const auto id = std::chrono::steady_clock::now().time_since_epoch().count();
-    directory = std::filesystem::temp_directory_path() / ("minilang-basic-" + std::to_string(id));
+    directory = std::filesystem::temp_directory_path() / ("fluora-basic-" + std::to_string(id));
     ASSERT_TRUE(std::filesystem::create_directory(directory));
     library = directory / "lib.flu";
     std::ofstream file(library);

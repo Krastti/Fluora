@@ -126,7 +126,7 @@ TEST_F(MiniLangGuiTests, OpenFileUsesItsDirectoryAndEditedText) {
   write("math.flu", "function square(x) -> x * x + 1 end");
   click(window, "Запустить");
   EXPECT_EQ(output(window)->toPlainText(), "37.0\n");
-  screenshot(window, "minilang-using");
+  screenshot(window, "fluora-using");
 }
 
 TEST_F(MiniLangGuiTests, UnsavedTextChoosesAndRemembersBaseDirectory) {
@@ -194,7 +194,7 @@ TEST_F(MiniLangGuiTests, StepsIntoLibraryFunctionAndKeepsAstAfterCompletion) {
     if (run->isEnabled()) break;
     if (window.findChild<QLabel*>("stepInfo")->text().contains("Binary")) {
       visitedProduct = true;
-      screenshot(window, "minilang-using-step");
+      screenshot(window, "fluora-using-step");
     }
     step->click();
   }
@@ -203,7 +203,7 @@ TEST_F(MiniLangGuiTests, StepsIntoLibraryFunctionAndKeepsAstAfterCompletion) {
   EXPECT_EQ(output(window)->toPlainText(), "25.0\n");
   EXPECT_TRUE(status(window)->text().contains("Выполнение завершено"));
   EXPECT_EQ(view(window, "Statements")->topLevelItemCount(), 2);
-  screenshot(window, "minilang-using-finished");
+  screenshot(window, "fluora-using-finished");
   click(window, "Запустить");
   EXPECT_EQ(output(window)->toPlainText(), "25.0\n");
 }
@@ -223,7 +223,7 @@ TEST_F(MiniLangGuiTests, DisplaysAndStepsThroughSignedNumberLiterals) {
     if (run->isEnabled()) break;
     if (window.findChild<QLabel*>("stepInfo")->text().contains("NumberLiteral -")) {
       visitedSignedLiteral = true;
-      screenshot(window, "minilang-negative-step");
+      screenshot(window, "fluora-negative-step");
     }
     step->click();
   }

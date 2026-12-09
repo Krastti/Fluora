@@ -993,7 +993,7 @@ protected:
   void SetUp() override {
     original = std::filesystem::current_path();
     const auto stamp = std::chrono::steady_clock::now().time_since_epoch().count();
-    directory = std::filesystem::temp_directory_path() / ("minilang-io-" + std::to_string(stamp));
+    directory = std::filesystem::temp_directory_path() / ("fluora-io-" + std::to_string(stamp));
     ASSERT_TRUE(std::filesystem::create_directory(directory));
   }
   void TearDown() override {

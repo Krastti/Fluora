@@ -1,3 +1,1 @@
-remember name = readLine()
-
-print name
+print "Hello world"

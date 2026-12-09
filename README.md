@@ -37,7 +37,7 @@ CLI и редактор используют общее ядро `FluoraCore`. �
 ## Документация
 
 - [Начало работы](docs/fluora/README.md), [справочник языка](docs/fluora/specification.md) и [примеры программ](examples/fluora).
-- [Дизайн](docs/development/minilang/design.md), [архитектура](docs/development/minilang/architecture.md) и [план разработки](docs/development/minilang/implementation-plan.md).
+- [Дизайн](docs/development/fluora/design.md), [архитектура](docs/development/fluora/architecture.md) и [план разработки](docs/development/fluora/implementation-plan.md).
 - [Учебные материалы](docs/coursework): деревья, индексы, графы и умные указатели.
 
 Библиотеки находятся в [`libs/`](libs), приложения — в [`apps/`](apps), общие тестовые помощники — в [`tests/support/`](tests/support). Тесты отдельных компонентов расположены рядом с их кодом.
