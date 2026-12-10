@@ -80,11 +80,11 @@ void StatementExecutor::visit(const ast::StructDeclaration& node) {
     throw std::invalid_argument("Ошибка выполнения: имя уже занято: " + node.name);
   }
   HashTable<std::string_view, bool> seenNames;
-  for (std::size_t i = 0; i < node.fields.size(); ++i) {
-    seenNames.insert(node.fields[i], true);
-    if (seenNames.size() == i) {
-      throw std::invalid_argument("Ошибка выполнения: повторное поле: " + node.fields[i]);
+  for (const auto & field : node.fields) {
+    if (seenNames.contains(field)) {
+      throw std::invalid_argument("Ошибка выполнения: повторное поле: " + field);
     }
+    seenNames.insert(field, true);
   }
   context.structures.insert(node.name, &node);
 }
