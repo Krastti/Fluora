@@ -47,26 +47,40 @@ jobs:
       - uses: ilammy/msvc-dev-cmd@v1
         if: runner.os == 'Windows'
 
-      - name: Set up GCC on macOS
+      - name: Set up macOS compiler and build cache
         if: runner.os == 'macOS'
         timeout-minutes: 10
-        env:
-          HOMEBREW_NO_AUTO_UPDATE: '1'
-          HOMEBREW_NO_INSTALL_CLEANUP: '1'
-          HOMEBREW_NO_ANALYTICS: '1'
         run: |
-          if ! brew list --versions gcc; then
-            brew install --force-bottle gcc
-          fi
-          gccPrefix="$(brew --prefix gcc)"
-          gccCompiler="$(find "$gccPrefix/bin" -name 'gcc-[0-9]*' -type f -print -quit)"
-          gxxCompiler="$(find "$gccPrefix/bin" -name 'g++-[0-9]*' -type f -print -quit)"
-          test -x "$gccCompiler"
-          test -x "$gxxCompiler"
-          "$gccCompiler" --version
-          "$gxxCompiler" --version
-          echo "CC=$gccCompiler" >> "$GITHUB_ENV"
-          echo "CXX=$gxxCompiler" >> "$GITHUB_ENV"
+          echo "CC=$(command -v gcc-14)" >> "$GITHUB_ENV"
+          echo "CXX=$(command -v g++-14)" >> "$GITHUB_ENV"
+          curl --fail --location --retry 3 \
+            https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-darwin.tar.gz \
+            --output "$RUNNER_TEMP/ccache.tar.gz"
+          echo "de1429cbcd37d761c5b01153aa99f6f7df7b9a6796d0bd6661bea72782954c72  $RUNNER_TEMP/ccache.tar.gz" | shasum -a 256 --check
+          tar -xzf "$RUNNER_TEMP/ccache.tar.gz" -C "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/ccache-4.14.4-darwin" >> "$GITHUB_PATH"
+          echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
+          echo "CCACHE_BASEDIR=$GITHUB_WORKSPACE" >> "$GITHUB_ENV"
+          echo "CCACHE_MAXSIZE=500M" >> "$GITHUB_ENV"
+          echo "CCACHE_COMPILERCHECK=content" >> "$GITHUB_ENV"
+          echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
+          echo "MACOS_BUILD_JOBS=$(sysctl -n hw.logicalcpu)" >> "$GITHUB_ENV"
+          sysctl hw.logicalcpu hw.memsize
+          gcc-14 --version
+          g++-14 --version
+          "$RUNNER_TEMP/ccache-4.14.4-darwin/ccache" --version
+
+      - uses: actions/cache@v4
+        if: runner.os == 'macOS'
+        with:
+          path: ${{ runner.temp }}/ccache
+          key: macos-intel-gcc14-release-ccache-v1-${{ github.sha }}
+          restore-keys: |
+            macos-intel-gcc14-release-ccache-v1-
+
+      - name: Reset macOS cache statistics
+        if: runner.os == 'macOS'
+        run: ccache --zero-stats
 
       - name: Install Ninja
         if: runner.os != 'Linux'
@@ -82,7 +96,37 @@ jobs:
         run: cmake --preset ${{ matrix.preset }} "-DCMAKE_CXX_FLAGS=${{ matrix.cxx_flags }}" "-DCMAKE_EXE_LINKER_FLAGS=${{ matrix.linker_flags }}"
 
       - name: Build
+        if: runner.os != 'macOS'
         run: cmake --build --preset ${{ matrix.preset }}
+
+      - name: Build macOS Release
+        if: runner.os == 'macOS'
+        run: |
+          time cmake --build --preset tests --parallel "$MACOS_BUILD_JOBS"
+
+      - name: macOS build statistics
+        if: always() && runner.os == 'macOS'
+        run: |
+          if command -v ccache >/dev/null; then ccache --show-stats; fi
+          python3 - <<'PY'
+          from pathlib import Path
+          log = Path('build/tests/.ninja_log')
+          if log.exists():
+              rows = [line.split('\t') for line in log.read_text().splitlines()[1:]]
+              timings = sorted(((int(row[1]) - int(row[0]), row[3]) for row in rows), reverse=True)
+              for milliseconds, output in timings[:15]:
+                  print(f'{milliseconds / 1000:.3f}s {output}')
+          PY
+
+      - uses: actions/upload-artifact@v4
+        if: always() && runner.os == 'macOS'
+        with:
+          name: macos-build-profile
+          include-hidden-files: true
+          path: |
+            build/tests/.ninja_log
+            build/tests/CMakeCache.txt
+          if-no-files-found: warn
 
       - name: Run CTest
         env:
