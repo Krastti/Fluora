@@ -14,6 +14,7 @@ namespace {
     int value = 0;
     std::size_t hashCode = 0;
     static inline std::size_t comparisons = 0;
+    static inline std::size_t hashes = 0;
     bool operator==(const CollisionKey& other) const {
       ++comparisons;
       return value == other.value && hashCode == other.hashCode;
@@ -28,7 +29,10 @@ namespace {
 
 namespace std {
   template<> struct hash<CollisionKey> {
-    size_t operator()(const CollisionKey& key) const noexcept { return key.hashCode; }
+    size_t operator()(const CollisionKey& key) const noexcept {
+      ++CollisionKey::hashes;
+      return key.hashCode;
+    }
   };
   template<> struct hash<ThrowingKey> {
     size_t operator()(const ThrowingKey& key) const {
@@ -416,4 +420,46 @@ TEST(HashTable, FindReachesDisplacedKeysAndPreservesAddressAcrossGrowth) {
   }
   EXPECT_EQ(table.find({0}), nullptr);
   EXPECT_EQ(view.find({100}), nullptr);
+}
+
+TEST(HashTable, InsertHashesOnceAndScansCollisionChainOnceWithoutGrowth) {
+  HashTable<CollisionKey, int> table;
+  CollisionKey::hashes = 0;
+  table.insert({0}, 10);
+  EXPECT_EQ(CollisionKey::hashes, 1u);
+
+  CollisionKey::hashes = 0;
+  CollisionKey::comparisons = 0;
+  table.insert({1}, 20);
+  EXPECT_EQ(CollisionKey::hashes, 1u);
+  EXPECT_EQ(CollisionKey::comparisons, 1u);
+
+  CollisionKey::hashes = 0;
+  CollisionKey::comparisons = 0;
+  table.insert({0}, 99);
+  EXPECT_EQ(CollisionKey::hashes, 1u);
+  EXPECT_EQ(CollisionKey::comparisons, 2u);
+  EXPECT_EQ(table.size(), 2u);
+  EXPECT_EQ(table.at({0}), 10);
+}
+
+TEST(HashTable, DuplicateAtGrowthThresholdDoesNotRehashAndGrowthReusesHash) {
+  HashTable<CollisionKey, int> table;
+  for (int i = 0; i < 6; ++i) table.insert({i}, i);
+  auto* first = table.find({0});
+
+  CollisionKey::hashes = 0;
+  table.insert({0}, 99);
+  EXPECT_EQ(CollisionKey::hashes, 1u);
+  EXPECT_EQ(table.size(), 6u);
+  EXPECT_EQ(table.find({0}), first);
+  EXPECT_EQ(*first, 0);
+
+  CollisionKey::hashes = 0;
+  table.insert({6}, 6);
+  // Один хеш нового ключа и по одному для шести перераспределяемых записей
+  EXPECT_EQ(CollisionKey::hashes, 7u);
+  EXPECT_EQ(table.size(), 7u);
+  EXPECT_EQ(table.find({0}), first);
+  for (int i = 0; i < 7; ++i) EXPECT_EQ(table.at({i}), i);
 }

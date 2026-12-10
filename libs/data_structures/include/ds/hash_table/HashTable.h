@@ -29,8 +29,13 @@ private:
   // Число записей, путь пробирования которых проходит через корзину дальше
   Array<std::size_t> displaced;
 
-  // Ищет ключ в цепочках и запоминает первую корзину с местом для вставки
-  std::size_t probeIndex(const Key& key, bool forInsertion = false) const;
+  struct ProbeResult {
+    const Node* node = nullptr;
+    std::size_t index = 0;
+  };
+
+  // Ищет ключ и место вставки за один проход, используя уже вычисленный хеш
+  ProbeResult probe(const Key& key, std::size_t hashCode, bool forInsertion = false) const;
 
   std::size_t bucketIndex(const Key& key) const;
 
@@ -65,6 +70,7 @@ public:
   Value* find(const Key& key);
   const Value* find(const Key& key) const;
 
+  [[nodiscard]] bool contains(const Key& key) const;
   [[nodiscard]] bool containsKey(const Key& key) const;
   [[nodiscard]] std::size_t size() const noexcept;
 

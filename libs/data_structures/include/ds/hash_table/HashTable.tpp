@@ -54,33 +54,29 @@ std::size_t HashTable<Key, Value>::bucketIndex(const Key& key) const {
 }
 
 template<typename Key, typename Value>
-std::size_t HashTable<Key, Value>::probeIndex(const Key& key, const bool forInsertion) const {
+auto HashTable<Key, Value>::probe(const Key& key, const std::size_t hashCode, const bool forInsertion) const -> ProbeResult {
   const std::size_t count = buckets.size();
+  if (count == 0) return {};
   std::size_t firstAvailable = count;
-  std::size_t index = bucketIndex(key);
+  std::size_t index = hashCode % count;
   for (std::size_t visited = 0; visited < count; ++visited) {
     std::size_t length = 0;
     for (const Node* node = buckets[index]; node != nullptr; node = node->next) {
-      if (node->entry.first == key) return index;
+      if (node->entry.first == key) return {node, index};
       ++length;
     }
     if (length < maxChainLength && firstAvailable == count) firstAvailable = index;
     // Без проходящих дальше записей поиск завершён; вставке ещё может понадобиться место
-    if (displaced[index] == 0 && (!forInsertion || firstAvailable != count)) return firstAvailable;
+    if (displaced[index] == 0 && (!forInsertion || firstAvailable != count)) return {nullptr, firstAvailable};
     index = (index + 1) % count;
   }
-  return firstAvailable;
+  return {nullptr, firstAvailable};
 }
 
 template<typename Key, typename Value>
 const HashTable<Key, Value>::Node* HashTable<Key, Value>::findNode(const Key& key) const {
   if (buckets.size() == 0) return nullptr;
-  const std::size_t index = probeIndex(key);
-  if (index == buckets.size()) return nullptr;
-  for (const Node* node = buckets[index]; node != nullptr; node = node->next) {
-    if (node->entry.first == key) return node;
-  }
-  return nullptr;
+  return probe(key, std::hash<Key>{}(key)).node;
 }
 
 template<typename Key, typename Value>
@@ -132,19 +128,23 @@ void HashTable<Key, Value>::rehash(std::size_t bucketCount) {
 
 template<typename Key, typename Value>
 void HashTable<Key, Value>::insert(Key key, Value data) {
-  if (findNode(key) != nullptr) return;
+  const std::size_t hashCode = std::hash<Key>{}(key);
+  auto result = probe(key, hashCode, true);
+  if (result.node != nullptr) return;
 
   if (buckets.size() == 0) {
     rehash(8);
+    result = probe(key, hashCode, true);
   } else if (nodeCount >= buckets.size() - buckets.size() / 4) {
     if (buckets.size() > std::numeric_limits<std::size_t>::max() / 2) {
       throw std::length_error("HashTable capacity overflow");
     }
     rehash(buckets.size() * 2);
+    result = probe(key, hashCode, true);
   }
 
-  const std::size_t index = probeIndex(key, true);
-  const std::size_t home = bucketIndex(key);
+  const std::size_t index = result.index;
+  const std::size_t home = hashCode % buckets.size();
   Node* node = new Node(std::move(key), std::move(data), buckets[index]);
 
   buckets[index] = node;
@@ -157,7 +157,7 @@ void HashTable<Key, Value>::insert(Key key, Value data) {
 template<typename Key, typename Value>
 void HashTable<Key, Value>::remove(Key key) {
   if (nodeCount == 0) throw std::logic_error("Root is NULL");
-  const std::size_t index = probeIndex(key);
+  const std::size_t index = probe(key, std::hash<Key>{}(key)).index;
   if (index == buckets.size()) throw std::out_of_range("Key does not exist");
   // Указатель на звено позволяет одинаково удалить начало и внутренний узел цепочки
   Node** slot = &buckets[index];
@@ -212,8 +212,13 @@ const Value* HashTable<Key, Value>::find(const Key& key) const {
 }
 
 template<typename Key, typename Value>
-bool HashTable<Key, Value>::containsKey(const Key& key) const {
+bool HashTable<Key, Value>::contains(const Key& key) const {
   return findNode(key) != nullptr;
+}
+
+template<typename Key, typename Value>
+bool HashTable<Key, Value>::containsKey(const Key& key) const {
+  return contains(key);
 }
 
 template<typename Key, typename Value>

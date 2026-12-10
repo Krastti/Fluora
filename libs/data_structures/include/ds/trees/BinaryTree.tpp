@@ -251,8 +251,13 @@ const Data* BinaryTree<Key, Data>::find(const Key& key) const {
 }
 
 template<typename Key, typename Data>
-bool BinaryTree<Key, Data>::containsKey(const Key& key) const {
+bool BinaryTree<Key, Data>::contains(const Key& key) const {
   return findNode(key) != nullptr;
+}
+
+template<typename Key, typename Data>
+bool BinaryTree<Key, Data>::containsKey(const Key& key) const {
+  return contains(key);
 }
 
 template<typename Key, typename Data>
