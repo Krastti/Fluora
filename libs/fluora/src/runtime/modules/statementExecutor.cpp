@@ -1,6 +1,7 @@
 // ReSharper disable CppUseStructuredBinding
 #include "fluora/runtime/modules/statementExecutor.h"
 
+#include "ds/hash_table/HashTable.h"
 #include "fluora/ast/statements.h"
 #include "fluora/runtime/modules/executionContext.h"
 #include "fluora/runtime/modules/expressionEvaluator.h"
@@ -13,6 +14,7 @@
 #include <ostream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <variant>
 
@@ -77,9 +79,11 @@ void StatementExecutor::visit(const ast::StructDeclaration& node) {
   if (context.structures.containsKey(node.name) || context.functions.containsKey(node.name) || isBuiltin(node.name)) {
     throw std::invalid_argument("Ошибка выполнения: имя уже занято: " + node.name);
   }
+  HashTable<std::string_view, bool> seenNames;
   for (std::size_t i = 0; i < node.fields.size(); ++i) {
-    for (std::size_t j = 0; j < i; ++j) {
-      if (node.fields[i] == node.fields[j]) throw std::invalid_argument("Ошибка выполнения: повторное поле: " + node.fields[i]);
+    seenNames.insert(node.fields[i], true);
+    if (seenNames.size() == i) {
+      throw std::invalid_argument("Ошибка выполнения: повторное поле: " + node.fields[i]);
     }
   }
   context.structures.insert(node.name, &node);
