@@ -4,6 +4,8 @@
 #include "ds/graph/IGraph.h"
 #include "ds/trees/RedBlackTree.h"
 
+// TODO Прочитать про CSR для графово. (Compressed space row)
+
 template<typename Vertex, typename Weight>
 class Graph : public IGraph<Vertex, Weight> {
 protected:

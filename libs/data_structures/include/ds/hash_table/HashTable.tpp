@@ -62,7 +62,7 @@ auto HashTable<Key, Value>::probe(const Key& key, const std::size_t hashCode, co
   for (std::size_t visited = 0; visited < count; ++visited) {
     std::size_t length = 0;
     for (const Node* node = buckets[index]; node != nullptr; node = node->next) {
-      if (node->entry.first == key) return {node, index};
+      if (node->entry.first == key) return {.node = node, .index = index};
       ++length;
     }
     if (length < maxChainLength && firstAvailable == count) firstAvailable = index;
