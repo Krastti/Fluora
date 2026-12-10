@@ -1,8 +1,10 @@
 #include "parser/modules/StatementParser.h"
+#include "ds/hash_table/HashTable.h"
 
 #include <cstddef>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 
 UniquePtr<ast::Statement> StatementParser::parseStruct() {
@@ -19,6 +21,7 @@ UniquePtr<ast::Statement> StatementParser::parseStructDeclaration() {
 
   Array<std::string> fields;
   Array<ast::ExpressionTree> defaults;
+  HashTable<std::string_view, bool> seenNames;
   std::size_t next = position + 3;
 
   while (next < tokens.size() && context.at(next).type != TokenType::End) {
@@ -30,8 +33,9 @@ UniquePtr<ast::Statement> StatementParser::parseStructDeclaration() {
 
     const auto& field = readStatementToken(next, "Ожидалось имя поля или end структуры");
 
-    for (const auto & i : fields) {
-      if (i == field.lexeme) throw std::invalid_argument("Повторное поле структуры: " + field.lexeme);
+    seenNames.insert(field.lexeme, true);
+    if (seenNames.size() == fields.size()) {
+      throw std::invalid_argument("Повторное поле структуры: " + field.lexeme);
     }
 
     fields.push_back(field.lexeme);

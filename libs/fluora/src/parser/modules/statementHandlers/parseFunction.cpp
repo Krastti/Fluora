@@ -1,8 +1,10 @@
 #include "parser/modules/StatementParser.h"
+#include "ds/hash_table/HashTable.h"
 
 #include <cstddef>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <utility>
 
 UniquePtr<ast::Statement> StatementParser::parseFunction() {
@@ -19,12 +21,12 @@ UniquePtr<ast::Statement> StatementParser::parseFunctionHeader(bool& hasBody) {
   Array<std::string> parameters;
   std::size_t next = position + 3;
   if (next < tokens.size() && context.at(next).type != TokenType::RightParen) {
+    HashTable<std::string_view, bool> seenNames;
     while (true) {
       const Token& parameter = readStatementToken(next, "Ожидалось имя параметра функции");
-      for (const auto & i : parameters) {
-        if (i == parameter.lexeme) {
-          throw std::invalid_argument("Повторяющееся имя параметра: " + parameter.lexeme);
-        }
+      seenNames.insert(parameter.lexeme, true);
+      if (seenNames.size() == parameters.size()) {
+        throw std::invalid_argument("Повторяющееся имя параметра: " + parameter.lexeme);
       }
       parameters.push_back(parameter.lexeme);
       ++next;
