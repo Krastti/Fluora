@@ -205,8 +205,8 @@ TEST(ParserTests, RejectsMalformedOrOutOfFunctionReturn) {
 }
 
 TEST(ParserTests, ParsesFunctionParametersInDeclarationOrder) {
-  const auto program = parse("function add(a, b) -> a + b end");
-  ASSERT_EQ(program.size(), 1u);
+  const auto program = parse("function add(a, b) -> a + b end\nfunction same(b, a) -> a end");
+  ASSERT_EQ(program.size(), 2u);
   const auto* function = dynamic_cast<const ast::Function*>(program[0].get());
   ASSERT_NE(function, nullptr);
   EXPECT_EQ(function->name, "add");
@@ -218,7 +218,14 @@ TEST(ParserTests, ParsesFunctionParametersInDeclarationOrder) {
   EXPECT_EQ(sum->operation, TokenType::Plus);
 }
 
-
+TEST(ParserTests, ReportsRepeatedFunctionParameterName) {
+  try {
+    parse("function f(a, b, a) -> a end");
+    FAIL() << "Ожидалась ошибка повторного имени параметра";
+  } catch (const std::invalid_argument& error) {
+    EXPECT_STREQ(error.what(), "Повторяющееся имя параметра: a");
+  }
+}
 
 TEST(ParserTests, RejectsMalformedFunctionParameterLists) {
   for (const char* source : {"function f(,a) -> a end", "function f(a,) -> a end",
@@ -908,10 +915,19 @@ TEST(ParserTests, ParsesStructFieldsInOrderAndEmptyStruct) {
 
 TEST(ParserTests, RejectsMalformedAndNestedStructDeclarations) {
   for (const char* source : {"struct", "struct P", "struct P\nx", "struct P\nx\n",
-      "struct P\nx\nx\nend", "struct P\nx =\nend", "struct P\nprint 1\nend",
+      "struct P\nx =\nend", "struct P\nprint 1\nend",
       "struct P\nx y\nend", "struct P\nstruct Q\nend\nend",
       "when 1 == 1\nstruct P\nend\nend"}) {
     EXPECT_THROW(parse(source), std::invalid_argument) << source;
+  }
+}
+
+TEST(ParserTests, ReportsRepeatedStructFieldName) {
+  try {
+    parse("struct Point\nx = 2\ny\nx = 3\nend");
+    FAIL() << "Ожидалась ошибка повторного имени поля";
+  } catch (const std::invalid_argument& error) {
+    EXPECT_STREQ(error.what(), "Повторное поле структуры: x");
   }
 }
 
@@ -1028,10 +1044,13 @@ TEST(ParserTests, RequiresTokenWithoutMovingCursorAndPreservesDiagnostic) {
 }
 
 TEST(ParserTests, ParsesOptionalStructFieldDefaults) {
-  const auto program = parse("struct Point\nx = 2 + 3\ny\nend\nprint 1");
+  const auto program = parse("struct Point\nx = 2 + 3\ny\nend\nstruct Other\ny\nx\nend");
   ASSERT_EQ(program.size(), 2u);
   const auto* declaration = dynamic_cast<const ast::StructDeclaration*>(program[0].get());
   ASSERT_NE(declaration, nullptr);
+  ASSERT_EQ(declaration->fields.size(), 2u);
+  EXPECT_EQ(declaration->fields[0], "x");
+  EXPECT_EQ(declaration->fields[1], "y");
   ASSERT_EQ(declaration->defaults.size(), 2u);
   EXPECT_NE(dynamic_cast<const ast::Binary*>(declaration->defaults[0].getRoot()), nullptr);
   EXPECT_EQ(declaration->defaults[1].getRoot(), nullptr);
