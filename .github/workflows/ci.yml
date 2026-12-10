@@ -13,6 +13,7 @@ jobs:
   test:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -48,11 +49,24 @@ jobs:
 
       - name: Set up GCC on macOS
         if: runner.os == 'macOS'
+        timeout-minutes: 10
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: '1'
+          HOMEBREW_NO_INSTALL_CLEANUP: '1'
+          HOMEBREW_NO_ANALYTICS: '1'
         run: |
-          brew install gcc
-          GCC_PREFIX="$(brew --prefix gcc)"
-          echo "CC=$(find "$GCC_PREFIX/bin" -name 'gcc-[0-9]*' -type f -print -quit)" >> "$GITHUB_ENV"
-          echo "CXX=$(find "$GCC_PREFIX/bin" -name 'g++-[0-9]*' -type f -print -quit)" >> "$GITHUB_ENV"
+          if ! brew list --versions gcc; then
+            brew install --force-bottle gcc
+          fi
+          gccPrefix="$(brew --prefix gcc)"
+          gccCompiler="$(find "$gccPrefix/bin" -name 'gcc-[0-9]*' -type f -print -quit)"
+          gxxCompiler="$(find "$gccPrefix/bin" -name 'g++-[0-9]*' -type f -print -quit)"
+          test -x "$gccCompiler"
+          test -x "$gxxCompiler"
+          "$gccCompiler" --version
+          "$gxxCompiler" --version
+          echo "CC=$gccCompiler" >> "$GITHUB_ENV"
+          echo "CXX=$gxxCompiler" >> "$GITHUB_ENV"
 
       - name: Install Ninja
         if: runner.os != 'Linux'

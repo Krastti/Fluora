@@ -27,7 +27,10 @@ TEST(NativeLibraryTests, LoadsPluginAndCopiesScalarResults) {
 }
 
 TEST(NativeLibraryTests, ReportsMissingLibrary) {
-  EXPECT_THROW(minilang::NativeLibrary("/nonexistent/fluora_native_plugin"), std::runtime_error);
+  const auto missing = std::filesystem::path(NATIVE_TEST_PLUGIN).parent_path() / "fluora_native_missing";
+  ASSERT_TRUE(missing.is_absolute());
+  ASSERT_FALSE(std::filesystem::exists(missing));
+  EXPECT_THROW(minilang::NativeLibrary{missing}, std::runtime_error);
 }
 
 TEST(NativeImportParserTests, DistinguishesNativeImportsAndPreservesOrdinaryImports) {
@@ -92,4 +95,8 @@ TEST(NativeImportParserTests, ReservesNativeKeywordForImportSyntax) {
   EXPECT_THROW(Parser::parse(Lexer::tokenize("remember native = 1")), std::invalid_argument);
   EXPECT_THROW(Parser::parseFile(Lexer::tokenize("using native native \"math.so\"")), std::invalid_argument);
   EXPECT_THROW(Parser::parseFile(Lexer::tokenize("using native \"\"")), std::invalid_argument);
+}
+
+TEST(NativeLibraryTests, RejectsRelativeLibraryPath) {
+  EXPECT_THROW(minilang::NativeLibrary("fluora_native_missing"), std::invalid_argument);
 }
