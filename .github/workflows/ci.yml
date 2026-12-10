@@ -51,8 +51,8 @@ jobs:
         if: runner.os == 'macOS'
         timeout-minutes: 10
         run: |
-          echo "CC=$(xcrun --find clang)" >> "$GITHUB_ENV"
-          echo "CXX=$(xcrun --find clang++)" >> "$GITHUB_ENV"
+          echo "CC=$(command -v gcc-14)" >> "$GITHUB_ENV"
+          echo "CXX=$(command -v g++-14)" >> "$GITHUB_ENV"
           curl --fail --location --retry 3 \
             https://github.com/ccache/ccache/releases/download/v4.14.4/ccache-4.14.4-darwin.tar.gz \
             --output "$RUNNER_TEMP/ccache.tar.gz"
@@ -66,16 +66,17 @@ jobs:
           echo "CMAKE_CXX_COMPILER_LAUNCHER=ccache" >> "$GITHUB_ENV"
           echo "MACOS_BUILD_JOBS=$(sysctl -n hw.logicalcpu)" >> "$GITHUB_ENV"
           sysctl hw.logicalcpu hw.memsize
-          xcrun clang++ --version
+          gcc-14 --version
+          g++-14 --version
           "$RUNNER_TEMP/ccache-4.14.4-darwin/ccache" --version
 
       - uses: actions/cache@v4
         if: runner.os == 'macOS'
         with:
           path: ${{ runner.temp }}/ccache
-          key: macos-intel-appleclang-release-ccache-v1-${{ github.sha }}
+          key: macos-intel-gcc14-release-ccache-v1-${{ github.sha }}
           restore-keys: |
-            macos-intel-appleclang-release-ccache-v1-
+            macos-intel-gcc14-release-ccache-v1-
 
       - name: Reset macOS cache statistics
         if: runner.os == 'macOS'
