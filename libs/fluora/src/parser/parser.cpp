@@ -36,7 +36,7 @@ Parser::ParsedFile Parser::parseFile(const Array<Token>& tokens, const SourceKin
           throw std::invalid_argument("using допускается только перед инструкциями и объявлениями функций");
         }
         const bool native = position + 1 < tokens.size() &&
-          tokens[position + 1].type == TokenType::Identifier && tokens[position + 1].lexeme == "native";
+          tokens[position + 1].type == TokenType::Native;
         const auto pathPosition = position + (native ? 2 : 1);
         const auto& path = context.requireToken(pathPosition, TokenType::String,
                                         "Ожидался путь в двойных кавычках после using");

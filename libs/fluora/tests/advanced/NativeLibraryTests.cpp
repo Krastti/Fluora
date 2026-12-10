@@ -74,3 +74,22 @@ TEST(NativeImportLoaderTests, RejectsDeclarationConflictBeforeReturningProgram) 
   const auto source = "using native \"" + path.filename().string() + "\"\nfunction nativeEcho(x) ->\nreturn x\nend";
   EXPECT_THROW(minilang::ProgramLoader::load(source, {.baseDirectory = path.parent_path()}), std::runtime_error);
 }
+
+TEST(NativeImportParserTests, RecognizesNativeByTokenTypeInsteadOfLexeme) {
+  auto tokens = Lexer::tokenize("using native \"math.so\"");
+  tokens[1].lexeme = "unused";
+  const auto parsed = Parser::parseFile(tokens);
+  ASSERT_EQ(parsed.imports.size(), 1u);
+  EXPECT_EQ(parsed.imports[0], "math.so");
+  EXPECT_TRUE(parsed.nativeImports[0]);
+
+  tokens[1].type = TokenType::Identifier;
+  tokens[1].lexeme = "native";
+  EXPECT_THROW(Parser::parseFile(tokens), std::invalid_argument);
+}
+
+TEST(NativeImportParserTests, ReservesNativeKeywordForImportSyntax) {
+  EXPECT_THROW(Parser::parse(Lexer::tokenize("remember native = 1")), std::invalid_argument);
+  EXPECT_THROW(Parser::parseFile(Lexer::tokenize("using native native \"math.so\"")), std::invalid_argument);
+  EXPECT_THROW(Parser::parseFile(Lexer::tokenize("using native \"\"")), std::invalid_argument);
+}

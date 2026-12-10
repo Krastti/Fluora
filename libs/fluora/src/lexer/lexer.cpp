@@ -172,6 +172,7 @@ Array<Token> Lexer::tokenize(const std::string& source) {
         else if (source.compare(start, length, "function") == 0) type = TokenType::Function;
         else if (source.compare(start, length, "return") == 0) type = TokenType::Return;
         else if (source.compare(start, length, "using") == 0) type = TokenType::Using;
+        else if (source.compare(start, length, "native") == 0) type = TokenType::Native;
         else if (source.compare(start, length, "break") == 0) type = TokenType::Break;
         else if (source.compare(start, length, "continue") == 0) type = TokenType::Continue;
         break;

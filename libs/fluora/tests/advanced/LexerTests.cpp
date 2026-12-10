@@ -217,3 +217,23 @@ TEST(LexerTests, RecognizesGlobalKeywordWithoutMatchingIdentifierPrefix) {
   EXPECT_EQ(tokens[1].type, TokenType::Identifier);
   EXPECT_EQ(tokens[2].type, TokenType::Identifier);
 }
+
+TEST(LexerTests, RecognizesNativeKeywordAndPreservesIdentifierBoundaries) {
+  const auto tokens = Lexer::tokenize("using native \"math.so\"\nnativeSquare native1 _native Native");
+  const Token expected[] = {
+    {TokenType::Using, "using"},
+    {TokenType::Native, "native"},
+    {TokenType::String, "\"math.so\""},
+    {TokenType::Newline, "\n"},
+    {TokenType::Identifier, "nativeSquare"},
+    {TokenType::Identifier, "native1"},
+    {TokenType::Identifier, "_native"},
+    {TokenType::Identifier, "Native"},
+    {TokenType::EndOfFile, ""}
+  };
+  ASSERT_EQ(tokens.size(), sizeof(expected) / sizeof(expected[0]));
+  for (std::size_t i = 0; i < tokens.size(); ++i) {
+    EXPECT_EQ(tokens[i].type, expected[i].type);
+    EXPECT_EQ(tokens[i].lexeme, expected[i].lexeme);
+  }
+}

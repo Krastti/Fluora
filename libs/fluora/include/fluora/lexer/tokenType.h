@@ -53,6 +53,7 @@ enum class TokenType {
   PlusEquals,
   MinusEquals,
   Using,
+  Native,
   Break,
   Continue,
   Struct,
