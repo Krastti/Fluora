@@ -32,9 +32,8 @@ jobs:
           persist-credentials: false
 
       - name: Install GoogleTest, Ninja and Valgrind
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y libgtest-dev ninja-build valgrind
+        timeout-minutes: 10
+        run: python3 tools/ci/install_valgrind_dependencies.py
 
       - name: Configure without Qt
         run: |
