@@ -70,6 +70,7 @@ public:
   Data* find(const Key& key);
   const Data* find(const Key& key) const;
 
+  [[nodiscard]] bool contains(const Key& key) const;
   [[nodiscard]] bool containsKey(const Key& key) const;
   [[nodiscard]] bool containsSubtree(const BinaryTree& subtree) const;
   [[nodiscard]] BinaryTree extractSubtree(const Key& key) const;
