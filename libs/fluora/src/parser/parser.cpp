@@ -35,14 +35,18 @@ Parser::ParsedFile Parser::parseFile(const Array<Token>& tokens, const SourceKin
         if (file.statements.size() != 0) {
           throw std::invalid_argument("using допускается только перед инструкциями и объявлениями функций");
         }
-        const auto& path = context.requireToken(position + 1, TokenType::String,
+        const bool native = position + 1 < tokens.size() &&
+          tokens[position + 1].type == TokenType::Identifier && tokens[position + 1].lexeme == "native";
+        const auto pathPosition = position + (native ? 2 : 1);
+        const auto& path = context.requireToken(pathPosition, TokenType::String,
                                         "Ожидался путь в двойных кавычках после using");
         if (path.lexeme.size() < 3 || path.lexeme.front() != '"' || path.lexeme.back() != '"') {
           throw std::invalid_argument("Ожидался непустой путь в двойных кавычках после using");
         }
-        context.moveTo(position + 2);
+        context.moveTo(pathPosition + 1);
         statements.requireStatementEnd();
         file.imports.push_back(path.lexeme.substr(1, path.lexeme.size() - 2));
+        file.nativeImports.push_back(native);
         continue;
       }
       default:

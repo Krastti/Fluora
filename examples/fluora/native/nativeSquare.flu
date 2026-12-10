@@ -1,0 +1,2 @@
+using native "./native_math.so"
+print nativeSquare(3)

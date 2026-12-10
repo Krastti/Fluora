@@ -1,3 +1,14 @@
+add_library(NativeTestPlugin MODULE advanced/NativeTestPlugin.cpp)
+target_include_directories(NativeTestPlugin PRIVATE "${PROJECT_SOURCE_DIR}/libs/fluora/include")
+target_compile_definitions(NativeTestPlugin PRIVATE NATIVE_PLUGIN_VERSION=1)
+foreach(plugin IN ITEMS NativeBadVersionPlugin NativeNoEntryPlugin)
+  add_library(${plugin} MODULE advanced/NativeTestPlugin.cpp)
+  target_include_directories(${plugin} PRIVATE "${PROJECT_SOURCE_DIR}/libs/fluora/include")
+endforeach()
+target_compile_definitions(NativeBadVersionPlugin PRIVATE NATIVE_PLUGIN_VERSION=99)
+target_compile_definitions(NativeNoEntryPlugin PRIVATE NATIVE_PLUGIN_VERSION=1 NATIVE_PLUGIN_NO_ENTRY)
+
+
 add_executable(InterpreterBasicTests
     basic/AutomataTests.cpp
     basic/LexerTests.cpp
@@ -13,6 +24,8 @@ target_link_libraries(InterpreterBasicTests PRIVATE FluoraCore GTest::gtest_main
 add_executable(InterpreterTests
     advanced/AutomataContextTests.cpp
     advanced/StatementMachineTests.cpp
+    advanced/NativeFunctionTests.cpp
+    advanced/NativeLibraryTests.cpp
     advanced/CallFramePoolTests.cpp
     advanced/ArrayFailureTests.cpp
     advanced/LexerTests.cpp
@@ -24,7 +37,10 @@ add_executable(InterpreterTests
     "${PROJECT_SOURCE_DIR}/tests/support/AllocationFailure.cpp"
 )
 target_link_libraries(InterpreterTests PRIVATE TestSupport FluoraCore GTest::gtest_main)
-add_dependencies(InterpreterTests FluoraCpp InterpreterBasicTests)
+add_dependencies(InterpreterTests FluoraCpp InterpreterBasicTests NativeTestPlugin NativeBadVersionPlugin NativeNoEntryPlugin)
+target_compile_definitions(InterpreterTests PRIVATE NATIVE_TEST_PLUGIN="$<TARGET_FILE:NativeTestPlugin>"
+    NATIVE_BAD_VERSION_PLUGIN="$<TARGET_FILE:NativeBadVersionPlugin>"
+    NATIVE_NO_ENTRY_PLUGIN="$<TARGET_FILE:NativeNoEntryPlugin>")
 set_target_properties(InterpreterBasicTests InterpreterTests PROPERTIES
     RUNTIME_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/Interpreter/tests")
 target_include_directories(InterpreterBasicTests PRIVATE "${PROJECT_SOURCE_DIR}/libs/fluora/src")

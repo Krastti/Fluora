@@ -9,6 +9,7 @@
 #include "ds/stack/stack.h"
 #include "fluora/parser/parser.h"
 #include "fluora/loader/fileLoadMachine.h"
+#include "fluora/native/nativeLibrary.h"
 
 #include <cstddef>
 #include <filesystem>
@@ -26,6 +27,9 @@ struct LoadContext {
 
 // Хранит токены основного текста и владеет общим AST программы с подключёнными библиотеками.
 struct PreparedProgram {
+  // Модули объявлены раньше реестра, чтобы выгружаться после разрушения функций
+  Array<UniquePtr<NativeLibrary>> nativeLibraries;
+  NativeFunctionRegistry nativeFunctions;
   // Токены основного текста для отображения в GUI.
   Array<Token> tokens;
   // Объявления библиотек и инструкции основной программы в порядке выполнения.
@@ -54,8 +58,9 @@ protected:
   // Имена файлов от основного исходника до текущего для сообщений об ошибках.
   Array<std::string> chain;
 
-  // Состояния файлов по каноническому пути; отсутствие записи означает Unvisited
+  // Состояния файлов по каноническому пути. Отсутствие записи означает Unvisited
   Dict<std::string, FileLoadState> files;
+  Dict<std::string, bool> nativeFiles;
 
   // Прерывает загрузку с указанием этапа, файла, причины и цепочки подключений.
   [[noreturn]] void fail(const std::string& stage, const std::string& path, const std::string& reason) const;
@@ -72,7 +77,7 @@ protected:
 
   // Разрешает путь зависимости и помещает новый файл в стек обработки.
   // Пропускает загруженные файлы и отклоняет циклические подключения.
-  void loadImport(const std::string& import, const std::filesystem::path& directory);
+  void loadImport(const std::string& import, const std::filesystem::path& directory, bool native = false);
 
   // Собирает программу обходом зависимостей в глубину и передаёт владение общим AST вызывающему коду.
   PreparedProgram loadProgram(const std::string& source, const LoadContext& context);

@@ -16,6 +16,12 @@ file (GLOB runtimeSources CONFIGURE_DEPENDS
 
 # FluoraCore используется CLI, GUI и тестами интерпретатора.
 add_library(FluoraCore STATIC
+    src/native/nativeLibrary.cpp
+    include/fluora/native/nativeLibrary.h
+    include/fluora/native/plugin.h
+    src/native/nativeFunctionRegistry.cpp
+    include/fluora/native/nativeFunction.h
+    include/fluora/native/nativeFunctionRegistry.h
     src/lexer/lexer.cpp
     src/parser/parser.cpp
     ${statementModuleSources}
@@ -48,6 +54,7 @@ set_target_properties(FluoraCore PROPERTIES
     ARCHIVE_OUTPUT_DIRECTORY "${PROJECT_BINARY_DIR}/Interpreter")
 target_link_libraries(FluoraCore
     PUBLIC Array BinaryTree Optional SmartPointer ThirdLabStateMachine
+    PRIVATE ${CMAKE_DL_LIBS}
 )
 
 if(BUILD_TESTING)

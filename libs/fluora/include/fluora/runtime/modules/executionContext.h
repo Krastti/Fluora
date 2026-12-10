@@ -2,6 +2,7 @@
 #define DATASTRUCTURES_EXECUTION_CONTEXT_H
 
 #include "ds/array/Array.h"
+#include "fluora/native/nativeFunctionRegistry.h"
 #include "fluora/runtime/modules/executionControl.h"
 #include "ds/dict/Dict.h"
 #include "fluora/runtime/environment.h"
@@ -21,7 +22,7 @@ namespace minilang {
 struct ExecutionFrame {
   enum class Kind { Program, Function };
 
-  explicit ExecutionFrame(Kind kind) : kind(kind) {}
+  explicit ExecutionFrame(const Kind kind) : kind(kind) {}
 
   const Kind kind;
   ExecutionControl control;
@@ -36,6 +37,9 @@ struct ExecutionContext {
 
   // При раскрутке стека сохраняем исходное исключение, даже если callback завершения тоже бросит
   void leaveFailedCall() const noexcept;
+
+  // Реестр заимствуется у вызывающего кода только на время запуска
+  const NativeFunctionRegistry* nativeFunctions = nullptr;
 
   Environment environment;
 

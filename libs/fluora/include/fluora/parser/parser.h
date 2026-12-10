@@ -19,6 +19,7 @@ public:
 
   struct ParsedFile {
     Array<std::string> imports;
+    Array<bool> nativeImports;
     Array<UniquePtr<ast::Statement>> statements;
   };
 

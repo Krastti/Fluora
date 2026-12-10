@@ -27,7 +27,7 @@ int main(int argc, char* argv[]) {
     const auto program = minilang::ProgramLoader::load(source, {.sourcePath = argv[1]});
 
     stage = "выполнения";
-    Interpreter::execute(program.statements, std::cin, std::cout);
+    Interpreter::execute(program.statements, std::cin, std::cout, program.nativeFunctions);
     std::cout.flush();
     if (!std::cout) throw std::runtime_error("Не удалось записать результат");
     return 0;

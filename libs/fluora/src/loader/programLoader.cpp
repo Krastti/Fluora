@@ -78,7 +78,7 @@ std::string LoadState::read(const fs::path& path) const {
   }
 }
 
-void LoadState::loadImport(const std::string& import, const fs::path& directory) {
+void LoadState::loadImport(const std::string& import, const fs::path& directory, const bool native) {
   const fs::path requested(import);
 
   if (requested.is_relative() && directory.empty()) {
@@ -87,6 +87,19 @@ void LoadState::loadImport(const std::string& import, const fs::path& directory)
 
   const auto path = canonicalFile(requested.is_absolute() ? requested : directory / requested);
   const auto key = path.string();
+
+  if (native) {
+    if (nativeFiles.containsKey(key)) return;
+    try {
+      UniquePtr<NativeLibrary> library(new NativeLibrary(path));
+      library->registerFunctions(program.nativeFunctions);
+      program.nativeLibraries.push_back(std::move(library));
+      nativeFiles.insert(key, true);
+    } catch (const std::exception& error) {
+      fail("загрузки native-библиотеки", key, error.what());
+    }
+    return;
+  }
 
   const auto* state = files.find(key);
   const auto transition = FileLoadMachine::transition(
@@ -136,8 +149,9 @@ PreparedProgram LoadState::loadProgram(const std::string& source, const LoadCont
     auto& frame = pending.top();
 
     if (frame.nextImport < frame.parsed.imports.size()) {
-      const auto& import = frame.parsed.imports[frame.nextImport++];
-      loadImport(import, frame.directory);
+      const auto index = frame.nextImport++;
+      const auto& import = frame.parsed.imports[index];
+      loadImport(import, frame.directory, frame.parsed.nativeImports[index]);
       continue;
     }
     for (auto & statement : frame.parsed.statements) {
@@ -149,6 +163,14 @@ PreparedProgram LoadState::loadProgram(const std::string& source, const LoadCont
     }
     pending.pop();
     chain.pop_back();
+  }
+  for (const auto& statement : program.statements) {
+    std::string name;
+    if (const auto* function = dynamic_cast<const ast::Function*>(statement.get())) name = function->name;
+    if (const auto* structure = dynamic_cast<const ast::StructDeclaration*>(statement.get())) name = structure->name;
+    if (!name.empty() && program.nativeFunctions.find(name)) {
+      fail("загрузки", label, "Имя объявления конфликтует с native-функцией: " + name);
+    }
   }
   return std::move(program);
 }
