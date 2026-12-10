@@ -17,7 +17,23 @@ void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements,
     std::ostream& outputStream, Observer* trace
     )
   {
-  minilang::ExecutionContext context(inputStream, outputStream, trace);
+  const minilang::NativeFunctionRegistry nativeFunctions;
+  execute(statements, inputStream, outputStream, nativeFunctions, trace);
+}
+
+void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, std::ostream& output,
+                          const minilang::NativeFunctionRegistry& nativeFunctions, Observer* trace) {
+  std::istringstream emptyInput;
+  execute(statements, emptyInput, output, nativeFunctions, trace);
+}
+
+void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, std::istream& input,
+                          std::ostream& output, const minilang::NativeFunctionRegistry& nativeFunctions,
+                          Observer* trace) {
+  minilang::ExecutionContext context(input, output, trace);
+
+  context.nativeFunctions = &nativeFunctions;
+
   minilang::ExpressionEvaluator expressions(context);
   minilang::StatementExecutor executor(context, expressions);
 

@@ -76,7 +76,8 @@ Value StatementExecutor::executeFunction(const ast::Function& function, const Ar
 }
 
 void StatementExecutor::visit(const ast::StructDeclaration& node) {
-  if (context.structures.containsKey(node.name) || context.functions.containsKey(node.name) || isBuiltin(node.name)) {
+  if (context.structures.containsKey(node.name) || context.functions.containsKey(node.name) || isBuiltin(node.name) ||
+      (context.nativeFunctions && context.nativeFunctions->find(node.name))) {
     throw std::invalid_argument("Ошибка выполнения: имя уже занято: " + node.name);
   }
   HashTable<std::string_view, bool> seenNames;
@@ -100,7 +101,8 @@ void StatementExecutor::visit(const ast::FieldAssignment& node) {
 }
 
 void StatementExecutor::visit(const ast::Function& node) {
-  if (context.functions.containsKey(node.name) || context.structures.containsKey(node.name) || isBuiltin(node.name)) {
+  if (context.functions.containsKey(node.name) || context.structures.containsKey(node.name) || isBuiltin(node.name) ||
+      (context.nativeFunctions && context.nativeFunctions->find(node.name))) {
     throw std::invalid_argument("Ошибка выполнения: повторное объявление функции: " + node.name);
   }
   context.functions.insert(node.name, &node);

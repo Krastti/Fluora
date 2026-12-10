@@ -320,6 +320,21 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
     }
     return;
   }
+  if (context.nativeFunctions) {
+    if (const auto* function = context.nativeFunctions->find(node.name)) {
+      if (node.arguments.size() != function->arity()) {
+        throw std::invalid_argument("Ошибка выполнения: неверное число аргументов: " + node.name);
+      }
+      Array<Value> arguments;
+      for (const auto& tree : node.arguments) {
+        const auto* argument = tree.getRoot();
+        if (!argument) throw std::invalid_argument("Ошибка выполнения: отсутствует аргумент функции: " + node.name);
+        arguments.push_back(evaluate(*argument));
+      }
+      lastValue = function->invoke(arguments);
+      return;
+    }
+  }
   if (const auto* found = context.structures.find(node.name)) {
     const auto& declaration = **found;
     if (declaration.defaults.size() != 0 && declaration.defaults.size() != declaration.fields.size()) {
