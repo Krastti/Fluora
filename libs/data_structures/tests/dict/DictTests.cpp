@@ -54,3 +54,17 @@ TYPED_TEST(DictTest, FindReturnsStoredValueAndNullForMissingKey) {
   EXPECT_EQ(dict.find(1), nullptr);
   EXPECT_EQ(view.find(1), nullptr);
 }
+
+TYPED_TEST(DictTest, ContainsSupportsConstLookupAndMatchesContainsKey) {
+  TypeParam dict;
+  const auto& view = dict;
+  EXPECT_FALSE(view.contains(1));
+  dict.insert(1, "first");
+  dict.insert(1, "second");
+  EXPECT_TRUE(view.contains(1));
+  EXPECT_FALSE(view.contains(2));
+  EXPECT_EQ(view.contains(1), view.containsKey(1));
+  EXPECT_EQ(view.at(1), "first");
+  dict.remove(1);
+  EXPECT_FALSE(view.contains(1));
+}

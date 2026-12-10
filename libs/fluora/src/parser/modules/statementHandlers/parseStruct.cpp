@@ -33,10 +33,10 @@ UniquePtr<ast::Statement> StatementParser::parseStructDeclaration() {
 
     const auto& field = readStatementToken(next, "Ожидалось имя поля или end структуры");
 
-    seenNames.insert(field.lexeme, true);
-    if (seenNames.size() == fields.size()) {
+    if (seenNames.contains(field.lexeme)) {
       throw std::invalid_argument("Повторное поле структуры: " + field.lexeme);
     }
+    seenNames.insert(field.lexeme, true);
 
     fields.push_back(field.lexeme);
     ++next;

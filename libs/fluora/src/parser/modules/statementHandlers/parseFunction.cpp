@@ -24,10 +24,10 @@ UniquePtr<ast::Statement> StatementParser::parseFunctionHeader(bool& hasBody) {
     HashTable<std::string_view, bool> seenNames;
     while (true) {
       const Token& parameter = readStatementToken(next, "Ожидалось имя параметра функции");
-      seenNames.insert(parameter.lexeme, true);
-      if (seenNames.size() == parameters.size()) {
+      if (seenNames.contains(parameter.lexeme)) {
         throw std::invalid_argument("Повторяющееся имя параметра: " + parameter.lexeme);
       }
+      seenNames.insert(parameter.lexeme, true);
       parameters.push_back(parameter.lexeme);
       ++next;
       if (next >= tokens.size() || context.at(next).type != TokenType::Comma) break;
