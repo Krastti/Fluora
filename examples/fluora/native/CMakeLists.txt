@@ -6,7 +6,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
 add_library(NativeMath MODULE nativeMath.cpp)
+
 target_include_directories(NativeMath PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/../../../libs/fluora/include")
+
 set_target_properties(NativeMath PROPERTIES PREFIX "" OUTPUT_NAME "native_math"
     LIBRARY_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
     RUNTIME_OUTPUT_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}")
