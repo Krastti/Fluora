@@ -39,7 +39,8 @@ bool parseNumberLiteral(const std::string& text, Number& number) {
   }
 }
 
-Value& lookupField(Value& object, const std::string& field,
+template<typename Object>
+auto& lookupField(Object& object, const std::string& field,
                    const bool allowUninitialized = false) {
   auto* structure = std::get_if<minilang::StructValue>(&object);
   if (!structure) throw std::invalid_argument("Ошибка выполнения: поле доступно только у структуры");
@@ -213,10 +214,29 @@ Value ExpressionEvaluator::applyNumericOperation(const TokenType operation, cons
   }
 }
 
+const Value& ExpressionEvaluator::evaluateObject(const ast::Expr& expression, Value& owner) {
+  if (const auto* name = dynamic_cast<const ast::Identifier*>(&expression)) {
+    const auto& value = context.environment.lookup(name->name);
+    rejectArray(value);
+    return value;
+  }
+  if (const auto* field = dynamic_cast<const ast::FieldAccess*>(&expression)) {
+    if (!field->object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
+    return lookupField(evaluateObject(*field->object(), owner), field->field);
+  }
+  owner = evaluate(expression);
+  return owner;
+}
+
 void ExpressionEvaluator::visit(const ast::FieldAccess& node) {
   if (!node.object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
-  Value object = evaluate(*node.object());
-  lastValue = lookupField(object, node.field);
+  if (context.observer) {
+    Value object = evaluate(*node.object());
+    lastValue = lookupField(object, node.field);
+    return;
+  }
+  Value owner;
+  lastValue = lookupField(evaluateObject(*node.object(), owner), node.field);
 }
 
 void ExpressionEvaluator::visit(const ast::NumberLiteral& node) {
