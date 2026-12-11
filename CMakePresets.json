@@ -23,6 +23,7 @@
       "displayName": "CLI Fluora",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
+        "FLUORA_AUTO_INSTALL": "ON",
         "BUILD_TESTING": "OFF",
         "BUILD_GUI": "OFF"
       }
