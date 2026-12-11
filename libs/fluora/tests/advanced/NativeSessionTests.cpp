@@ -1,6 +1,8 @@
 #include <gtest/gtest.h>
 #include "NativeSupport.h"
 #include <thread>
+#include <exception>
+#include <new>
 #include <cstddef>
 #include "support/AllocationFailure.h"
 using namespace nativeTest;
@@ -43,4 +45,137 @@ TEST(NativeSessionTests, ReleasesRegistryAfterLastSessionAndPreservesOuterSessio
     EXPECT_EQ(&NativeRunSession::lookup(outer.id), &outer);
   }
   EXPECT_EQ(balance, 0);
+}
+
+namespace {
+UniquePtr<test::RejectAllocations> rejectedAllocations;
+FluoraValueId failedArgument = 0;
+int finishCalls = 0;
+
+FluoraNativeStatus FLUORA_NATIVE_CALL failInvocation(
+  void*, const FluoraNativeHost*, FluoraSessionId, FluoraCallId,
+  const FluoraValueId* arguments, uint32_t, FluoraValueId*, FluoraNativeError*) {
+  failedArgument = arguments[0];
+  rejectedAllocations.reset(new test::RejectAllocations);
+  throw std::exception{};
+}
+
+FluoraNativeStatus FLUORA_NATIVE_CALL failDestroy(
+  void* state, const FluoraNativeHost*, FluoraSessionId, FluoraCallId, FluoraNativeError*) {
+  ++*static_cast<int*>(state);
+  rejectedAllocations.reset(new test::RejectAllocations);
+  throw std::exception{};
+}
+
+FluoraNativeStatus FLUORA_NATIVE_CALL countDestroy(
+  void* state, const FluoraNativeHost*, FluoraSessionId, FluoraCallId, FluoraNativeError*) {
+  ++*static_cast<int*>(state);
+  return FLUORA_NATIVE_OK;
+}
+
+FluoraNativeStatus FLUORA_NATIVE_CALL failFinish(
+  void*, const FluoraNativeHost*, FluoraSessionId, FluoraCallId, FluoraNativeError*) {
+  ++finishCalls;
+  rejectedAllocations.reset(new test::RejectAllocations);
+  throw std::exception{};
+}
+
+FluoraNativeStatus FLUORA_NATIVE_CALL countFinish(
+  void*, const FluoraNativeHost*, FluoraSessionId, FluoraCallId, FluoraNativeError*) {
+  ++finishCalls;
+  return FLUORA_NATIVE_OK;
+}
+}
+
+TEST(NativeSessionTests, RestoresOuterFrameWhenInvocationDiagnosticAllocationFails) {
+  Harness h;
+  FluoraNativeFunction function{sizeof(FluoraNativeFunction), 1, bytes("failure"), failInvocation};
+  Array<Value> arguments;
+  arguments.push_back(42.0);
+  bool failed = false;
+  try {
+    h.session.invoke(h.module, function, arguments);
+  } catch (const std::bad_alloc&) {
+    failed = true;
+  }
+  rejectedAllocations.reset();
+
+  EXPECT_TRUE(failed);
+  EXPECT_EQ(h.session.current(), h.frame);
+  EXPECT_THROW(h.session.values.get(failedArgument, *h.frame), NativeError);
+  // Освобождённое временное значение больше не занимает лимит хранилища
+  h.session.values.limits.values = 1;
+  EXPECT_NO_THROW(h.session.values.add(7.0, *h.frame));
+}
+
+TEST(NativeSessionTests, RetriesCleanupAfterResourceFrameAllocationFails) {
+  int destroyCalls = 0;
+  Harness h;
+  h.session.resources.create("Handle", &destroyCalls, countDestroy, *h.frame);
+  bool failed = false;
+  {
+    test::RejectAllocations guard;
+    try {
+      h.session.finish();
+    } catch (const std::bad_alloc&) {
+      failed = true;
+    }
+  }
+  EXPECT_TRUE(failed);
+  EXPECT_EQ(destroyCalls, 0);
+  EXPECT_EQ(h.session.current(), h.frame);
+  EXPECT_EQ(h.session.finish().size(), 0);
+  EXPECT_EQ(destroyCalls, 1);
+  EXPECT_EQ(h.session.finish().size(), 0);
+  EXPECT_EQ(destroyCalls, 1);
+}
+
+TEST(NativeSessionTests, ResumesResourceCleanupWithoutRepeatingFailedDestroy) {
+  int firstCalls = 0;
+  int lastCalls = 0;
+  Harness h;
+  h.session.resources.create("Handle", &firstCalls, countDestroy, *h.frame);
+  h.session.resources.create("Handle", &lastCalls, failDestroy, *h.frame);
+  bool failed = false;
+  try {
+    h.session.finish();
+  } catch (const std::bad_alloc&) {
+    failed = true;
+  }
+  rejectedAllocations.reset();
+
+  EXPECT_TRUE(failed);
+  EXPECT_EQ(h.session.current(), h.frame);
+  EXPECT_EQ(lastCalls, 1);
+  EXPECT_EQ(firstCalls, 0);
+  EXPECT_EQ(h.session.finish().size(), 0);
+  EXPECT_EQ(firstCalls, 1);
+  EXPECT_EQ(lastCalls, 1);
+}
+
+TEST(NativeSessionTests, ResumesModuleCleanupWithoutRepeatingFailedFinish) {
+  Harness h;
+  finishCalls = 0;
+  h.description.finish = countFinish;
+  auto description = plugin();
+  description.finish = failFinish;
+  NativePluginDescriptor module(&description, "second.module");
+  Array<const NativePluginDescriptor*> modules;
+  modules.push_back(&module);
+  h.session.start(modules);
+  bool failed = false;
+  try {
+    h.session.finish();
+  } catch (const std::bad_alloc&) {
+    failed = true;
+  }
+  rejectedAllocations.reset();
+
+  EXPECT_TRUE(failed);
+  EXPECT_EQ(h.session.current(), h.frame);
+  EXPECT_EQ(finishCalls, 1);
+  EXPECT_EQ(h.session.finish().size(), 0);
+  EXPECT_EQ(finishCalls, 2);
+  EXPECT_EQ(h.session.finish().size(), 0);
+  EXPECT_EQ(finishCalls, 2);
 }

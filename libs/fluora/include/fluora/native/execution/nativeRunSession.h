@@ -12,10 +12,13 @@ class NativeRunSession {
     const NativePluginDescriptor* module;
     void* state = nullptr;
     const FluoraNativeHost* host = nullptr;
+    bool finishCalled = false;
   };
   Array<UniquePtr<ModuleState>> modules;
   Array<UniquePtr<NativeCallContext>> frames;
   bool finished = false;
+  bool finishing = false;
+  bool cleanupComplete = false;
 public:
   explicit NativeRunSession(ExecutionContext& context);
   ~NativeRunSession() noexcept;

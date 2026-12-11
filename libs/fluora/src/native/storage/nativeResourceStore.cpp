@@ -48,9 +48,14 @@ Array<std::string> NativeResourceStore::cleanup(NativeRunSession& session) {
   while (last) {
     const auto id = last;
     auto& call = session.push(*records.at(id)->module, NativePhase::Destroy);
-    try { close({session.id, id}, call); }
-    catch (const std::exception& e) { errors.push_back(e.what()); }
-    catch (...) { errors.push_back("неизвестная ошибка destroy"); }
+    try {
+      try { close({session.id, id}, call); }
+      catch (const std::exception& e) { errors.push_back(e.what()); }
+      catch (...) { errors.push_back("неизвестная ошибка destroy"); }
+    } catch (...) {
+      session.pop();
+      throw;
+    }
     session.pop();
   }
   return errors;
