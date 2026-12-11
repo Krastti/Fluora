@@ -2,11 +2,13 @@
 #include "fluora/loader/programLoader.h"
 
 #include <exception>
+#include <filesystem>
 #include <fstream>
 #include <iostream>
 #include <iterator>
 #include <stdexcept>
 #include <string>
+#include <system_error>
 
 int main(int argc, char* argv[]) {
   if (argc != 2) {
@@ -16,6 +18,10 @@ int main(int argc, char* argv[]) {
 
   auto stage = "чтения файла";
   try {
+    std::error_code fileError;
+    if (std::filesystem::is_directory(argv[1], fileError)) {
+      throw std::runtime_error(std::string("Ожидался обычный файл: ") + argv[1]);
+    }
     std::ifstream input(argv[1], std::ios::binary);
     if (!input) throw std::runtime_error(std::string("Не удалось открыть файл: ") + argv[1]);
 
