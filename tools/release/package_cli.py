@@ -12,20 +12,21 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[2]
+PLATFORMS = {'linux-x86_64': 'linux', 'macos-arm64': 'darwin', 'windows-x86_64': 'win32'}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--build', type=Path, required=True)
     parser.add_argument('--version', required=True)
-    parser.add_argument('--platform', choices=['linux-x86_64', 'windows-x86_64'], required=True)
+    parser.add_argument('--platform', choices=PLATFORMS, required=True)
     parser.add_argument('--configuration', default='Release')
     parser.add_argument('--output', type=Path, default=Path('dist'))
     parser.add_argument('--test-log', type=Path, required=True)
     args = parser.parse_args()
-    windows = args.platform.startswith('windows')
-    if windows != (sys.platform == 'win32'):
+    if sys.platform != PLATFORMS[args.platform]:
         parser.error('Проверка архива требует бинарник для текущей операционной системы')
+    windows = sys.platform == 'win32'
     build = args.build.resolve()
     suffix = '.exe' if windows else ''
     candidates = [build / 'Interpreter' / args.configuration / f'FluoraCpp{suffix}',
@@ -83,9 +84,10 @@ def main():
             'version': args.version.removeprefix('v'), 'platform': args.platform, 'commit': commit,
             'configuration': args.configuration, 'gui': False,
         }, indent=2) + '\n', encoding='utf-8')
-        instructions = (f'Fluora {args.version}\n\n{executable} examples/main.flu\n'
-                        f'{executable} examples/QTest/qtest-example.flu\n'
-                        'main.flu читает одну строку и выводит её.\n')
+        command = f'.\\{executable}' if windows else f'./{executable}'
+        instructions = (f'Fluora {args.version}\n\n{command} examples/main.flu\n'
+                        f'{command} examples/QTest/qtest-example.flu\n'
+                        'Выполняйте команды из распакованного каталога.\n')
         (package / 'RUN.txt').write_text(instructions, encoding='utf-8')
         (package / 'README.md').write_text(
             f'# Fluora\n\n```text\n{instructions}```\n\n'

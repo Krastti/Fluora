@@ -10,6 +10,7 @@
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <fstream>
 #include <istream>
 #include <locale>
@@ -316,6 +317,9 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
     if (path.find('\0') != std::string::npos) throw std::runtime_error(error);
 
     if (readFile) {
+      // На macOS файловый поток может принять каталог за пустой файл.
+      std::error_code fileError;
+      if (std::filesystem::is_directory(path, fileError)) throw std::runtime_error(error);
       std::ifstream file(path, std::ios::binary);
       if (!file) throw std::runtime_error(error);
       std::string text;
