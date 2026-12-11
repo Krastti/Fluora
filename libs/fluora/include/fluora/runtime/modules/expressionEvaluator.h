@@ -39,7 +39,8 @@ private:
   // ExprVisitor возвращает void, поэтому результат посещения храним отдельно
   Optional<Value> lastValue;
 
-  // Ссылка действует до изменения окружения или уничтожения owner, который удерживает временный объект
+  // Читает цепочку полей по ссылкам без промежуточных копий, результат другого выражения сохраняет в owner
+  // Возвращённая ссылка действует до изменения окружения или уничтожения owner
   const Value& evaluateObject(const ast::Expr& expression, Value& owner);
 
   void visit(const ast::FieldAccess& node) override;

@@ -230,6 +230,8 @@ const Value& ExpressionEvaluator::evaluateObject(const ast::Expr& expression, Va
 
 void ExpressionEvaluator::visit(const ast::FieldAccess& node) {
   if (!node.object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
+  // Читает поле объекта; с наблюдателем вычисляет объект через evaluate, чтобы сохранить события вложенных выражений
+  // Без наблюдателя проходит цепочку по ссылкам и копирует в lastValue только итоговое поле
   if (context.observer) {
     Value object = evaluate(*node.object());
     lastValue = lookupField(object, node.field);
