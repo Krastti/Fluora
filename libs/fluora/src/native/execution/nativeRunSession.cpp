@@ -83,8 +83,8 @@ NativeRunSession::~NativeRunSession() noexcept {
   }
 }
 
-NativeRunSession& NativeRunSession::lookup(FluoraSessionId id) {
-  auto* found = sessions() ? sessions()->find(id) : nullptr;
+NativeRunSession& NativeRunSession::lookup(const FluoraSessionId session) {
+  const auto* found = sessions() ? sessions()->find(session) : nullptr;
   if (!found || (*found)->thread != std::this_thread::get_id()) {
     throw NativeError(FLUORA_NATIVE_CONTEXT, "завершённый запуск или неверный поток");
   }
@@ -95,9 +95,9 @@ NativeCallContext* NativeRunSession::current() const {
   return frames.size() ? frames[frames.size() - 1].get() : nullptr;
 }
 
-NativeCallContext& NativeRunSession::call(FluoraCallId id) {
+NativeCallContext& NativeRunSession::call(const FluoraCallId call) const {
   auto* active = current();
-  if (!active || active->id != id || thread != std::this_thread::get_id()) {
+  if (!active || active->id != call || thread != std::this_thread::get_id()) {
     throw NativeError(FLUORA_NATIVE_CONTEXT, "вызов уже завершён или не активен");
   }
   return *active;
@@ -130,11 +130,18 @@ const FluoraNativeHost* NativeRunSession::host(const NativePluginDescriptor& mod
 
 void NativeRunSession::start(const Array<const NativePluginDescriptor*>& descriptions) {
   for (const auto* module : descriptions) {
-    UniquePtr<ModuleState> entry(new ModuleState{module, nullptr, NativeHostServices::table(module->capabilities)});
+    UniquePtr entry(new ModuleState{
+      .module = module,
+      .state = nullptr,
+      .host = NativeHostServices::table(module->capabilities)
+    });
+
     modules.push_back(std::move(entry));
     auto& state = *modules[modules.size() - 1];
-    auto& frame = push(*module, NativePhase::Start);
+    const auto& frame = push(*module, NativePhase::Start);
+
     FluoraNativeError error{};
+
     try {
       const auto status = module->plugin->start(state.host, id, frame.id, &state.state, &error);
       NativeError::check(status, error);
@@ -164,6 +171,7 @@ Array<std::string> NativeRunSession::finish() {
         try {
           const auto status = state.module->plugin->finish(state.state, state.host, id, scope.frame.id, &error);
           NativeError::check(status, error);
+          // ReSharper disable once CppDeclarationHidesLocal
         } catch (const std::exception& error) {
           errors.push_back(error.what());
         } catch (...) {

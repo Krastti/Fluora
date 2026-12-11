@@ -7,43 +7,74 @@
 #include <thread>
 namespace minilang {
 struct ExecutionContext;
+
+// Данный класс управляет работой нативных библиотек в рамках одного выполнения программы.
 class NativeRunSession {
+
+  // Состояние одной библиотеки.
   struct ModuleState {
-    const NativePluginDescriptor* module;
+    const NativePluginDescriptor* module{};
     void* state = nullptr;
     const FluoraNativeHost* host = nullptr;
     bool finishCalled = false;
   };
+
   Array<UniquePtr<ModuleState>> modules;
+
   Array<UniquePtr<NativeCallContext>> frames;
+
   bool finished = false;
   bool finishing = false;
   bool cleanupComplete = false;
+
 public:
+  // Конструктор создания сессии. Получает ссылку на контекст исполнителя.
   explicit NativeRunSession(ExecutionContext& context);
-  ~NativeRunSession() noexcept;
+
   NativeRunSession(const NativeRunSession&) = delete;
   NativeRunSession& operator=(const NativeRunSession&) = delete;
+
   ExecutionContext& context;
   const FluoraSessionId id;
   const std::thread::id thread;
   NativeValueStore values;
   NativeResourceStore resources;
+
+  // Возвращает набор стандартных ограничений.
   static FluoraNativeLimits defaultLimits();
+
   // Шлюз держит блокировку до завершения операции, исключая разрушение живого сеанса
   static std::recursive_mutex& gatewayMutex();
+
+  // Находит сессию по её номеру.
   static NativeRunSession& lookup(FluoraSessionId session);
-  NativeCallContext& call(FluoraCallId call);
-  // Кадр и его временные значения живут до парного pop, токены не переиспользуются
+
+  // Проверяет номер текущего вызова и возвращает текущий контекст, если номер совпадает с переданным.
+  [[nodiscard]] NativeCallContext& call(FluoraCallId call) const;
+
+  // Начинает новый вызов.
+  // Создаёт контекст для указанной библиотеки и этапа.
   NativeCallContext& push(const NativePluginDescriptor& module, NativePhase phase);
+
+  // Завершает текущий вызов.
+  // Освобождает временные значения текущего кадра и удаляет сам контекст из frames.
   void pop() noexcept;
-  NativeCallContext* current() const;
-  // Сохраняем частичное состояние до вызова start, чтобы finish получил его и при отказе
+
+  // Посмотреть текущий вызов.
+  [[nodiscard]] NativeCallContext* current() const;
+
+  // Запустить библиотеки из массива описаний библиотек.
   void start(const Array<const NativePluginDescriptor*>& descriptions);
-  // Идемпотентно закрываем ресурсы, затем завершаем модули в обратном порядке
+
+  // Завершить работу и очистить ресурсы.
   Array<std::string> finish();
+
+  // Выполнить функцию библиотеки
   Value invoke(const NativePluginDescriptor& module, const FluoraNativeFunction& function, const Array<Value>& arguments);
-  const FluoraNativeHost* host(const NativePluginDescriptor& module) const;
+
+  [[nodiscard]] const FluoraNativeHost* host(const NativePluginDescriptor& module) const;
+
+  ~NativeRunSession() noexcept;
 };
 }
 #endif

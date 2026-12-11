@@ -7,19 +7,27 @@
 
 namespace minilang {
 
+// Загружает нативную библиотеку и держит её в памяти, пока нужны её описатель и обработчики
 class NativeLibrary {
 private:
+  // Хранит выданный системой дескриптор для поиска точки входа и последующей выгрузки библиотеки
   void* handle = nullptr;
+
+  // Владеет проверенным описанием библиотеки, по которому создаются объекты её функций
   UniquePtr<NativePluginDescriptor> descriptor;
 public:
+  // Загружает библиотеку по абсолютному пути, находит fluoraPluginInit и проверяет её описание
   explicit NativeLibrary(const std::filesystem::path& path);
 
+  // Запрещает копировать владельца загруженной библиотеки, чтобы не выгрузить её дважды
   NativeLibrary(const NativeLibrary&) = delete;
   NativeLibrary& operator=(const NativeLibrary&) = delete;
 
-  // Реестр должен быть разрушен раньше библиотеки, которой принадлежат callbacks
+  // Добавляет функции библиотеки в реестр одним пакетом.
+  // Реестр должен быть уничтожен раньше библиотеки
   void registerFunctions(NativeFunctionRegistry& registry) const;
 
+  // Освобождает загруженный модуль, после чего его обработчики и таблицы больше недоступны
   ~NativeLibrary();
 };
 
