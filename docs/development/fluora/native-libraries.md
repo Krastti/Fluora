@@ -2,6 +2,58 @@
 
 Единый ABI определён в [plugin.h](../../../libs/fluora/include/fluora/native/abi/plugin.h). Пример, сборка и контракт для автора плагина приведены в [руководстве](../../fluora/native-libraries.md). Точка входа — `fluoraPluginInit`, поле совместимости `version` равно 2; путей загрузки V1/V2 и fallback нет.
 
+## Коротко: порядок вызовов методов
+
+Это схема вызовов для подключения библиотеки и выполнения условной функции
+`add(2, 3)`, а не готовый фрагмент программы. Промежуточные вызовы опущены.
+
+```text
+1. Загрузить программу и обработать using native
+ProgramLoader::load(...)
+  → LoadState::loadProgram(...)
+  → LoadState::loadImport(...)
+
+2. Открыть библиотеку и проверить её «паспорт»
+  → NativeLibrary::NativeLibrary(path)
+    → dlopen(...)                     — загрузить .so
+    → dlsym(..., "fluoraPluginInit")   — найти точку входа
+    → NativePluginDescriptor::load(...)
+      → fluoraPluginInit()            — получить описание
+      → NativePluginDescriptor(...)   — проверить его
+
+3. Зарегистрировать функции библиотеки
+  → NativeLibrary::registerFunctions(...)
+    → PluginFunction(...)             — объект для каждой функции
+    → NativeFunctionRegistry::addPackage(...)
+```
+
+После подготовки программы начинается выполнение:
+
+```text
+4. Подготовить библиотеки
+Interpreter::execute(...)
+  → NativeRunSession::start(...)
+    → plugin->start(...)
+
+5. Выполнить, например, add(2, 3)
+NativeFunctionRegistry::find("add")
+  → PluginFunction::invoke(...)
+    → NativeRunSession::invoke(...)
+      → function.invoke(...)          — обработчик внутри библиотеки
+
+6. Завершить работу
+NativeRunSession::finish()
+  → resources.cleanup(...)            — закрыть ресурсы
+  → plugin->finish(...)               — завершить библиотеки
+
+7. Позже, при уничтожении владельца библиотеки
+NativeLibrary::~NativeLibrary()
+  → dlclose(...)                      — освободить .so
+```
+
+На Windows вместо `dlopen`, `dlsym`, `dlclose` используются
+`LoadLibraryExW`, `GetProcAddress`, `FreeLibrary`.
+
 ## Компоненты
 
 | Компонент | Ответственность |
