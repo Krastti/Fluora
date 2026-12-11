@@ -95,3 +95,5 @@ cmake --build build/native --config Release --target FluoraCpp --parallel 2
 ## CI и релизы
 
 Обычный CI настраивает сборку и тесты через `tests` в Linux, macOS и Windows. Проверки санитайзеров и Valgrind используют `debug` в Linux. Release workflow собирает `InterpreterTests` через `tests`, запускает проверки интерпретатора и передаёт `build/tests` упаковщику [package_cli.py](../../tools/release/package_cli.py).
+
+Релизные архивы собираются для Linux x86_64, macOS 13.3+ на Apple Silicon и Windows x86_64. Архивы, контрольные суммы SHA-256 и журналы тестов доступны в артефактах запуска. Для тегов `v*` workflow также публикует архивы и контрольные суммы в GitHub Releases после успешной сборки на всех платформах.
