@@ -60,3 +60,38 @@ TEST(NativeValueStoreTests, ReclaimsBudgetAndRejectsUnnegotiatedKind) {
   EXPECT_THROW(h.session.values.add(Value{array},frame),NativeError);
   h.session.pop();
 }
+
+TEST(NativeValueStoreTests, ReclaimsFrameAndModuleBudgetsWhilePreservingRetainedValues) {
+  Harness h;
+  auto& store = h.session.values;
+  store.limits.values = 2;
+  store.limits.contentBytes = 2 * sizeof(double);
+  const auto temporary = store.add(1.0, *h.frame);
+  const auto retained = store.retain(temporary, *h.frame);
+
+  store.endFrame(h.frame->id);
+  EXPECT_THROW(store.get(temporary, *h.frame), NativeError);
+  EXPECT_EQ(std::get<double>(store.get(retained, *h.frame)), 1.0);
+  EXPECT_NO_THROW(store.add(2.0, *h.frame));
+
+  store.endModule(h.module);
+  EXPECT_THROW(store.get(retained, *h.frame), NativeError);
+  EXPECT_NO_THROW(store.add(3.0, *h.frame));
+  EXPECT_NO_THROW(store.add(4.0, *h.frame));
+}
+
+TEST(NativeValueStoreTests, MeasuresStructContentAndChecksExactBudgetBoundary) {
+  Harness h;
+  auto& store = h.session.values;
+  UniquePtr<StructInstance> instance(new StructInstance);
+  instance->typeName = "Pair";
+  instance->fields.insert("x", 3.0);
+  Value value = StructValue(std::move(instance));
+  const uint64_t expected = 4 + 1 + sizeof(FluoraValueId) + sizeof(double);
+
+  store.limits.contentBytes = expected;
+  EXPECT_EQ(store.measure(value), expected);
+  EXPECT_NO_THROW(store.add(value, *h.frame));
+  --store.limits.contentBytes;
+  EXPECT_THROW((void)store.measure(value), NativeError);
+}
