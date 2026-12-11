@@ -58,3 +58,15 @@ TEST(NativeDescriptorTests, IncludesSecondaryCleanupErrorInDiagnostic) {
   const std::string message = error.what();
   EXPECT_LT(message.find("primary"),message.find("cleanup"));
 }
+
+TEST(NativeDescriptorTests, AcceptsIdentifierCharactersAndMaximumNameLength) {
+  EXPECT_TRUE(NativePluginDescriptor::validName("_echo2"));
+  EXPECT_TRUE(NativePluginDescriptor::validName(std::string(255, 'a')));
+}
+
+TEST(NativeDescriptorTests, RejectsInvalidIdentifiersAndKeywords) {
+  for (const std::string name : {"", "2echo", "echo-name", "native", "break", "continue"}) {
+    EXPECT_FALSE(NativePluginDescriptor::validName(name)) << name;
+  }
+  EXPECT_FALSE(NativePluginDescriptor::validName(std::string(256, 'a')));
+}
