@@ -16,12 +16,20 @@ file (GLOB runtimeSources CONFIGURE_DEPENDS
 
 # FluoraCore используется CLI, GUI и тестами интерпретатора.
 add_library(FluoraCore STATIC
-    src/native/nativeLibrary.cpp
-    include/fluora/native/nativeLibrary.h
-    include/fluora/native/plugin.h
-    src/native/nativeFunctionRegistry.cpp
-    include/fluora/native/nativeFunction.h
-    include/fluora/native/nativeFunctionRegistry.h
+    src/native/errors/nativeError.cpp
+    src/native/execution/nativeCallContext.cpp
+    src/native/storage/nativeValueStore.cpp
+    src/native/storage/nativeResourceStore.cpp
+    src/native/execution/nativeRunSession.cpp
+    src/native/execution/nativeHostServices.cpp
+    src/native/loading/nativePluginDescriptor.cpp
+    src/native/functions/pluginFunction.cpp
+    src/native/loading/nativeLibrary.cpp
+    include/fluora/native/loading/nativeLibrary.h
+    include/fluora/native/abi/plugin.h
+    src/native/functions/nativeFunctionRegistry.cpp
+    include/fluora/native/functions/nativeFunction.h
+    include/fluora/native/functions/nativeFunctionRegistry.h
     src/lexer/lexer.cpp
     src/parser/parser.cpp
     ${statementModuleSources}

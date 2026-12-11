@@ -9,6 +9,7 @@
 
 namespace minilang {
 class NativeFunctionRegistry;
+struct PreparedProgram;
 }
 
 #include <iosfwd>
@@ -18,6 +19,8 @@ public:
   using Value = minilang::Environment::Value;
   using Observer = minilang::RuntimeObserver;
 
+  static void execute(const minilang::PreparedProgram& program, std::istream& input, std::ostream& output, Observer* trace = nullptr);
+  static void execute(const minilang::PreparedProgram& program, std::ostream& output, Observer* trace = nullptr);
   Interpreter() = default;
   Interpreter(const Interpreter&) = delete;
   Interpreter& operator=(const Interpreter&) = delete;
@@ -35,6 +38,10 @@ public:
   static void execute(const Array<UniquePtr<ast::Statement>>& statements, std::istream& input,
                       std::ostream& output, const minilang::NativeFunctionRegistry& nativeFunctions,
                       Observer* trace = nullptr);
+private:
+  static void run(const Array<UniquePtr<ast::Statement>>& statements, std::istream& input,
+                  std::ostream& output, const minilang::NativeFunctionRegistry& nativeFunctions,
+                  Observer* trace, bool inputAvailable, const Dict<const void*, std::string>* sources);
 };
 
 #endif //DATASTRUCTURES_INTERPRETER_H

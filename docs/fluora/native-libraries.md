@@ -11,7 +11,7 @@ print nativeSquare(3)
 
 ## Сборка и запуск готового примера
 
-Нужны CMake 3.20 или новее и компилятор C++20. Библиотека использует только публичный [plugin.h](../../libs/fluora/include/fluora/native/plugin.h), без линковки с `FluoraCore` и без Qt.
+Нужны CMake 3.20 или новее и компилятор C++20. Библиотека использует только публичный [plugin.h](../../libs/fluora/include/fluora/native/abi/plugin.h), без линковки с `FluoraCore` и без Qt.
 
 Выполните из корня репозитория:
 
@@ -48,46 +48,38 @@ print nativeSquare(square(2))
 Создайте C++-файл с callback, таблицей функций и экспортируемой точкой входа. Полный исходник [nativeMath.cpp](../../examples/fluora/native/nativeMath.cpp):
 
 ```cpp
-#include "fluora/native/plugin.h"
-
-#include <cstddef>
+#include "fluora/native/abi/plugin.h"
 
 namespace {
-int FLUORA_NATIVE_CALL nativeSquare(const FluoraNativeValue* arguments, const std::size_t count,
-                                   FluoraNativeValue* result, FluoraNativeString* error) {
-  if (!result || !error) return 1;
+FluoraNativeStatus FLUORA_NATIVE_CALL start(const FluoraNativeHost*, FluoraSessionId, FluoraCallId, void**, FluoraNativeError*) { return FLUORA_NATIVE_OK; }
+FluoraNativeStatus FLUORA_NATIVE_CALL finish(void*, const FluoraNativeHost*, FluoraSessionId, FluoraCallId, FluoraNativeError*) { return FLUORA_NATIVE_OK; }
+FluoraNativeStatus FLUORA_NATIVE_CALL nativeSquare(void*, const FluoraNativeHost* host, FluoraSessionId session, FluoraCallId call,
+                                                 const FluoraValueId* arguments, uint32_t count, FluoraValueId* result, FluoraNativeError* error) {
+  if (!result || !error) return FLUORA_NATIVE_ARGUMENT;
   *error = {};
   if (count != 1 || !arguments) {
-    constexpr char message[] = "nativeSquare expects one argument";
-    // Литерал живёт до выгрузки модуля, поэтому хост успеет скопировать сообщение
-    *error = {.data = "nativeSquare expects one argument", .size = sizeof(message) - 1};
-    return 1;
+    error->message = {"nativeSquare expects one argument", 33};
+    return FLUORA_NATIVE_ARGUMENT;
   }
-  if (arguments[0].type != FLUORA_NATIVE_NUMBER) {
-    constexpr char message[] = "nativeSquare expects a number";
-    *error = {.data = "nativeSquare expects a number", .size = sizeof(message) - 1};
-    return 1;
-  }
-  *result = {};
-  result->type = FLUORA_NATIVE_NUMBER;
-  result->number = arguments[0].number * arguments[0].number;
-  return 0;
+  double value;
+  const auto status = host->readNumber(session, call, arguments[0], &value, error);
+  if (status != FLUORA_NATIVE_OK) return status;
+  return host->makeNumber(session, call, value * value, result, error);
+}
+const FluoraNativeFunction functions[] = {{sizeof(FluoraNativeFunction), 1, {"nativeSquare", 12}, nativeSquare}};
+const FluoraNativePlugin plugin = {2, sizeof(FluoraNativePlugin), FLUORA_NATIVE_SCALARS, 0, 1, 0, functions, start, finish};
 }
 
-constexpr FluoraNativeFunction functions[] = {{.name = "nativeSquare", .arity = 1, .invoke = nativeSquare}};
-const FluoraNativePlugin plugin = {.version = 1, .size = sizeof(FluoraNativePlugin), .count = 1, .functions = functions};
-}
-
-extern "C" FLUORA_NATIVE_EXPORT const FluoraNativePlugin* FLUORA_NATIVE_CALL fluoraPluginInitV1() {
+extern "C" FLUORA_NATIVE_EXPORT const FluoraNativePlugin* FLUORA_NATIVE_CALL fluoraPluginInit() {
   return &plugin;
 }
 ```
 
-`nativeSquare` принимает один числовой аргумент. Хост проверяет арность до вычисления аргументов; callback дополнительно проверяет арность и тип для самостоятельного использования через ABI. Результат записывается в `*result`, возврат `0` сообщает об успехе. При ошибке callback возвращает ненулевой статус и заполняет `*error`.
+Callback получает таблицу хоста, идентификаторы сеанса и кадра, массив `FluoraValueId` и выходной идентификатор результата. `readNumber` проверяет тип аргумента, `makeNumber` создаёт результат в хранилище хоста. Статус `FLUORA_NATIVE_OK` означает успех. Ошибки передаются статусом и `FluoraNativeError::message`.
 
-Имя callback в C++ может отличаться от имени в языке. Именно поле `FluoraNativeFunction::name` делает функцию доступной как `nativeSquare`. Чтобы добавить ещё одну функцию, добавьте callback и запись в таблицу, затем обновите `count`.
+Описатель содержит `functionCount`, таблицу функций, обязательные `start` и `finish`. Даже плагин без состояния предоставляет эти обработчики. Имя функции задаётся байтами и длиной; завершающий NUL не нужен. Имя C++ callback может отличаться от имени в языке.
 
-Точка входа должна называться точно `fluoraPluginInitV1`, иметь C linkage и calling convention `FLUORA_NATIVE_CALL`. Макрос `FLUORA_NATIVE_EXPORT` делает её видимой загрузчику. Описатель и таблица функций в примере имеют статическое время жизни.
+Единственная точка входа — `fluoraPluginInit` с C linkage, `FLUORA_NATIVE_EXPORT` и `FLUORA_NATIVE_CALL`. Старые точки входа V1/V2 не поддерживаются. Для миграции обновите заголовок, сигнатуры callbacks и описатель, затем пересоберите модуль.
 
 ## Сборка своей библиотеки
 
@@ -105,46 +97,48 @@ set_target_properties(NativeMath PROPERTIES PREFIX "" OUTPUT_NAME "native_math")
 
 `FLUORA_INCLUDE_DIR` задайте при конфигурации как путь к `libs/fluora/include` вашего checkout. Скопируйте `.flu` рядом с модулем и укажите в `using native` фактическое имя файла. Linux использует `.so`, Windows — `.dll`; на macOS берите расширение из результата CMake для цели `MODULE`, не подставляйте `.dylib` автоматически.
 
-## Контракт ABI v1
+## Контракт единого ABI
 
-| Элемент | Смысл |
+Публичный C-совместимый заголовок — `fluora/native/abi/plugin.h`. Суффиксов версий в именах типов нет; поле `version` описателя и таблицы хоста равно **2**. Это числовой маркер совместимости единого контракта, а не выбор между двумя путями загрузки.
+
+| Поле описателя | Требование |
 |---|---|
-| `FluoraNativePlugin.version` | Для текущего хоста — `1` |
-| `size` | `sizeof(FluoraNativePlugin)`; хост принимает не меньший размер |
-| `count`, `functions` | Число функций и указатель на таблицу; предел хоста — 4096 |
-| `FluoraNativeFunction.name` | Непустая строка с завершающим NUL; выбирайте допустимый идентификатор Fluora |
-| `arity` | Точное число аргументов |
-| `invoke` | Ненулевой указатель на callback |
+| `version`, `size` | `2` и не меньше `sizeof(FluoraNativePlugin)` |
+| `requiredCapabilities` | Содержит `FLUORA_NATIVE_SCALARS`; неизвестные обязательные биты отклоняются |
+| `optionalCapabilities` | Неизвестные биты игнорируются; фактическая маска передаётся в `host->capabilities` |
+| `functionCount`, `functions` | Не больше 4096; ненулевой указатель при ненулевом количестве |
+| `reserved` | Ноль |
+| `start`, `finish` | Ненулевые обработчики начала и завершения каждого запуска |
+| Функция: `size`, `arity`, `name`, `invoke` | Размер не меньше текущего; арность до 4096; допустимый уникальный идентификатор до 255 байтов; ненулевой callback |
 
-Значения передаются через `FluoraNativeValue`:
+### Значения и возможности хоста
 
-| Тег `type` | Поле | Представление |
-|---|---|---|
-| `FLUORA_NATIVE_NUMBER` | `number` | `double` |
-| `FLUORA_NATIVE_BOOL` | `boolean` | `0` или `1` |
-| `FLUORA_NATIVE_STRING` | `string` | Указатель на байты и их число |
-
-Массивы, структуры и внутреннее служебное значение Fluora через ABI не передаются. Строки не требуют завершающего NUL и могут содержать нулевые байты. Пара `data == nullptr`, `size == 0` означает пустую строку; при ненулевом размере указатель обязан быть действительным. Хост копирует байты без проверки кодировки.
-
-Аргументы и их строки принадлежат хосту и действуют до возврата callback. Сохранять их указатели для следующих вызовов нельзя. Строка результата или ошибки должна оставаться действительной после возврата callback и до следующего вызова: используйте, например, статический буфер или хранилище модуля, а не локальный массив на стеке. Хост сразу копирует её в свою строку. Отдельного callback освобождения памяти в текущем ABI нет.
-
-Исключения C++ не должны выходить из callback или точки входа. Если внутри функции есть операции, которые могут бросить исключение, перехватите его внутри плагина и верните ненулевой статус с сообщением. Не передавайте через эту границу `std::string`, `Value`, контейнеры проекта или объекты C++.
-
-## Ошибки и ограничения
-
-| Сообщение или ситуация | Что проверить |
+| Возможность | Операции |
 |---|---|
-| Не удалось разрешить путь | Файл существует, путь отсчитан от импортирующего `.flu` |
-| Не удалось загрузить native-библиотеку | Формат, архитектуру модуля и наличие его системных зависимостей |
-| Отсутствует `fluoraPluginInitV1` | Экспорт, точное имя, `extern "C"` и calling convention |
-| Несовместимый описатель | Версию, размер, число функций и указатель таблицы |
-| Имя уже занято | Повторную регистрацию и совпадения со встроенными функциями |
-| Неверное число аргументов | Поле `arity` и вызов в программе |
-| Некорректный тип результата | Callback заполнил `result.type` одним из поддержанных тегов |
+| `FLUORA_NATIVE_SCALARS` | `valueKind`, `readNumber/readBool/readString`, `makeNumber/makeBool/makeString`, `retain/release` |
+| `FLUORA_NATIVE_ARRAYS` | `arraySize`, `arrayGet`, `makeArray` |
+| `FLUORA_NATIVE_STRUCTS` | `structType`, `structFieldCount`, `structFieldName`, `structGet`, `makeStruct` |
+| `FLUORA_NATIVE_RESOURCES` | `resourceCreate`, `resourceGet`, `resourceClose` |
+| `FLUORA_NATIVE_CALLBACKS` | `callFunction` для вызова объявленной функции Fluora |
+| `FLUORA_NATIVE_IO` | `readLine`, `writeBytes` через потоки текущего запуска |
 
-Это ABI для специально написанных плагинов Fluora: произвольную C-функцию из существующей библиотеки вызвать без обёртки нельзя. Модуль должен соответствовать ОС, архитектуре и платформенному ABI процесса. Он выполняется внутри процесса интерпретатора с его правами, поэтому подключайте доверенные библиотеки. Совместное использование изменяемого хранилища плагина из параллельных запусков требует синхронизации со стороны плагина.
+Операции требуют соответствующей согласованной возможности. Массив содержит скаляры; структуры создаются по объявлениям языка с проверкой полей и значений по умолчанию. Значения копируются по правилам Fluora; ресурс хранит идентичность, его алиасы закрывают один объект. Создание ресурса передаёт хосту состояние и обработчик уничтожения только при успехе.
 
-CLI передаёт реестр исполнителю. Поддержка native-запусков в GUI в эту реализацию не включена. При встраивании в C++ используйте перегрузку `execute` с реестром, как показано в [описании устройства](../development/fluora/native-libraries.md#передача-реестра-исполнителю).
+`FluoraValueId`, `FluoraSessionId` и `FluoraCallId` — непрозрачные идентификаторы, а не адреса. Хост проверяет сеанс, активный кадр, поток и принадлежность значений модулю. Использовать произвольный или завершённый идентификатор нельзя.
+
+Аргументы и временные значения действуют в пределах кадра. Для хранения между вызовами используйте `retain`, затем `release`; удержанные значения принадлежат модулю в текущем сеансе. Байты, возвращённые хостом, заимствуются до конца кадра, включая вложенные вызовы. Для дальнейшего хранения сделайте собственную копию либо удерживайте значение и запрашивайте байты заново. `FluoraBytes` содержит указатель и длину, допускает нулевые байты; ненулевая длина требует действительного указателя.
+
+Описатель и таблицы принадлежат модулю до выгрузки. Сообщение ошибки плагина должно оставаться действительным после возврата callback, пока хост его копирует; не возвращайте указатель на локальный массив. Исключения C++ не пересекают ABI. Не передавайте `std::string`, `Value` и контейнеры C++ через эту границу.
+
+### Сеанс, завершение и ограничения
+
+Каждый запуск вызывает `start`, передавая выход `void**` для состояния модуля; это состояние затем поступает в callbacks и `finish`. Даже неуспешный `start` завершается через `finish`. При завершении хост сначала закрывает ресурсы в обратном порядке, затем завершает модули в обратном порядке. Ошибки очистки сохраняются в диагностике. Описатели не хранят состояние конкретного запуска.
+
+Пределы строк, массивов, глубины значений и вызовов, числа ресурсов и бюджета содержимого доступны в `host->limits`. Превышение лимита возвращает ошибку. Обратные вызовы и ввод/вывод выполняются во время рабочего вызова, не при `start` или очистке. GUI передаёт программу вместе с реестром в обычном и пошаговом режимах; перегрузка без входного потока сообщает недоступность ввода вместо чтения из консоли.
+
+Статусы `FLUORA_NATIVE_LOAD`, `COMPATIBILITY`, `REGISTRATION`, `ARGUMENT`, `RESULT`, `EXTERNAL`, `CALLBACK`, `CLEANUP` и `CONTEXT` (с общим префиксом `FLUORA_NATIVE_`) различают этап и причину отказа. Неизвестный ненулевой статус нормализуется в `FLUORA_NATIVE_EXTERNAL` с сохранением исходного кода. Отсутствие `fluoraPluginInit`, несовместимый описатель, конфликт имени и неверный результат прерывают соответствующую операцию с диагностикой.
+
+Модуль должен соответствовать ОС и архитектуре процесса. Это интерфейс специально написанных плагинов, а не механизм вызова произвольной C-функции. Код выполняется в процессе интерпретатора без изоляции; изменяемое глобальное состояние плагина при параллельных запусках синхронизирует его автор.
 
 ## Проверка своего плагина
 

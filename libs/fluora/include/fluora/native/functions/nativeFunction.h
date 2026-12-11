@@ -8,16 +8,17 @@
 #include <string>
 
 namespace minilang {
+struct ExecutionContext;
 
 class NativeFunction {
 public:
   [[nodiscard]] virtual std::string name() const = 0;
   [[nodiscard]] virtual std::size_t arity() const = 0;
 
-  // Аргументы принадлежат вызывающему коду и действуют только до завершения вызова
-  // Реализация проверяет число и типы аргументов, ошибки сообщает исключениями
   [[nodiscard]] virtual Value invoke(const Array<Value>& arguments) const = 0;
 
+  [[nodiscard]] virtual bool acceptsArrays() const { return false; }
+  virtual Value invoke(const Array<Value>& arguments, ExecutionContext&) const { return invoke(arguments); }
   virtual ~NativeFunction() = default;
 };
 

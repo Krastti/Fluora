@@ -2,6 +2,7 @@
 #include "fluora/loader/programLoader.h"
 
 #include "fluora/lexer/lexer.h"
+#include "fluora/native/errors/nativeError.h"
 
 #include <cstddef>
 #include <fstream>
@@ -12,6 +13,39 @@
 
 namespace minilang {
 namespace fs = std::filesystem;
+namespace {
+// Итеративный обход сохраняет источник каждого узла без изменения AST
+void mapSources(const ast::Statement& root, const std::string& path, Dict<const void*, std::string>& sources) {
+  Stack<const ast::Statement*> statements;
+  Stack<const ast::Expr*> expressions;
+  statements.push(&root);
+  const auto tree = [&](const ast::ExpressionTree& value) { if (value.getRoot()) expressions.push(value.getRoot()); };
+  const auto block = [&](const Array<UniquePtr<ast::Statement>>& body) { for (const auto& value : body) if (value) statements.push(value.get()); };
+  while (!statements.empty()) {
+    const auto* node = statements.top(); statements.pop(); sources.insert(node, path);
+    if (const auto* n = dynamic_cast<const ast::Remember*>(node)) tree(n->right);
+    else if (const auto* n = dynamic_cast<const ast::Print*>(node)) tree(n->forOutput);
+    else if (const auto* n = dynamic_cast<const ast::Return*>(node)) tree(n->expression);
+    else if (const auto* n = dynamic_cast<const ast::UpdateStatement*>(node)) tree(n->expression);
+    else if (const auto* n = dynamic_cast<const ast::FieldAssignment*>(node)) { tree(n->target); tree(n->right); }
+    else if (const auto* n = dynamic_cast<const ast::IndexAssignment*>(node)) { tree(n->index); tree(n->right); }
+    else if (const auto* n = dynamic_cast<const ast::ArrayDeclaration*>(node)) { if (n->size.has_value()) tree(n->size.value()); for (const auto& t : n->initializers) tree(t); }
+    else if (const auto* n = dynamic_cast<const ast::StructDeclaration*>(node)) { for (const auto& t : n->defaults) tree(t); }
+    else if (const auto* n = dynamic_cast<const ast::Function*>(node)) { tree(n->result); block(n->body); }
+    else if (const auto* n = dynamic_cast<const ast::When*>(node)) { tree(n->condition); block(n->thenBranch); block(n->otherwiseBranch); }
+    else if (const auto* n = dynamic_cast<const ast::RepeatWhile*>(node)) { tree(n->condition); block(n->body); }
+    else if (const auto* n = dynamic_cast<const ast::For*>(node)) { tree(n->stop); block(n->body); }
+  }
+  while (!expressions.empty()) {
+    const auto* node = expressions.top(); expressions.pop(); sources.insert(node, path);
+    if (const auto* n = dynamic_cast<const ast::Call*>(node)) { for (const auto& t : n->arguments) tree(t); }
+    else if (const auto* n = dynamic_cast<const ast::Binary*>(node)) { expressions.push(n->leftOperand()); expressions.push(n->rightOperand()); }
+    else if (const auto* n = dynamic_cast<const ast::FieldAccess*>(node)) expressions.push(n->object());
+    else if (const auto* n = dynamic_cast<const ast::IndexAccess*>(node)) expressions.push(n->index());
+  }
+}
+}
+
 
 [[noreturn]] void LoadState::fail(const std::string& stage, const std::string& path, const std::string& reason) const {
   std::string message = "Ошибка " + stage + " в " + path + ": " + reason;
@@ -95,6 +129,9 @@ void LoadState::loadImport(const std::string& import, const fs::path& directory,
       library->registerFunctions(program.nativeFunctions);
       program.nativeLibraries.push_back(std::move(library));
       nativeFiles.insert(key, true);
+    } catch (const NativeError& error) {
+      try { fail("загрузки native-библиотеки", key, error.what()); }
+      catch (const std::runtime_error& contextual) { throw NativeError(error.originalStatus, contextual.what()); }
     } catch (const std::exception& error) {
       fail("загрузки native-библиотеки", key, error.what());
     }
@@ -140,11 +177,9 @@ PreparedProgram LoadState::loadProgram(const std::string& source, const LoadCont
   const auto label = path.empty() ? std::string("<редактор>") : path.string();
   chain.push_back(label);
 
-  // То есть он разбирает здесь основной файл и помещает его в стек незавершенных файлов
   auto parsed = parse(source, label, Parser::SourceKind::Main, program.tokens);
   pending.push(FileFrame{.path = path, .directory = directory, .parsed = std::move(parsed)});
 
-  // А дальше в цикле начинает разбирать остальные файлы
   while (!pending.empty()) {
     auto& frame = pending.top();
 
@@ -155,6 +190,7 @@ PreparedProgram LoadState::loadProgram(const std::string& source, const LoadCont
       continue;
     }
     for (auto & statement : frame.parsed.statements) {
+      if (statement) mapSources(*statement, frame.path.empty() ? label : frame.path.string(), program.sources);
       program.statements.push_back(std::move(statement));
     }
     if (!frame.path.empty()) {

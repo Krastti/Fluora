@@ -1,33 +1,25 @@
-#include "fluora/native/plugin.h"
-
-#include <cstddef>
+#include "fluora/native/abi/plugin.h"
 
 namespace {
-int FLUORA_NATIVE_CALL nativeSquare(const FluoraNativeValue* arguments, const std::size_t count,
-                                   FluoraNativeValue* result, FluoraNativeString* error) {
-  if (!result || !error) return 1;
+FluoraNativeStatus FLUORA_NATIVE_CALL start(const FluoraNativeHost*, FluoraSessionId, FluoraCallId, void**, FluoraNativeError*) { return FLUORA_NATIVE_OK; }
+FluoraNativeStatus FLUORA_NATIVE_CALL finish(void*, const FluoraNativeHost*, FluoraSessionId, FluoraCallId, FluoraNativeError*) { return FLUORA_NATIVE_OK; }
+FluoraNativeStatus FLUORA_NATIVE_CALL nativeSquare(void*, const FluoraNativeHost* host, FluoraSessionId session, FluoraCallId call,
+                                                 const FluoraValueId* arguments, uint32_t count, FluoraValueId* result, FluoraNativeError* error) {
+  if (!result || !error) return FLUORA_NATIVE_ARGUMENT;
   *error = {};
   if (count != 1 || !arguments) {
-    constexpr char message[] = "nativeSquare expects one argument";
-    // Литерал живёт до выгрузки модуля, поэтому хост успеет скопировать сообщение
-    *error = {.data = "nativeSquare expects one argument", .size = sizeof(message) - 1};
-    return 1;
+    error->message = {"nativeSquare expects one argument", 33};
+    return FLUORA_NATIVE_ARGUMENT;
   }
-  if (arguments[0].type != FLUORA_NATIVE_NUMBER) {
-    constexpr char message[] = "nativeSquare expects a number";
-    *error = {.data = "nativeSquare expects a number", .size = sizeof(message) - 1};
-    return 1;
-  }
-  *result = {};
-  result->type = FLUORA_NATIVE_NUMBER;
-  result->number = arguments[0].number * arguments[0].number;
-  return 0;
+  double value;
+  const auto status = host->readNumber(session, call, arguments[0], &value, error);
+  if (status != FLUORA_NATIVE_OK) return status;
+  return host->makeNumber(session, call, value * value, result, error);
+}
+const FluoraNativeFunction functions[] = {{sizeof(FluoraNativeFunction), 1, {"nativeSquare", 12}, nativeSquare}};
+const FluoraNativePlugin plugin = {2, sizeof(FluoraNativePlugin), FLUORA_NATIVE_SCALARS, 0, 1, 0, functions, start, finish};
 }
 
-constexpr FluoraNativeFunction functions[] = {{.name = "nativeSquare", .arity = 1, .invoke = nativeSquare}};
-const FluoraNativePlugin plugin = {.version = 1, .size = sizeof(FluoraNativePlugin), .count = 1, .functions = functions};
-}
-
-extern "C" FLUORA_NATIVE_EXPORT const FluoraNativePlugin* FLUORA_NATIVE_CALL fluoraPluginInitV1() {
+extern "C" FLUORA_NATIVE_EXPORT const FluoraNativePlugin* FLUORA_NATIVE_CALL fluoraPluginInit() {
   return &plugin;
 }

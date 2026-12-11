@@ -1,41 +1,58 @@
 #include <gtest/gtest.h>
-#include "fluora/native/plugin.h"
+#include "fluora/native/abi/plugin.h"
 
 #include <string>
 
-extern "C" const FluoraNativePlugin* FLUORA_NATIVE_CALL fluoraPluginInitV1();
+extern "C" const FluoraNativePlugin* FLUORA_NATIVE_CALL fluoraPluginInit();
+
+namespace {
+double resultNumber;
+FluoraNativeStatus FLUORA_NATIVE_CALL readNumber(FluoraSessionId, FluoraCallId, FluoraValueId value, double* result, FluoraNativeError*) {
+  if (value != 1) return FLUORA_NATIVE_ARGUMENT;
+  *result = 3;
+  return FLUORA_NATIVE_OK;
+}
+FluoraNativeStatus FLUORA_NATIVE_CALL makeNumber(FluoraSessionId, FluoraCallId, double value, FluoraValueId* result, FluoraNativeError*) {
+  resultNumber = value;
+  *result = 2;
+  return FLUORA_NATIVE_OK;
+}
+FluoraNativeHost host() {
+  FluoraNativeHost table{};
+  table.readNumber = readNumber;
+  table.makeNumber = makeNumber;
+  return table;
+}
+}
 
 TEST(NativeMathTests, ExportsSquareAndReturnsNine) {
-  const auto* plugin = fluoraPluginInitV1();
+  const auto* plugin = fluoraPluginInit();
   ASSERT_NE(plugin, nullptr);
-  EXPECT_EQ(plugin->version, 1u);
+  EXPECT_EQ(plugin->version, 2u);
   EXPECT_EQ(plugin->size, sizeof(FluoraNativePlugin));
-  ASSERT_EQ(plugin->count, 1u);
+  ASSERT_EQ(plugin->functionCount, 1u);
   ASSERT_NE(plugin->functions, nullptr);
   const auto& function = plugin->functions[0];
-  EXPECT_STREQ(function.name, "nativeSquare");
+  EXPECT_EQ(std::string(function.name.data, function.name.size), "nativeSquare");
   EXPECT_EQ(function.arity, 1u);
   ASSERT_NE(function.invoke, nullptr);
-  FluoraNativeValue argument{};
-  argument.type = FLUORA_NATIVE_NUMBER;
-  argument.number = 3;
-  FluoraNativeValue result{};
-  FluoraNativeString error{};
-  ASSERT_EQ(function.invoke(&argument, 1, &result, &error), 0);
-  EXPECT_EQ(result.type, FLUORA_NATIVE_NUMBER);
-  EXPECT_DOUBLE_EQ(result.number, 9);
+  const auto table = host();
+  FluoraValueId argument = 1, result = 0;
+  FluoraNativeError error{};
+  ASSERT_EQ(function.invoke(nullptr, &table, 1, 1, &argument, 1, &result, &error), FLUORA_NATIVE_OK);
+  EXPECT_EQ(result, 2u);
+  EXPECT_DOUBLE_EQ(resultNumber, 9);
 }
 
 TEST(NativeMathTests, RejectsWrongArityAndType) {
-  const auto callback = fluoraPluginInitV1()->functions[0].invoke;
-  FluoraNativeValue result{};
-  FluoraNativeString error{};
-  EXPECT_NE(callback(nullptr, 0, &result, &error), 0);
-  EXPECT_NE(error.size, 0u);
-  FluoraNativeValue arguments[2]{};
-  EXPECT_NE(callback(arguments, 2, &result, &error), 0);
-  arguments[0].type = FLUORA_NATIVE_STRING;
-  EXPECT_NE(callback(arguments, 1, &result, &error), 0);
-  ASSERT_NE(error.data, nullptr);
-  EXPECT_EQ(std::string(error.data, error.size), "nativeSquare expects a number");
+  const auto callback = fluoraPluginInit()->functions[0].invoke;
+  const auto table = host();
+  FluoraValueId result = 0;
+  FluoraNativeError error{};
+  EXPECT_EQ(callback(nullptr, &table, 1, 1, nullptr, 0, &result, &error), FLUORA_NATIVE_ARGUMENT);
+  EXPECT_NE(error.message.size, 0u);
+  FluoraValueId arguments[2] = {0, 0};
+  EXPECT_EQ(callback(nullptr, &table, 1, 1, arguments, 2, &result, &error), FLUORA_NATIVE_ARGUMENT);
+  EXPECT_EQ(callback(nullptr, &table, 1, 1, arguments, 1, &result, &error), FLUORA_NATIVE_ARGUMENT);
+  EXPECT_EQ(result, 0u);
 }

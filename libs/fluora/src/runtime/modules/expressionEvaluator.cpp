@@ -2,6 +2,8 @@
 #include "fluora/runtime/modules/expressionEvaluator.h"
 
 #include "fluora/ast/statements.h"
+#include "fluora/runtime/modules/structFactory.h"
+#include "fluora/native/errors/nativeError.h"
 #include "fluora/runtime/modules/executionContext.h"
 
 #include <charconv>
@@ -58,7 +60,20 @@ ExpressionEvaluator::ExpressionEvaluator(ExecutionContext& context)
   : context(context) {}
 
 Value ExpressionEvaluator::evaluate(const ast::Expr& expression) {
+  auto previousValue = std::move(lastValue);
+  const struct RestoreValue {
+    Optional<Value>& target;
+    Optional<Value>& previous;
+    ~RestoreValue() { target = std::move(previous); }
+  } restore{lastValue, previousValue};
   lastValue.reset();
+  const auto previousSource = context.source;
+  const struct RestoreSource {
+    ExecutionContext& context;
+    std::string source;
+    ~RestoreSource() { context.source = std::move(source); }
+  } sourceGuard{context, previousSource};
+  if (context.sources) if (const auto* source = context.sources->find(&expression)) context.source = *source;
   if (context.observer) context.observer->enterExpression(expression);
 
   Value result;
@@ -180,6 +195,7 @@ std::string ExpressionEvaluator::formatValue(const Value& value) {
     }
     return result + "}";
   }
+  if (std::holds_alternative<ResourceValue>(value)) throw std::invalid_argument("Ошибка выполнения: вывод ресурса запрещён");
   throw std::invalid_argument("Ошибка выполнения: вывод структуры не поддерживается");
 }
 
@@ -329,33 +345,30 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
       for (const auto& tree : node.arguments) {
         const auto* argument = tree.getRoot();
         if (!argument) throw std::invalid_argument("Ошибка выполнения: отсутствует аргумент функции: " + node.name);
+        if (function->acceptsArrays()) {
+          if (const auto* identifier = dynamic_cast<const ast::Identifier*>(argument);
+              identifier && std::holds_alternative<ArrayValue>(context.environment.lookup(identifier->name))) {
+            const auto& value = context.environment.lookup(identifier->name);
+            if (context.observer) context.observer->enterExpression(*argument);
+            try { arguments.push_back(value); }
+            catch (...) { context.leaveFailedCall(); throw; }
+            if (context.observer) context.observer->leaveCall(&arguments[arguments.size() - 1]);
+            continue;
+          }
+        }
         arguments.push_back(evaluate(*argument));
       }
-      lastValue = function->invoke(arguments);
+      try { lastValue = function->invoke(arguments, context); }
+      catch (const NativeError& error) { throw NativeError(error.originalStatus, context.source + ": " + error.what()); }
       return;
     }
   }
   if (const auto* found = context.structures.find(node.name)) {
-    const auto& declaration = **found;
-    if (declaration.defaults.size() != 0 && declaration.defaults.size() != declaration.fields.size()) {
-      throw std::invalid_argument("Ошибка выполнения: неверное число значений полей по умолчанию: " + node.name);
-    }
-    if (node.arguments.size() > declaration.fields.size()) {
-      throw std::invalid_argument("Ошибка выполнения: неверное число аргументов структуры: " + node.name);
-    }
-    UniquePtr<minilang::StructInstance> instance(new minilang::StructInstance);
-    instance->typeName = node.name;
-    for (std::size_t i = 0; i < declaration.fields.size(); ++i) {
-      const auto* argument = i < node.arguments.size() ? node.arguments[i].getRoot()
-        : declaration.defaults.size() != 0 ? declaration.defaults[i].getRoot() : nullptr;
-      if (i < node.arguments.size() && !argument) {
-        throw std::invalid_argument("Ошибка выполнения: отсутствует аргумент структуры: " + node.name);
-      }
-      Value value = argument ? evaluate(*argument) : Value{minilang::UninitializedField{}};
-      rejectArray(value);
-      instance->fields.insert(declaration.fields[i], std::move(value));
-    }
-    lastValue = Value{minilang::StructValue(std::move(instance))};
+    lastValue = StructFactory::construct(**found, node.arguments.size(), [&](std::size_t i) {
+      const auto* argument = node.arguments[i].getRoot();
+      if (!argument) throw std::invalid_argument("Ошибка выполнения: отсутствует аргумент структуры: " + node.name);
+      return evaluate(*argument);
+    }, [&](const ast::Expr& expression) { return evaluate(expression); });
     return;
   }
   const auto* found = context.functions.find(node.name);
@@ -372,6 +385,7 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
     const auto* argument = node.arguments[i].getRoot();
     if (!argument) throw std::invalid_argument("Ошибка выполнения: отсутствует аргумент функции: " + node.name);
     arguments.push_back(evaluate(*argument));
+    rejectArray(arguments[arguments.size() - 1]);
   }
 
   lastValue = context.executeFunction(function, arguments);

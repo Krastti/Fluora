@@ -9,7 +9,7 @@
 #include "ds/stack/stack.h"
 #include "fluora/parser/parser.h"
 #include "fluora/loader/fileLoadMachine.h"
-#include "fluora/native/nativeLibrary.h"
+#include "fluora/native/loading/nativeLibrary.h"
 
 #include <cstddef>
 #include <filesystem>
@@ -30,6 +30,7 @@ struct PreparedProgram {
   // Модули объявлены раньше реестра, чтобы выгружаться после разрушения функций
   Array<UniquePtr<NativeLibrary>> nativeLibraries;
   NativeFunctionRegistry nativeFunctions;
+  Dict<const void*, std::string> sources;
   // Токены основного текста для отображения в GUI.
   Array<Token> tokens;
   // Объявления библиотек и инструкции основной программы в порядке выполнения.
