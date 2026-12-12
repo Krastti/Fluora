@@ -1,12 +1,12 @@
 add_library(NativeTestPlugin MODULE advanced/NativeTestPlugin.cpp)
 target_include_directories(NativeTestPlugin PRIVATE "${PROJECT_SOURCE_DIR}/libs/fluora/include")
-target_compile_definitions(NativeTestPlugin PRIVATE NATIVE_PLUGIN_VERSION=1)
+target_compile_definitions(NativeTestPlugin PRIVATE NATIVE_PLUGIN_VERSION=2)
 foreach(plugin IN ITEMS NativeBadVersionPlugin NativeNoEntryPlugin)
   add_library(${plugin} MODULE advanced/NativeTestPlugin.cpp)
   target_include_directories(${plugin} PRIVATE "${PROJECT_SOURCE_DIR}/libs/fluora/include")
 endforeach()
 target_compile_definitions(NativeBadVersionPlugin PRIVATE NATIVE_PLUGIN_VERSION=99)
-target_compile_definitions(NativeNoEntryPlugin PRIVATE NATIVE_PLUGIN_VERSION=1 NATIVE_PLUGIN_NO_ENTRY)
+target_compile_definitions(NativeNoEntryPlugin PRIVATE NATIVE_PLUGIN_VERSION=2 NATIVE_PLUGIN_NO_ENTRY)
 
 
 add_executable(InterpreterBasicTests
@@ -24,6 +24,13 @@ target_link_libraries(InterpreterBasicTests PRIVATE FluoraCore GTest::gtest_main
 add_executable(InterpreterTests
     advanced/AutomataContextTests.cpp
     advanced/StatementMachineTests.cpp
+    advanced/NativeDescriptorTests.cpp
+    advanced/NativeValueStoreTests.cpp
+    advanced/NativeResourceTests.cpp
+    advanced/NativeSessionTests.cpp
+    advanced/NativeHostCallbackTests.cpp
+    advanced/NativeHostIoTests.cpp
+    advanced/NativeRuntimeContractTests.cpp
     advanced/NativeFunctionTests.cpp
     advanced/NativeLibraryTests.cpp
     advanced/CallFramePoolTests.cpp

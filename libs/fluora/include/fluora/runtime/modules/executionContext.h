@@ -2,7 +2,7 @@
 #define DATASTRUCTURES_EXECUTION_CONTEXT_H
 
 #include "ds/array/Array.h"
-#include "fluora/native/nativeFunctionRegistry.h"
+#include "fluora/native/functions/nativeFunctionRegistry.h"
 #include "fluora/runtime/modules/executionControl.h"
 #include "ds/dict/Dict.h"
 #include "fluora/runtime/environment.h"
@@ -28,6 +28,8 @@ struct ExecutionFrame {
   ExecutionControl control;
 };
 
+class NativeRunSession;
+
 struct ExecutionContext {
   ExecutionContext(std::istream& input, std::ostream& output, RuntimeObserver* observer);
   ExecutionContext(const ExecutionContext&) = delete;
@@ -41,6 +43,10 @@ struct ExecutionContext {
   // Реестр заимствуется у вызывающего кода только на время запуска
   const NativeFunctionRegistry* nativeFunctions = nullptr;
 
+  NativeRunSession* nativeSession = nullptr;
+  bool nativeInputAvailable = true;
+  const Dict<const void*, std::string>* sources = nullptr;
+  std::string source;
   Environment environment;
 
   // Объявления заимствуются у AST на время запуска

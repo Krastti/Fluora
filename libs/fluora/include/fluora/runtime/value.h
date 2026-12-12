@@ -6,6 +6,7 @@
 #include "smart_pointers/UniquePtr.h"
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <variant>
 
@@ -40,7 +41,11 @@ struct ArrayValue {
   Array<ScalarValue> elements;
 };
 
-using Value = std::variant<double, bool, std::string, StructValue, UninitializedField, ArrayValue>;
+struct ResourceValue {
+  std::uint64_t sessionId;
+  std::uint64_t resourceId;
+};
+using Value = std::variant<double, bool, std::string, StructValue, UninitializedField, ArrayValue, ResourceValue>;
 
 ScalarValue toScalar(const Value& value);
 Value fromScalar(const ScalarValue& value);

@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "fluora/native/nativeFunctionRegistry.h"
+#include "fluora/native/functions/nativeFunctionRegistry.h"
 #include "fluora/runtime/interpreter.h"
 #include "fluora/lexer/lexer.h"
 #include "fluora/parser/parser.h"

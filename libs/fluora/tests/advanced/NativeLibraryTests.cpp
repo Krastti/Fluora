@@ -1,8 +1,9 @@
 #include <gtest/gtest.h>
-#include "fluora/native/nativeLibrary.h"
+#include "fluora/native/loading/nativeLibrary.h"
 #include "fluora/loader/programLoader.h"
 #include "fluora/lexer/lexer.h"
 #include "fluora/parser/parser.h"
+#include "NativeSupport.h"
 
 #include <filesystem>
 #include <stdexcept>
@@ -15,15 +16,8 @@ TEST(NativeLibraryTests, LoadsPluginAndCopiesScalarResults) {
   library.registerFunctions(registry);
   const auto* function = registry.find("nativeEcho");
   ASSERT_NE(function, nullptr);
-  Array<minilang::Value> arguments;
-  arguments.push_back(4.0);
-  EXPECT_EQ(std::get<double>(function->invoke(arguments)), 4.0);
-  arguments[0] = true;
-  EXPECT_TRUE(std::get<bool>(function->invoke(arguments)));
-  arguments[0] = std::string("a\0b", 3);
-  EXPECT_EQ(std::get<std::string>(function->invoke(arguments)), std::string("a\0b", 3));
-  Array<minilang::Value> empty;
-  EXPECT_THROW(function->invoke(empty), std::invalid_argument);
+  EXPECT_EQ(nativeTest::run("print nativeEcho(4)\nprint nativeEcho(1 == 1)\nprint nativeEcho(\"abc\")", registry), "4.0\ntrue\nabc\n");
+  EXPECT_THROW(nativeTest::run("print nativeEcho()", registry), std::exception);
 }
 
 TEST(NativeLibraryTests, ReportsMissingLibrary) {
@@ -65,10 +59,8 @@ TEST(NativeImportLoaderTests, ReportsNativeImportContext) {
 
 TEST(NativeLibraryTests, RejectsIncompatibleVersionAndMissingEntryPoint) {
   minilang::NativeFunctionRegistry registry;
-  minilang::NativeLibrary badVersion(NATIVE_BAD_VERSION_PLUGIN);
-  EXPECT_THROW(badVersion.registerFunctions(registry), std::runtime_error);
-  minilang::NativeLibrary noEntry(NATIVE_NO_ENTRY_PLUGIN);
-  EXPECT_THROW(noEntry.registerFunctions(registry), std::runtime_error);
+  EXPECT_THROW(minilang::NativeLibrary{NATIVE_BAD_VERSION_PLUGIN}, std::runtime_error);
+  EXPECT_THROW(minilang::NativeLibrary{NATIVE_NO_ENTRY_PLUGIN}, std::runtime_error);
   EXPECT_EQ(registry.find("nativeEcho"), nullptr);
 }
 

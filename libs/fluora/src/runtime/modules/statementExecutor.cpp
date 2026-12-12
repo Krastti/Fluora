@@ -158,13 +158,17 @@ void StatementExecutor::visit(const ast::Remember& node) {
   if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение remember");
   if (node.isConstant) {
     Value value = expressions.evaluate(*expression);
-    rejectArray(value);
+    const auto* call = dynamic_cast<const ast::Call*>(expression);
+    const auto* native = call && context.nativeFunctions ? context.nativeFunctions->find(call->name) : nullptr;
+    if (!native || !native->acceptsArrays()) rejectArray(value);
     context.environment.declareConstant(node.variable, std::move(value));
     return;
   }
   if (node.operation == TokenType::Equals) {
     Value value = expressions.evaluate(*expression);
-    rejectArray(value);
+    const auto* call = dynamic_cast<const ast::Call*>(expression);
+    const auto* native = call && context.nativeFunctions ? context.nativeFunctions->find(call->name) : nullptr;
+    if (!native || !native->acceptsArrays()) rejectArray(value);
     context.environment.assign(node.variable, std::move(value));
     return;
   }

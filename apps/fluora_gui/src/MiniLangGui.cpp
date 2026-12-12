@@ -561,7 +561,7 @@ class ExecutionObserver : public Interpreter::Observer {
 public:
   using Report = std::function<void(const CallEvent&)>;
 
-  static void run(const Program& program, std::ostream& output, Report report) {
+  static void run(const minilang::PreparedProgram& program, std::ostream& output, Report report) {
     Interpreter interpreter;
     ExecutionObserver observer(std::move(report));
     observer.report({CallPhase::Program, programNode, {}});
@@ -1018,7 +1018,7 @@ private:
 
       std::ostringstream result;
       try {
-        ExecutionObserver::run(program, result, [this](const CallEvent& event) {
+        ExecutionObserver::run(preparedProgram, result, [this](const CallEvent& event) {
           executionTrace->apply(event, false);
         });
       } catch (const std::exception& error) {
@@ -1077,7 +1077,7 @@ private:
       QString error;
       bool stopped = false;
       try {
-        ExecutionObserver::run(preparedProgram.statements, stream, [&](const CallEvent& event) {
+        ExecutionObserver::run(preparedProgram, stream, [&](const CallEvent& event) {
           QMetaObject::invokeMethod(this, [this, event, text = takeOutput()] {
             appendOutput(text);
             showStepMessage(executionTrace->apply(event, true));

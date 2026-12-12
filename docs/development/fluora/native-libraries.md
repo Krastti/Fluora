@@ -1,154 +1,264 @@
 # Устройство native-библиотек Fluora
 
-Этот документ описывает текущий путь от `using native` до вызова callback. Инструкция для автора плагина и пример `nativeSquare` находятся в [руководстве по нативным библиотекам](../../fluora/native-libraries.md).
+Единый ABI определён в [plugin.h](../../../libs/fluora/include/fluora/native/abi/plugin.h). Пример, сборка и контракт для автора плагина приведены в [руководстве](../../fluora/native-libraries.md). Точка входа — `fluoraPluginInit`, поле совместимости `version` равно 2; путей загрузки V1/V2 и fallback нет.
 
-Постановка задачи, модель предметной области и функциональные требования приведены в [дизайне нативных библиотек](native-design.md).
+## Коротко: порядок вызовов методов
+
+Это схема вызовов для подключения библиотеки и выполнения условной функции
+`add(2, 3)`, а не готовый фрагмент программы. Промежуточные вызовы опущены.
+
+```text
+1. Загрузить программу и обработать using native
+ProgramLoader::load(...)
+  → LoadState::loadProgram(...)
+  → LoadState::loadImport(...)
+
+2. Открыть библиотеку и проверить её «паспорт»
+  → NativeLibrary::NativeLibrary(path)
+    → dlopen(...)                     — загрузить .so
+    → dlsym(..., "fluoraPluginInit")   — найти точку входа
+    → NativePluginDescriptor::load(...)
+      → fluoraPluginInit()            — получить описание
+      → NativePluginDescriptor(...)   — проверить его
+
+3. Зарегистрировать функции библиотеки
+  → NativeLibrary::registerFunctions(...)
+    → PluginFunction(...)             — объект для каждой функции
+    → NativeFunctionRegistry::addPackage(...)
+```
+
+После подготовки программы начинается выполнение:
+
+```text
+4. Подготовить библиотеки
+Interpreter::execute(...)
+  → NativeRunSession::start(...)
+    → plugin->start(...)
+
+5. Выполнить, например, add(2, 3)
+NativeFunctionRegistry::find("add")
+  → PluginFunction::invoke(...)
+    → NativeRunSession::invoke(...)
+      → function.invoke(...)          — обработчик внутри библиотеки
+
+6. Завершить работу
+NativeRunSession::finish()
+  → resources.cleanup(...)            — закрыть ресурсы
+  → plugin->finish(...)               — завершить библиотеки
+
+7. Позже, при уничтожении владельца библиотеки
+NativeLibrary::~NativeLibrary()
+  → dlclose(...)                      — освободить .so
+```
+
+На Windows вместо `dlopen`, `dlsym`, `dlclose` используются
+`LoadLibraryExW`, `GetProcAddress`, `FreeLibrary`.
 
 ## Компоненты
 
 | Компонент | Ответственность |
 |---|---|
-| [Parser::parseFile](../../../libs/fluora/src/parser/parser.cpp) | Отделяет подключения от инструкций, отмечает native-импорты |
-| [ProgramLoader / LoadState](../../../libs/fluora/src/loader/programLoader.cpp) | Разрешает пути, обходит зависимости, загружает модули, собирает программу |
-| [NativeLibrary](../../../libs/fluora/src/native/nativeLibrary.cpp) | Владеет системным handle, находит точку входа, регистрирует обёртки |
-| [plugin.h](../../../libs/fluora/include/fluora/native/plugin.h) | Определяет C ABI между процессом и плагином |
-| `PluginFunction` в `nativeLibrary.cpp` | Преобразует значения между ABI и внутренним `Value` |
-| [NativeFunction](../../../libs/fluora/include/fluora/native/nativeFunction.h) | Задаёт C++-интерфейс имени, арности и вызова |
-| [NativeFunctionRegistry](../../../libs/fluora/src/native/nativeFunctionRegistry.cpp) | Владеет функциями и ищет их по имени |
-| [Interpreter](../../../libs/fluora/src/runtime/interpreter.cpp) | Передаёт реестр в контекст отдельного запуска |
-| [ExpressionEvaluator](../../../libs/fluora/src/runtime/modules/expressionEvaluator.cpp) | Вычисляет аргументы и вызывает найденную функцию |
-| [CLI](../../../apps/fluora_cli/main.cpp) | Удерживает подготовленную программу и запускает её с реестром |
+| `Parser::parseFile` | Разделяет обычные и native-подключения по токену `Native` |
+| `ProgramLoader / LoadState` | Разрешает пути, устраняет повторные подключения, собирает AST, реестр и сведения об исходниках |
+| [NativeLibrary](../../../libs/fluora/src/native/loading/nativeLibrary.cpp) | Владеет handle ОС, находит точку входа, подготавливает пакет функций |
+| [NativePluginDescriptor](../../../libs/fluora/src/native/loading/nativePluginDescriptor.cpp) | Проверяет описатель, имена, размеры и обязательные возможности |
+| [NativeFunctionRegistry](../../../libs/fluora/src/native/functions/nativeFunctionRegistry.cpp) | Владеет пакетами обёрток и ищет функции по имени |
+| [PluginFunction](../../../libs/fluora/src/native/functions/pluginFunction.cpp) | Передаёт вызов активному сеансу |
+| [NativeRunSession](../../../libs/fluora/src/native/execution/nativeRunSession.cpp) | Владеет состоянием модулей, кадрами, значениями и ресурсами отдельного запуска |
+| [NativeHostServices](../../../libs/fluora/src/native/execution/nativeHostServices.cpp) | Проверяет контекст и предоставляет C-операции над значениями, ресурсами, callbacks и потоками |
+| `Interpreter / ExpressionEvaluator` | Запускает сеанс, вычисляет аргументы и передаёт результаты в обычное исполнение |
+| CLI и GUI | Удерживают и передают исполнителю весь `PreparedProgram` |
 
-Загрузка файлов и модулей остаётся задачей загрузчика, вычисление выражений — исполнителя. Для вызова не требуется новый вид AST: используется существующий `ast::Call`.
+## Подготовка и регистрация
 
-## Путь от текста к результату
+`using native` располагается до инструкций. Относительный путь отсчитывается от импортирующего файла; для текста без пути используется `LoadContext::baseDirectory`. Один канонический путь загружается один раз за подготовку. Native-модули открываются системным загрузчиком, а обычные `.flu` проходят обход зависимостей с обнаружением циклов.
+
+В Windows используются `LoadLibraryExW`, `GetProcAddress`, `FreeLibrary`; в POSIX — `dlopen(RTLD_NOW | RTLD_LOCAL)`, `dlsym`, `dlclose`. `CMAKE_DL_LIBS` подключает системную зависимость к `FluoraCore` без Qt.
+
+Конструктор `NativeLibrary` ищет `fluoraPluginInit` и проверяет описатель. При отказе handle освобождается. Проверяются версия 2, размеры, обязательные возможности, callbacks жизненного цикла, число экспортов, имена, арность и указатели функций. Неизвестные обязательные возможности запрещены, неизвестные необязательные игнорируются.
+
+`registerFunctions` создаёт весь пакет `PluginFunction` до публикации. Реестр проверяет конфликты с прежними пакетами, дубликаты внутри нового пакета и встроенные имена. Единственное перемещение владельца публикует пакет целиком: дефект поздней записи не оставляет ранние экспорты в реестре. После объединения AST загрузчик проверяет конфликты с объявлениями языка. Ошибка подготовки не возвращает частичный `PreparedProgram`.
+
+## Блок-схема загрузки нативной библиотеки
+
+Схема отражает текущий путь `using native` в `ProgramLoader`. Для читаемости
+процесс разделён на четыре последовательных этапа. Метки **А**, **Б** и **В**
+соединяют этапы по смыслу: выход с такой меткой продолжает одноимённый вход
+следующей схемы. Все схемы читаются сверху вниз; боковые ветви заканчиваются
+локально, без общих шин ошибок и обратных стрелок.
+
+
+В нижней строке каждого блока указаны файлы, выполняющие действие или проверку.
+Короткие имена сохраняют ширину схем; полные пути приведены ниже. В блоках
+ошибок проверки описателя указан `nativeLibrary.cpp`, поскольку именно там
+закрывается handle после исключения. `код плагина` означает реализацию
+`fluoraPluginInit` в подключаемой библиотеке.
+
+| Файл на схеме | Путь и назначение |
+|---|---|
+| `programLoader.cpp` | [loader/programLoader.cpp](../../../libs/fluora/src/loader/programLoader.cpp) — пути, повторы, обход подключений, сборка программы и контекст ошибок |
+| `loadState.h` | [loader/loadState.h](../../../libs/fluora/include/fluora/loader/loadState.h) — `LoadContext`, `PreparedProgram` и состояние загрузки |
+| `lexer.cpp` | [lexer/lexer.cpp](../../../libs/fluora/src/lexer/lexer.cpp) — преобразование исходного текста в токены |
+| `parser.cpp` | [parser/parser.cpp](../../../libs/fluora/src/parser/parser.cpp) — разбор `using native` |
+| `nativeLibrary.cpp` | [native/loading/nativeLibrary.cpp](../../../libs/fluora/src/native/loading/nativeLibrary.cpp) — открытие и закрытие модуля, поиск символа, подготовка обёрток |
+| `nativePluginDescriptor.cpp` | [native/loading/nativePluginDescriptor.cpp](../../../libs/fluora/src/native/loading/nativePluginDescriptor.cpp) — вызов точки входа и проверка описателя |
+| `pluginFunction.cpp` | [native/functions/pluginFunction.cpp](../../../libs/fluora/src/native/functions/pluginFunction.cpp) — обёртка экспортированной функции |
+| `nativeFunctionRegistry.cpp` | [native/functions/nativeFunctionRegistry.cpp](../../../libs/fluora/src/native/functions/nativeFunctionRegistry.cpp) — проверка и публикация пакета |
+| `код плагина` | Например, [nativeMath.cpp](../../../examples/fluora/native/nativeMath.cpp) — реализация `fluoraPluginInit` и таблица экспортов |
+
+Общий контракт описателя и точки входа определён в
+[abi/plugin.h](../../../libs/fluora/include/fluora/native/abi/plugin.h).
+Ошибки native-слоя представлены типом из
+[errors/nativeError.h](../../../libs/fluora/include/fluora/native/errors/nativeError.h),
+его реализация — [nativeError.cpp](../../../libs/fluora/src/native/errors/nativeError.cpp).
+Это вспомогательные файлы контракта, а не отдельные этапы загрузки.
+
+### 1. Разбор подключения и разрешение пути
 
 ```mermaid
-sequenceDiagram
-    participant CLI
-    participant Loader as ProgramLoader
-    participant Parser
-    participant Library as NativeLibrary
-    participant Plugin as Native-плагин
-    participant Runtime as Interpreter / ExpressionEvaluator
-    CLI->>Loader: load(source, sourcePath)
-    Loader->>Parser: parseFile(tokens)
-    Parser-->>Loader: imports + nativeImports + statements
-    Loader->>Library: открыть канонический путь
-    Library->>Plugin: fluoraPluginInitV1()
-    Plugin-->>Library: описатель и таблица функций
-    Library-->>Loader: функции добавлены в реестр
-    Loader-->>CLI: PreparedProgram
-    CLI->>Runtime: execute(statements, input, output, nativeFunctions)
-    Runtime->>Runtime: найти nativeSquare и проверить arity
-    Runtime->>Runtime: вычислить аргументы слева направо
-    Runtime->>Plugin: callback(args, count, result, error)
-    Plugin-->>Runtime: status + result
-    Runtime-->>CLI: вывод 9.0
+flowchart TD
+  P0(["Начало подготовки программы<br/>────────<br/>programLoader.cpp"]) --> P1["Определить каталог подключений:<br/>каталог исходного файла либо baseDirectory<br/>────────<br/>programLoader.cpp"]
+  P1 --> P2["Лексер и Parser::parseFile:<br/>разобрать using native и сохранить путь<br/>с признаком nativeImports<br/>────────<br/>lexer.cpp → parser.cpp"]
+  P2 --> P3["LoadState::loadImport:<br/>получить очередное native-подключение<br/>────────<br/>programLoader.cpp"]
+  P3 --> P4{"Путь относительный,<br/>а базовый каталог отсутствует?<br/>────────<br/>programLoader.cpp"}
+  P4 -->|Да| PE1(["Ошибка: для относительного пути<br/>нужен каталог подключений<br/>────────<br/>programLoader.cpp"])
+  P4 -->|Нет| P5["Для относительного пути добавить каталог;<br/>абсолютный путь использовать напрямую<br/>────────<br/>programLoader.cpp"]
+  P5 --> P6{"Путь содержит нулевой байт?<br/>────────<br/>programLoader.cpp"}
+  P6 -->|Да| PE2(["Ошибка: недопустимый путь<br/>────────<br/>programLoader.cpp"])
+  P6 -->|Нет| P7["fs::canonical:<br/>получить канонический путь<br/>────────<br/>programLoader.cpp"]
+  P7 --> P8{"Путь разрешён<br/>и указывает на обычный файл?<br/>────────<br/>programLoader.cpp"}
+  P8 -->|Нет| PE3(["Ошибка: файл не найден,<br/>недоступен или имеет другой тип<br/>────────<br/>programLoader.cpp"])
+  P8 -->|Да| P9{"Путь уже есть<br/>в nativeFiles?<br/>────────<br/>programLoader.cpp"}
+  P9 -->|Да| PS(["Пропустить повтор;<br/>продолжить обход подключений<br/>────────<br/>programLoader.cpp"])
+  P9 -->|Нет| PA(["А · Создать NativeLibrary<br/>────────<br/>nativeLibrary.cpp"])
 ```
 
-### Разбор директивы
+Контекст с одновременно заданными `sourcePath` и `baseDirectory` отклоняется
+до разбора программы. Ошибки лексера и парсера также прерывают подготовку.
+Канонический путь служит ключом повторных подключений в рамках одной подготовки,
+а не глобальным кешем процесса. Обычные `.flu`-подключения проходят отдельный
+обход с обнаружением циклов; native-файл как исходный текст не разбирается.
 
-Для строки `using native "./native_math.so"` лексер создаёт токены `Using`, `Native` и `String`, затем `EndOfFile`, если строка завершает файл без перевода строки. При наличии перевода строки перед `EndOfFile` появляется `Newline`. Парсер выбирает native-подключение по типу `TokenType::Native` после `Using`, без сравнения лексемы идентификатора.
+### 2. Открытие модуля и поиск точки входа
 
-`native` — отдельное регистрозависимое ключевое слово. Оно зарезервировано во всём исходнике: переменную или функцию с таким именем объявить нельзя. Лексер сопоставляет слово целиком, поэтому `nativeSquare`, `native1`, `_native` и `Native` остаются идентификаторами; содержимое строк не меняется.
+```mermaid
+flowchart TD
+  L0(["А · Конструктор NativeLibrary<br/>────────<br/>nativeLibrary.cpp"]) --> L1{"Путь абсолютный<br/>и без нулевых байтов?<br/>────────<br/>nativeLibrary.cpp"}
+  L1 -->|Нет| LE1(["Исключение invalid_argument;<br/>handle ещё не получен<br/>────────<br/>nativeLibrary.cpp"])
+  L1 -->|Да| L2["Открыть модуль системным загрузчиком<br/>Windows: LoadLibraryExW<br/>POSIX: dlopen<br/>────────<br/>nativeLibrary.cpp"]
+  L2 --> L3{"Получен handle модуля?<br/>────────<br/>nativeLibrary.cpp"}
+  L3 -->|Нет| LE2(["NativeError: ошибка загрузки;<br/>закрывать handle не требуется<br/>────────<br/>nativeLibrary.cpp"])
+  L3 -->|Да| L4["Найти символ fluoraPluginInit<br/>Windows: GetProcAddress<br/>POSIX: dlsym<br/>────────<br/>nativeLibrary.cpp"]
+  L4 --> L5{"Точка входа найдена?<br/>────────<br/>nativePluginDescriptor.cpp"}
+  L5 -->|Нет| LE3["Закрыть handle:<br/>FreeLibrary либо dlclose<br/>────────<br/>nativeLibrary.cpp"]
+  LE3 --> LE4(["NativeError: несовместимый модуль;<br/>передать ошибку загрузчику программы<br/>────────<br/>nativeLibrary.cpp"])
+  L5 -->|Да| L6["Вызвать fluoraPluginInit;<br/>получить указатель FluoraNativePlugin<br/>────────<br/>nativePluginDescriptor.cpp<br/>и код плагина"]
+  L6 --> LB(["Б · Проверить описатель ABI<br/>────────<br/>nativePluginDescriptor.cpp"])
+```
 
-`Parser::ParsedFile` содержит два параллельных массива: `imports` с путями и `nativeImports` с флагами соответствующих подключений. Сам `using` не становится исполняемой инструкцией. Директивы разрешены только до первой инструкции или объявления файла. `Parser::parse` отклоняет программу с подключениями и предлагает использовать загрузчик.
+Windows использует флаги `LOAD_LIBRARY_SEARCH_DLL_LOAD_DIR |
+LOAD_LIBRARY_SEARCH_DEFAULT_DIRS`, POSIX — `RTLD_NOW | RTLD_LOCAL`.
+Вызов `fluoraPluginInit` получает описатель; callback `start` на этом этапе
+не вызывается. Если получение или проверка описателя завершается исключением,
+конструктор закрывает уже открытый handle и повторно передаёт исключение.
 
-### Подготовка программы
+### 3. Проверка описателя и экспортов
 
-`ProgramLoader::load` создаёт отдельное состояние загрузки. Для каждого подключения `LoadState::loadImport`:
+```mermaid
+flowchart TD
+  D0(["Б · NativePluginDescriptor<br/>────────<br/>nativePluginDescriptor.cpp"]) --> D1{"Описатель не null;<br/>size достаточен;<br/>version равен 2?<br/>────────<br/>nativePluginDescriptor.cpp"}
+  D1 -->|Нет| DE1(["Отказ ABI;<br/>закрыть handle в NativeLibrary<br/>────────<br/>nativeLibrary.cpp"])
+  D1 -->|Да| D2{"reserved равен 0;<br/>обязателен SCALARS;<br/>нет неизвестных обязательных битов?<br/>────────<br/>nativePluginDescriptor.cpp"}
+  D2 -->|Нет| DE2(["Отказ совместимости;<br/>закрыть handle в NativeLibrary<br/>────────<br/>nativeLibrary.cpp"])
+  D2 -->|Да| D3{"Есть start и finish;<br/>functionCount не больше 4096;<br/>при ненулевом числе есть functions?<br/>────────<br/>nativePluginDescriptor.cpp"}
+  D3 -->|Нет| DE3(["Отказ: неполный описатель;<br/>закрыть handle в NativeLibrary<br/>────────<br/>nativeLibrary.cpp"])
+  D3 -->|Да| D4["Вычислить доступные возможности:<br/>объединить required и optional,<br/>оставить известные биты<br/>────────<br/>nativePluginDescriptor.cpp"]
+  D4 --> D5["Для каждого экспорта проверить:<br/>размер FluoraNativeFunction и invoke;<br/>arity не больше 4096;<br/>длину имени и указатель на его байты<br/>────────<br/>nativePluginDescriptor.cpp"]
+  D5 --> D6{"Все записи корректны?<br/>────────<br/>nativePluginDescriptor.cpp"}
+  D6 -->|Нет| DE4(["Отказ: неполный экспорт;<br/>закрыть handle в NativeLibrary<br/>────────<br/>nativeLibrary.cpp"])
+  D6 -->|Да| D7["Проверить имена всех экспортов:<br/>от 1 до 255 ASCII-символов;<br/>сначала буква или подчёркивание,<br/>далее также допустимы цифры;<br/>не ключевое слово и без повторов<br/>────────<br/>nativePluginDescriptor.cpp"]
+  D7 --> D8{"Все имена допустимы<br/>и уникальны внутри модуля?<br/>────────<br/>nativePluginDescriptor.cpp"}
+  D8 -->|Нет| DE5(["Отказ: недопустимое или повторное имя;<br/>закрыть handle в NativeLibrary<br/>────────<br/>nativeLibrary.cpp"])
+  D8 -->|Да| DC(["В · Модуль проверен;<br/>подготовить регистрацию<br/>────────<br/>nativePluginDescriptor.cpp"])
+```
 
-1. Определяет базовый каталог по файлу с директивой; для текста без пути используется `LoadContext::baseDirectory`.
-2. Канонизирует путь, отклоняет нулевые байты и проверяет наличие обычного файла.
-3. Для native-импорта проверяет `nativeFiles`: уже загруженный канонический путь пропускается.
-4. Создаёт `NativeLibrary` и регистрирует функции в `program.nativeFunctions`.
-5. Перемещает владельца модуля в `program.nativeLibraries` и запоминает путь.
+Проверки записей и их имён на схеме сгруппированы для чтения. В коде
+`NativePluginDescriptor` проверяет запись и имя вместе при последовательном
+обходе экспортов и останавливается на первой ошибке. Неизвестные необязательные
+возможности игнорируются. Число экспортов может быть нулевым.
 
-Обычные `.flu`-импорты проходят прежний обход через `FileLoadMachine` и стек `FileFrame`: повторы пропускаются, циклы отклоняются. Native-модуль не разбирается как исходник и сам не содержит директив Fluora.
+### 4. Регистрация и завершение подготовки программы
 
-После объединения AST загрузчик проверяет совпадения имён функций и структур с native-реестром. Ошибка подготовки прерывает `load`: вызывающий код не получает частично готовый `PreparedProgram`. Регистрации накапливаются последовательно во внутреннем состоянии, отдельного глобального реестра или кеша нет.
+```mermaid
+flowchart TD
+  R0(["В · NativeLibrary::registerFunctions<br/>────────<br/>nativeLibrary.cpp"]) --> R1["Создать Array владельцев PluginFunction<br/>для всех проверенных экспортов<br/>────────<br/>nativeLibrary.cpp<br/>pluginFunction.cpp"]
+  R1 --> R2["NativeFunctionRegistry::addPackage:<br/>создать временный пакет;<br/>проверить каждую обёртку и имя<br/>────────<br/>nativeFunctionRegistry.cpp"]
+  R2 --> R3{"Есть пустая обёртка,<br/>недопустимое или занятое имя?<br/>────────<br/>nativeFunctionRegistry.cpp"}
+  R3 -->|Да| RE1(["Отказ регистрации;<br/>временный пакет не публикуется;<br/>подготовка программы прерывается<br/>────────<br/>nativeFunctionRegistry.cpp<br/>programLoader.cpp"])
+  R3 -->|Нет| R4["Опубликовать весь пакет<br/>одним перемещением владельца<br/>────────<br/>nativeFunctionRegistry.cpp"]
+  R4 --> R5["Переместить NativeLibrary<br/>в program.nativeLibraries;<br/>добавить путь в nativeFiles<br/>────────<br/>programLoader.cpp"]
+  R5 --> R6["Продолжить обход остальных подключений;<br/>собрать общий AST и сведения об исходниках<br/>────────<br/>programLoader.cpp"]
+  R6 --> R7["Проверить имена функций и структур AST<br/>на конфликт с native-реестром<br/>────────<br/>programLoader.cpp"]
+  R7 --> R8{"Есть конфликт<br/>с объявлением языка?<br/>────────<br/>programLoader.cpp"}
+  R8 -->|Да| RE2(["Ошибка подготовки;<br/>частичный PreparedProgram не возвращается<br/>────────<br/>programLoader.cpp"])
+  R8 -->|Нет| R9(["Вернуть PreparedProgram:<br/>AST, реестр, владельцы библиотек<br/>и сведения об исходниках<br/>────────<br/>programLoader.cpp<br/>loadState.h"])
+```
 
-Диагностика ошибок открытия и регистрации содержит этап, путь модуля и цепочку подключений. Финальная проверка конфликта объявления использует метку основного исходника; точная позиция исходного объявления при этой проверке не хранится.
+Занятым считается имя из прежнего пакета, повтор в новом пакете либо встроенное
+имя `readLine`, `readNumber`, `readText` или `writeText`. Проверка всего пакета
+предшествует его публикации; ошибка позднего экспорта не публикует ранние.
+При любом исключении подготовки вызывающий код не получает частичную программу.
+`LoadState::fail` добавляет этап, путь и цепочку подключений; для `NativeError`
+из открытия или регистрации сохраняется исходный статус.
 
-### Открытие модуля
-
-`NativeLibrary` принимает абсолютный путь и сохраняет handle ОС. В Windows используются `LoadLibraryExW`, `GetProcAddress` и `FreeLibrary`; в POSIX-ветке — `dlopen` с `RTLD_NOW | RTLD_LOCAL`, `dlsym` и `dlclose`. Зависимости динамического загрузчика подключаются к `FluoraCore` через `CMAKE_DL_LIBS`, Qt для этого не нужен.
-
-Загрузчик ищет единственный символ `fluoraPluginInitV1` и вызывает его как `FluoraNativeInit`. Возвращённый описатель проверяется на:
-
-- ненулевой указатель;
-- `version == 1` и `size >= sizeof(FluoraNativePlugin)`;
-- `count <= 4096` и ненулевую таблицу при ненулевом числе функций;
-- наличие имени и callback у каждой функции.
-
-Для каждой записи создаётся `PluginFunction`. Она копирует имя и арность, сохраняет указатель callback и передаётся реестру через `UniquePtr<NativeFunction>`. Реестр дополнительно отклоняет пустые имена, дубликаты и имена встроенных функций ввода/вывода. Эти проверки предполагают корректные адреса в доверенном плагине: они не проверяют произвольную память и не изолируют сбой native-кода.
-
-`NativeLibrary::registerFunctions` добавляет записи последовательно. При прямом использовании этого метода ошибка поздней записи может оставить в переданном реестре ранее добавленные функции. В `ProgramLoader::load` такое состояние не выдаётся наружу: вся подготовка завершается исключением и её ресурсы освобождаются.
+На этом **загрузка и подготовка завершены**. При последующем исполнении
+`NativeRunSession` вызывает `start`, затем обслуживает native-вызовы и вызывает
+`finish` при завершении. Это отдельный жизненный цикл запуска: готовность
+`PreparedProgram` ещё не означает успешный `start`. Владельцы в программе
+удерживают handle до разрушения программы; выгрузка выполняется через
+`FreeLibrary` или `dlclose` после завершения использования модуля.
 
 ## Передача реестра исполнителю
-
-CLI сохраняет `PreparedProgram` на всё время исполнения и передаёт `nativeFunctions` явно. При встраивании в C++ используется тот же путь:
 
 ```cpp
 #include "fluora/loader/programLoader.h"
 #include "fluora/runtime/interpreter.h"
-
 #include <iostream>
 
 int main() {
   const auto program = minilang::ProgramLoader::load(
       "using native \"./native_math.so\"\nprint nativeSquare(3)",
       {.baseDirectory = "/path/to/plugins"});
-  Interpreter::execute(program.statements, std::cin, std::cout, program.nativeFunctions);
+  Interpreter::execute(program, std::cin, std::cout);
 }
 ```
 
-Путь и имя модуля в этом примере нужно заменить на свои. В варианте с `sourcePath` загрузчик требует существующий исходный файл и отсчитывает подключения от него; одновременно задавать `sourcePath` и `baseDirectory` нельзя.
+Путь заменяется на фактический каталог модуля. `PreparedProgram` содержит AST, native-реестр, владельцев библиотек и сведения об исходниках для диагностики. Перегрузки `execute` с одним AST создают пустой реестр; ручная перегрузка с реестром остаётся доступной для встраивания. Передача всей программы также сохраняет контекст исходных файлов в ошибках.
 
-`ExecutionContext::nativeFunctions` — заимствованный указатель на реестр, действующий только до завершения `execute`. Прежние перегрузки `execute` создают пустой реестр. Поэтому передача одних `program.statements` не делает загруженные native-функции доступными исполнителю.
+CLI передаёт входной и выходной потоки. GUI использует перегрузку с программой, выходом и наблюдателем, без входного потока. Обычный и пошаговый режимы проходят через `ExecutionObserver::run` с полным `PreparedProgram`. Пошаговый поток заканчивает работу до разрушения программы. Native-ввод при отсутствии входного потока возвращает ошибку контекста; вывод использует поток текущего запуска.
 
-Сам `NativeFunctionRegistry` также пригоден без динамической загрузки: встраивающее приложение может создать реализацию `NativeFunction`, передать её в `add` через `UniquePtr` и вызвать `execute` с этим реестром. Публичный C ABI нужен именно на границе динамического модуля.
+## Сеанс и вызов
 
-## Вызов функции
+`Interpreter` создаёт `NativeRunSession`, связывает его с `ExecutionContext` и запускает модули в порядке регистрации. Состояние `void*` принадлежит плагину; запись модуля сохраняется до вызова `start`, чтобы даже частично созданное состояние поступило в `finish`.
 
-`ExpressionEvaluator::visit(ast::Call)` сначала обрабатывает существующие встроенные функции, затем ищет имя в native-реестре, после него — среди структур и функций AST. Конфликты native-имён отклоняются при регистрации или проверке объявлений, поэтому этот порядок не используется для молчаливого переопределения функций.
+`ExpressionEvaluator` проверяет арность до вычисления аргументов. Аргументы вычисляются один раз слева направо и собираются в собственный `Array<Value>`. `PluginFunction` требует активный контекст запуска и передаёт вызов сеансу. Новый кадр преобразует аргументы в `FluoraValueId`; callback получает состояние модуля, таблицу хоста, идентификаторы сеанса и кадра, аргументы и выход результата. После успешного статуса хост проверяет и копирует значение результата, затем удаляет временные значения кадра.
 
-Для найденной native-функции исполнитель проверяет `arity()` до вычисления аргументов. При совпадении он вычисляет каждое дерево аргумента ровно один раз, слева направо, складывает результаты в собственный `Array<Value>` и вызывает `invoke`. Возвращённое значение попадает в `lastValue` и далее участвует в обычном вычислении выражения.
+`NativeValueStore` хранит значения и проверяет типы, принадлежность, глубину и бюджет. `retain` создаёт удержанную запись, `release` освобождает её. Массивы содержат скаляры; структуры создаются через общую фабрику по объявлениям языка. `NativeResourceStore` отвечает за идентичность ресурсов и однократное уничтожение состояния, включая алиасы. Внутренние `Value`, `Array`, `Dict` и `UniquePtr` через ABI не передаются.
 
-`PluginFunction::invoke` переводит скалярные `Value` в `Array<FluoraNativeValue>`. Число и bool копируются, строка аргумента передаётся как указатель и длина. Для пустого набора аргументов callback получает `nullptr` и `count == 0`. Массивы, структуры и служебные значения отклоняются.
+Шлюз хоста держит рекурсивную блокировку при поиске сеанса и выполнении операции. Проверяются поток запуска, активный кадр, возможности модуля и допустимость операции в текущей фазе. Обратный вызов `callFunction` использует исполнитель того же запуска, допускает вложенный native-вызов и ограничивает глубину. Байты, возвращённые хостом, хранятся до конца породившего их кадра, включая вложенные вызовы.
 
-Перед callback поле `result.type` получает значение `UINT32_MAX`. Если плагин вернул успех, но не записал поддержанный тег, хост сообщит ошибку типа результата. Ненулевой статус превращается в `std::runtime_error` с именем функции и скопированным сообщением. При успехе число и bool преобразуются в `Value`, строка копируется в `std::string`. Для bool результата допустимы только `0` и `1`.
+Таблица живых сеансов использует `Dict` под `UniquePtr`. Первая регистрация публикует полностью готовую таблицу; уничтожение последнего сеанса освобождает её буферы. Она не оставляет постоянных выделений после обычной программы. Идентификаторы сеансов не переиспользуются; обращение после завершения или из другого потока отклоняется.
 
-События наблюдателя и обработка исключений проходят через обычный `ExpressionEvaluator::evaluate`. Вызов native-функции не создаёт кадр функции языка и не предоставляет callback доступ к окружению Fluora.
+## Владение, завершение и ошибки
 
-## Владение и освобождение
+`PreparedProgram` удерживает библиотеки дольше реестра и AST. Обёртки и описатели заимствуют адреса кода и таблиц модуля; модуль нельзя выгружать во время исполнения. При ручном связывании реестр разрушается раньше библиотеки.
 
-```text
-PreparedProgram
-  ├─ nativeLibraries: Array<UniquePtr<NativeLibrary>> → handles ОС
-  ├─ nativeFunctions: NativeFunctionRegistry
-  │    └─ Dict<string, UniquePtr<NativeFunction>> → PluginFunction → callback в модуле
-  ├─ tokens
-  └─ statements → AST
+`NativeRunSession` владеет состоянием одного запуска: кадрами, хранилищем значений и записями ресурсов. При успехе и исключении сначала закрываются ресурсы в обратном порядке создания, затем вызывается `finish` модулей в обратном порядке запуска. Очистка идемпотентна; вторичные ошибки сохраняются рядом с основной, а не скрывают её. Удержанные значения удаляются при завершении модуля.
 
-ExecutionContext → заимствованный указатель на nativeFunctions
-```
+`NativeError` сохраняет категорию, исходный статус, сообщение и ошибки очистки. Сообщения копируются до завершения соответствующего кадра. Неизвестные статусы нормализуются в категорию внешней ошибки. Наблюдатель получает обычные события вычисления выражений; native callbacks не заменяют семантику языка.
 
-`Array` хранит владельцев модулей и аргументы, `Dict` обеспечивает поиск функций и учёт загруженных путей, `UniquePtr` задаёт единственного владельца ресурсов. Внутренние контейнеры не пересекают C ABI.
+## Проверки и границы
 
-Поля `PreparedProgram` разрушаются в обратном порядке объявления: сначала AST и токены, затем реестр с обёртками, затем модули. Так callback не остаётся доступным в реестре после выгрузки его кода. При ошибке загрузки локальные владельцы и частичная программа также освобождаются. Внутренние обёртки не вызывают callback плагина при разрушении; отдельной операции завершения плагина текущий ABI не содержит.
+Unit-тесты в `libs/fluora/tests/advanced/Native*Tests.cpp` проверяют регистрацию, загрузку, описатели, значения, ресурсы, сеансы, callbacks, ввод/вывод и диагностику. `MiniLangArrayFailure.ReleasesPartialArrayOnElementError` проверяет освобождение памяти при ошибке обычной программы. `NativeMathTests` проверяет пример через таблицу хоста.
 
-Если `NativeLibrary` и реестр создаются вручную, вызывающий код обязан сохранить библиотеку до завершения всех вызовов и разрушить реестр раньше неё. Один экземпляр библиотеки нельзя освобождать во время активного callback.
-
-Таблицы описателей принадлежат плагину и живут до его выгрузки. Указатели аргументов заимствуются только на время callback. Строки результата и ошибки остаются действительными до следующего вызова и копируются хостом сразу после возврата. Подробный контракт приведён в [руководстве](../../fluora/native-libraries.md#контракт-abi-v1).
-
-## Проверки и границы текущей реализации
-
-| Исходник | Что проверяет |
-|---|---|
-| [NativeFunctionTests.cpp](../../../libs/fluora/tests/advanced/NativeFunctionTests.cpp) | Регистрацию, вызовы, арность, порядок аргументов, конфликты и независимость запусков |
-| [NativeLibraryTests.cpp](../../../libs/fluora/tests/advanced/NativeLibraryTests.cpp) | Загрузку тестового модуля, скалярные результаты, ошибки версии и точки входа, разбор и разрешение native-импортов |
-| [NativeMathTests.cpp](../../../examples/fluora/native/tests/NativeMathTests.cpp) | Прямой вызов `nativeSquare`, результат `9`, ошибки арности и типа |
-
-Текущая интеграция подключена к CLI. GUI не передаёт подготовленный native-реестр исполнителю. Поддержка ABI не означает совместимость бинарников разных ОС или архитектур; проверка указателей произвольного машинного кода, изоляция процесса, автоматическая синхронизация callbacks и вызов произвольных C-функций в эту реализацию не входят.
+ABI рассчитан на доверенные плагины той же ОС и архитектуры. Он не проверяет произвольные адреса машинного кода и не изолирует модуль от процесса. Синхронизация глобального изменяемого состояния плагина остаётся ответственностью автора. Произвольные функции C требуют обёртки с описанным контрактом.
