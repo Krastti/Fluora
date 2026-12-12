@@ -6,6 +6,7 @@
 #include "smart_pointers/UniquePtr.h"
 #include "fluora/ast/expressionTree.h"
 
+#include <cstddef>
 #include <string>
 
 namespace ast {

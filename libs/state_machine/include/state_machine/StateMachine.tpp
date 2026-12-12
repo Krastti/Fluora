@@ -21,6 +21,30 @@ StateMachine<State, Event>::StateMachine(const State& initialState)
 }
 
 template<typename State, typename Event>
+StateMachine<State, Event>::Cursor::Cursor(const StateMachine& machine)
+    : machine(machine), currentState(machine.initialState) {}
+
+template<typename State, typename Event>
+bool StateMachine<State, Event>::Cursor::step(const Event& event) {
+  return machine.stepFrom(currentState, event);
+}
+
+template<typename State, typename Event>
+State StateMachine<State, Event>::Cursor::getCurrentState() const {
+  return currentState;
+}
+
+template<typename State, typename Event>
+void StateMachine<State, Event>::Cursor::reset() {
+  currentState = machine.initialState;
+}
+
+template<typename State, typename Event>
+auto StateMachine<State, Event>::makeCursor() const & -> Cursor {
+  return Cursor(*this);
+}
+
+template<typename State, typename Event>
 void StateMachine<State, Event>::addTransition(const State& from, const State& to, const Event& event) {
   Array<Event> events;
 

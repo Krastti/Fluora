@@ -6,6 +6,7 @@
 #include "fluora/ast/localSlot.h"
 #include "fluora/lexer/tokenType.h"
 
+#include <cstddef>
 #include <string>
 
 template<typename Node> class BinaryTreeBase;

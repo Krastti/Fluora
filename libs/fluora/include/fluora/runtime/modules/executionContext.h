@@ -47,7 +47,7 @@ struct ExecutionContext {
   NativeRunSession* nativeSession = nullptr;
   bool nativeInputAvailable = true;
   const Dict<const void*, std::string>* sources = nullptr;
-  // Заимствует путь из неизменяемой таблицы PreparedProgram на время запуска.
+  // Заимствует путь из неизменяемой таблицы PreparedProgram на время запуска
   std::string_view source;
   Environment environment;
 

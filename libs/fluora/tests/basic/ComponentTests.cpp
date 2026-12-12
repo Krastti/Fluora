@@ -161,6 +161,31 @@ TEST_F(BasicRuntime, EvaluatesLiteral) {
   EXPECT_EQ(std::get<double>(expressions.evaluate(literal)), 2.0);
 }
 
+TEST_F(BasicRuntime, ReadsFieldThroughDerivedIdentifierWithAndWithoutObserver) {
+  struct Alias : ast::Identifier {
+    Alias() : ast::Identifier("missing"), target("point") {}
+    void accept(ast::ExprVisitor& visitor) const override { target.accept(visitor); }
+    ast::Identifier target;
+  };
+  struct Observer : minilang::RuntimeObserver {
+    void enterStatement(const ast::Statement&) override {}
+    void enterExpression(const ast::Expr&) override {}
+    void leaveCall(const minilang::Value*) override {}
+  } observer;
+
+  minilang::StructValue point(UniquePtr<minilang::StructInstance>(new minilang::StructInstance{}));
+  point.get().fields.insert("x", 7.0);
+  context.environment.assign("point", point);
+  minilang::ExecutionContext observedContext(input, output, &observer);
+  observedContext.environment.assign("point", std::move(point));
+  minilang::ExpressionEvaluator observedExpressions(observedContext);
+
+  const auto field = ast::ExpressionTree::makeField(
+    ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new Alias)), "x");
+  EXPECT_EQ(std::get<double>(expressions.evaluate(*field.getRoot())), 7.0);
+  EXPECT_EQ(std::get<double>(observedExpressions.evaluate(*field.getRoot())), 7.0);
+}
+
 TEST_F(BasicRuntime, NumericLiteralIgnoresGlobalLocale) {
   struct CommaPunctuation : std::numpunct<char> {
     char do_decimal_point() const override { return ','; }
