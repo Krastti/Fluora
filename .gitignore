@@ -3,7 +3,10 @@ cmake-build-debug
 tmp
 .codegraph
 .agents
-.specify
+/.specify/*
+!/.specify/memory/
+/.specify/memory/*
+!/.specify/memory/constitution.md
 docs/coursework/reports/
 TEMPLATE.md
 docs/specs

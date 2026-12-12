@@ -14,20 +14,20 @@ private:
   [[nodiscard]] bool stepFrom(State& state, const Event& event) const;
   [[nodiscard]] static bool containsEvent(const Array<Event>& events, const Event& event);
 public:
-  // Хранит своё состояние и заимствует таблицу переходов автомата.
+  // Хранит своё состояние и заимствует автомат, который должен жить дольше курсора
   class Cursor {
     friend class StateMachine;
     const StateMachine& machine;
     State currentState;
 
-    explicit Cursor(const StateMachine& machine) : machine(machine), currentState(machine.initialState) {}
+    explicit Cursor(const StateMachine& machine);
   public:
-    [[nodiscard]] bool step(const Event& event) { return machine.stepFrom(currentState, event); }
-    [[nodiscard]] State getCurrentState() const { return currentState; }
-    void reset() { currentState = machine.initialState; }
+    [[nodiscard]] bool step(const Event& event);
+    [[nodiscard]] State getCurrentState() const;
+    void reset();
   };
 
-  [[nodiscard]] Cursor makeCursor() const & { return Cursor(*this); }
+  [[nodiscard]] Cursor makeCursor() const &;
   Cursor makeCursor() const && = delete;
 
   // Регистрация начального состояния и установка его как текущего

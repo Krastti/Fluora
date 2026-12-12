@@ -274,10 +274,15 @@ Value ExpressionEvaluator::applyNumericOperation(const TokenType operation, cons
 }
 
 const Value& ExpressionEvaluator::evaluateObject(const ast::Expr& expression, Value& owner) {
-  if (const auto* name = dynamic_cast<const ast::Identifier*>(&expression)) return lookupIdentifier(*name);
-  if (const auto* field = dynamic_cast<const ast::FieldAccess*>(&expression)) {
-    if (!field->object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
-    return lookupField(evaluateObject(*field->object(), owner), field->field);
+  // Наследники могут переопределять accept, поэтому вычисляем их через посетителя
+  const auto& kind = typeid(expression);
+  if (kind == typeid(ast::Identifier)) {
+    return lookupIdentifier(static_cast<const ast::Identifier&>(expression));
+  }
+  if (kind == typeid(ast::FieldAccess)) {
+    const auto& field = static_cast<const ast::FieldAccess&>(expression);
+    if (!field.object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
+    return lookupField(evaluateObject(*field.object(), owner), field.field);
   }
   owner = evaluate(expression);
   return owner;

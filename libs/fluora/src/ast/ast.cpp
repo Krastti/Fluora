@@ -31,7 +31,7 @@ bool parseNumberLiteral(const std::string& text, Number& number) {
 
 Optional<double> decodeNumberLiteral(const std::string& lexeme) {
   double number = 0.0;
-  // Ошибка остаётся отложенной до вычисления узла.
+  // Ошибка остаётся отложенной до вычисления узла
   if (!parseNumberLiteral(lexeme, number) || !std::isfinite(number)) return {};
   return Optional<double>{number};
 }

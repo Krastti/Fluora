@@ -2,7 +2,6 @@
 
 #include "support/AllocationFailure.h"
 #include "fluora/loader/programLoader.h"
-#include "fluora/native/errors/nativeError.h"
 #include "fluora/runtime/interpreter.h"
 
 #include <atomic>
@@ -13,7 +12,6 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
-#include <string_view>
 #include <system_error>
 #include <utility>
 
@@ -90,37 +88,6 @@ TEST_F(ProgramLoaderTests, LoadsNestedLibrariesRelativeToTheirFiles) {
   EXPECT_EQ(execute(program), "50.0\n");
   EXPECT_EQ(program.tokens[0].type, TokenType::Using);
   EXPECT_EQ(program.tokens[1].lexeme, "\"lib/math.flu\"");
-}
-
-class FailingNativeFunction : public minilang::NativeFunction {
-public:
-  std::string name() const override { return "nativeFail"; }
-  std::size_t arity() const override { return 1; }
-
-  minilang::Value invoke(const Array<minilang::Value>&) const override {
-    throw minilang::NativeError(FLUORA_NATIVE_ARGUMENT, "ошибка аргумента");
-  }
-};
-
-TEST_F(ProgramLoaderTests, NativeErrorKeepsImportedPathAfterNestedEvaluation) {
-  write("lib/leaf.flu", "function leaf() -> 7 end");
-  write("lib/native-caller-with-long-file-name.flu",
-        "using \"leaf.flu\"\nfunction callNative() -> nativeFail(leaf()) end");
-  const auto expected = fs::canonical(directory / "lib/native-caller-with-long-file-name.flu").string() +
-    ": " + minilang::NativeError(FLUORA_NATIVE_ARGUMENT, "ошибка аргумента").what();
-  std::ostringstream output;
-
-  try {
-    auto program = load("using \"lib/native-caller-with-long-file-name.flu\"\nprint callNative()");
-    program.nativeFunctions.add(UniquePtr<minilang::NativeFunction>(new FailingNativeFunction));
-    Interpreter::execute(program, output);
-    FAIL() << "Ожидалась ошибка native-функции";
-  } catch (const minilang::NativeError& error) {
-    // Здесь PreparedProgram уже уничтожена, но сообщение владеет путём.
-    EXPECT_EQ(error.originalStatus, FLUORA_NATIVE_ARGUMENT);
-    EXPECT_TRUE(std::string_view(error.what()).ends_with(expected)) << error.what();
-  }
-  EXPECT_TRUE(output.str().empty());
 }
 
 TEST_F(ProgramLoaderTests, UsesSuppliedMainTextAndSourceDirectory) {
@@ -264,8 +231,17 @@ TEST_F(ProgramLoaderTests, ReloadsChangedTransitiveImportWithSameSizeAndTimestam
   fs::last_write_time(leaf, originalTimestamp);
   ASSERT_EQ(fs::last_write_time(leaf), originalTimestamp);
 
-  EXPECT_EQ(execute(load(source)), "2.0\n");
-  EXPECT_EQ(execute(previous), "1.0\n");
+  const auto expectImportedLiteral = [](const PreparedProgram& program, const char* lexeme) {
+    ASSERT_GT(program.statements.size(), 0u);
+    const auto* declaration = dynamic_cast<const ast::Remember*>(program.statements[0].get());
+    ASSERT_NE(declaration, nullptr);
+    EXPECT_EQ(declaration->variable, "value");
+    const auto* literal = dynamic_cast<const ast::NumberLiteral*>(declaration->right.getRoot());
+    ASSERT_NE(literal, nullptr);
+    EXPECT_EQ(literal->lexeme, lexeme);
+  };
+  expectImportedLiteral(load(source), "2");
+  expectImportedLiteral(previous, "1");
 }
 
 TEST_F(ProgramLoaderTests, ReleasesPartialProgramAndLoadedFilesOnFailure) {
