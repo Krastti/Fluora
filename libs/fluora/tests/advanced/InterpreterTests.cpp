@@ -37,6 +37,25 @@ TEST(InterpreterTests, CalculatesIntegerRemainderWithTruncatingSignRules) {
             "2.0\n-2.0\n2.0\n-2.0\n");
 }
 
+TEST(InterpreterTests, EvaluatesPreparedSignedFractionInsideLoop) {
+  EXPECT_EQ(runProgram("remember x = 1\nfor i in range(8)\n x += -0.125\nend\nprint x"),
+            "0.0\n");
+}
+
+TEST(InterpreterTests, ReportsInvalidNumericLiteralOnlyWhenExecuted) {
+  const std::string tooLarge(400, '9');
+  const auto program = "when 1 == 0\nprint " + tooLarge + "\nend\nprint 1";
+  EXPECT_EQ(runProgram(program), "1.0\n");
+  const auto statements = parseProgram("print " + tooLarge);
+  std::ostringstream output;
+  try {
+    Interpreter{}.execute(statements, output);
+    FAIL() << "Ожидалась ошибка числового литерала";
+  } catch (const std::invalid_argument& error) {
+    EXPECT_EQ(std::string(error.what()), "Ошибка выполнения: некорректное число: " + tooLarge);
+  }
+}
+
 TEST(InterpreterTests, RejectsRemainderByZero) {
   try {
     runProgram("print 7 % 0");

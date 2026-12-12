@@ -26,24 +26,6 @@
 namespace minilang {
 
 namespace {
-// Сохраняем быстрый разбор там, где он доступен, и поддерживаем libc++ без from_chars для double
-template<typename Number>
-bool parseNumberLiteral(const std::string& text, Number& number) {
-  if (text.empty() || text.front() == '+') return false;
-  if constexpr (requires { std::from_chars(text.data(), text.data() + text.size(), number); }) {
-    const char* end = text.data() + text.size();
-    const auto result = std::from_chars(text.data(), end, number);
-    return result.ec == std::errc{} && result.ptr == end;
-  } else {
-    std::istringstream input(text);
-    input.imbue(std::locale::classic());
-    input >> std::noskipws >> number;
-    if (!input || !input.eof()) return false;
-    // Ненулевая мантисса не должна незаметно округляться в ноль при выходе за диапазон
-    return number != 0 || text.find_first_of("123456789") >= text.find_first_of("eE");
-  }
-}
-
 double numericAccumulatorOperand(const Value& operand) {
   const auto* number = std::get_if<double>(&operand);
   if (!number) throw std::invalid_argument("Ошибка выполнения: составное присваивание ожидает число");
@@ -315,11 +297,11 @@ void ExpressionEvaluator::visit(const ast::FieldAccess& node) {
 }
 
 void ExpressionEvaluator::visit(const ast::NumberLiteral& node) {
-  double number = 0.0;
-  if (!parseNumberLiteral(node.lexeme, number) || !std::isfinite(number)) {
+  const auto& number = node.number();
+  if (!number.has_value()) {
     throw std::invalid_argument("Ошибка выполнения: некорректное число: " + node.lexeme);
   }
-  lastValue = Value{number};
+  lastValue = Value{number.value()};
 }
 
 const Value& ExpressionEvaluator::lookupIdentifier(const ast::Identifier& node) const {
