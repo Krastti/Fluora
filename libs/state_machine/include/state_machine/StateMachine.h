@@ -11,8 +11,24 @@ private:
   State initialState;
   State currentState;
 
+  [[nodiscard]] bool stepFrom(State& state, const Event& event) const;
   [[nodiscard]] static bool containsEvent(const Array<Event>& events, const Event& event);
 public:
+  // Хранит своё состояние и заимствует таблицу переходов автомата.
+  class Cursor {
+    friend class StateMachine;
+    const StateMachine& machine;
+    State currentState;
+
+    explicit Cursor(const StateMachine& machine) : machine(machine), currentState(machine.initialState) {}
+  public:
+    [[nodiscard]] bool step(const Event& event) { return machine.stepFrom(currentState, event); }
+    [[nodiscard]] State getCurrentState() const { return currentState; }
+    void reset() { currentState = machine.initialState; }
+  };
+
+  [[nodiscard]] Cursor makeCursor() const & { return Cursor(*this); }
+  Cursor makeCursor() const && = delete;
 
   // Регистрация начального состояния и установка его как текущего
   explicit StateMachine(const State& initialState);

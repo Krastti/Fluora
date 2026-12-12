@@ -3,7 +3,39 @@
 #include "fluora/ast/statements.h"
 #include "fluora/ast/visitors.h"
 
+#include <charconv>
+#include <cmath>
+#include <locale>
+#include <sstream>
+#include <system_error>
 #include <utility>
+
+namespace {
+// Сохраняем быстрый разбор там, где он доступен, и поддерживаем libc++ без from_chars для double
+template<typename Number>
+bool parseNumberLiteral(const std::string& text, Number& number) {
+  if (text.empty() || text.front() == '+') return false;
+  if constexpr (requires { std::from_chars(text.data(), text.data() + text.size(), number); }) {
+    const char* end = text.data() + text.size();
+    const auto result = std::from_chars(text.data(), end, number);
+    return result.ec == std::errc{} && result.ptr == end;
+  } else {
+    std::istringstream input(text);
+    input.imbue(std::locale::classic());
+    input >> std::noskipws >> number;
+    if (!input || !input.eof()) return false;
+    // Ненулевая мантисса не должна незаметно округляться в ноль при выходе за диапазон
+    return number != 0 || text.find_first_of("123456789") >= text.find_first_of("eE");
+  }
+}
+
+Optional<double> decodeNumberLiteral(const std::string& lexeme) {
+  double number = 0.0;
+  // Ошибка остаётся отложенной до вычисления узла.
+  if (!parseNumberLiteral(lexeme, number) || !std::isfinite(number)) return {};
+  return Optional<double>{number};
+}
+}
 
 namespace ast {
 
@@ -28,7 +60,8 @@ void FieldAssignment::accept(StatementVisitor& visitor) const {
   visitor.visit(*this);
 }
 
-NumberLiteral::NumberLiteral(std::string lexeme) : lexeme(std::move(lexeme)) {}
+NumberLiteral::NumberLiteral(std::string lexeme)
+  : lexeme(std::move(lexeme)), parsedNumber(decodeNumberLiteral(this->lexeme)) {}
 
 StringLiteral::StringLiteral(std::string lexeme) : lexeme(std::move(lexeme)) {}
 

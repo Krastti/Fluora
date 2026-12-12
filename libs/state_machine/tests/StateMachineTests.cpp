@@ -50,6 +50,25 @@ TEST(StateMachineTests, FollowsTransitionsAndResets) {
   EXPECT_TRUE(machine.step(Event::Letter));
 }
 
+TEST(StateMachineTests, KeepsCursorStatesIndependentWithSharedTransitions) {
+  StateMachine<State, Event> machine(State::Start);
+  machine.addTransition(State::Start, State::Reading, Event::Letter);
+  machine.addTransition(State::Reading, State::Done, Event::End);
+
+  const auto& transitions = machine;
+  auto first = transitions.makeCursor();
+  auto second = transitions.makeCursor();
+  ASSERT_TRUE(first.step(Event::Letter));
+  EXPECT_FALSE(second.step(Event::End));
+  EXPECT_EQ(machine.getCurrentState(), State::Start);
+  ASSERT_TRUE(first.step(Event::End));
+  ASSERT_TRUE(second.step(Event::Letter));
+
+  first.reset();
+  EXPECT_EQ(first.getCurrentState(), State::Start);
+  EXPECT_EQ(second.getCurrentState(), State::Reading);
+}
+
 TEST(StateMachineTests, PreservesBothEventsForSameDestination) {
   StateMachine<State, Event> machine(State::Start);
   machine.addTransition(State::Start, State::Reading, Event::Letter);

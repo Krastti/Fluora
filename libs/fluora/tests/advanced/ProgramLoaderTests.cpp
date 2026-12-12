@@ -252,10 +252,28 @@ TEST_F(ProgramLoaderTests, ReloadsFilesAfterSuccessAndFailure) {
   EXPECT_EQ(execute(load("using \"a.flu\"\nprint f()")), "3.0\n");
 }
 
+TEST_F(ProgramLoaderTests, ReloadsChangedTransitiveImportWithSameSizeAndTimestamp) {
+  write("lib/wrapper.flu", "using \"leaf.flu\"\nfunction answer() -> value end");
+  write("lib/leaf.flu", "const value = 1");
+  const auto leaf = directory / "lib" / "leaf.flu";
+  const auto originalTimestamp = fs::last_write_time(leaf);
+  const std::string source = "using \"lib/wrapper.flu\"\nprint answer()";
+  const auto previous = load(source);
+
+  write("lib/leaf.flu", "const value = 2");
+  fs::last_write_time(leaf, originalTimestamp);
+  ASSERT_EQ(fs::last_write_time(leaf), originalTimestamp);
+
+  EXPECT_EQ(execute(load(source)), "2.0\n");
+  EXPECT_EQ(execute(previous), "1.0\n");
+}
+
 TEST_F(ProgramLoaderTests, ReleasesPartialProgramAndLoadedFilesOnFailure) {
   write("good.flu", "function square(x) -> x * x end");
   write("bad.flu", "function f() -> 1 end\nfunction broken() -> end");
   const std::string source = "using \"good.flu\"\nusing \"bad.flu\"\nprint 1";
+  // Общие таблицы лексера и парсера живут дольше одной загрузки.
+  (void)load("");
   std::ptrdiff_t balance = 0;
   bool failed = false;
   {
@@ -270,6 +288,8 @@ TEST_F(ProgramLoaderTests, ReleasesPartialProgramAndLoadedFilesOnFailure) {
 TEST_F(ProgramLoaderTests, ReleasesPreparedProgramAfterSuccess) {
   write("a.flu", "function f() -> 1 end");
   const std::string source = "using \"a.flu\"\nprint f()";
+  // Общие таблицы лексера и парсера живут дольше одной загрузки.
+  (void)load("");
   std::ptrdiff_t balance = 0;
   {
     test::TrackAllocations guard(balance);

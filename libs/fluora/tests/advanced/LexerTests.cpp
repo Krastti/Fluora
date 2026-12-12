@@ -90,6 +90,16 @@ TEST(LexerTests, RejectsUnsupportedCharactersAndIncompleteOperators) {
   }
 }
 
+TEST(LexerTests, TokenizesFreshInputAfterAnIncompleteNumber) {
+  EXPECT_THROW(Lexer::tokenize("1."), std::invalid_argument);
+  const auto tokens = Lexer::tokenize("2\r\n");
+  ASSERT_EQ(tokens.size(), 3u);
+  EXPECT_EQ(tokens[0].type, TokenType::Number);
+  EXPECT_EQ(tokens[0].lexeme, "2");
+  EXPECT_EQ(tokens[1].type, TokenType::Newline);
+  EXPECT_EQ(tokens[2].type, TokenType::EndOfFile);
+}
+
 TEST(LexerTests, TokenizesDecimalsAndUpdateOperators) {
   const auto tokens = Lexer::tokenize("0.25++ -- += -= -> + -");
   const Token expected[] = {

@@ -26,31 +26,14 @@
 namespace minilang {
 
 namespace {
-// Сохраняем быстрый разбор там, где он доступен, и поддерживаем libc++ без from_chars для double
-template<typename Number>
-bool parseNumberLiteral(const std::string& text, Number& number) {
-  if (text.empty() || text.front() == '+') return false;
-  if constexpr (requires { std::from_chars(text.data(), text.data() + text.size(), number); }) {
-    const char* end = text.data() + text.size();
-    const auto result = std::from_chars(text.data(), end, number);
-    return result.ec == std::errc{} && result.ptr == end;
-  } else {
-    std::istringstream input(text);
-    input.imbue(std::locale::classic());
-    input >> std::noskipws >> number;
-    if (!input || !input.eof()) return false;
-    // Ненулевая мантисса не должна незаметно округляться в ноль при выходе за диапазон
-    return number != 0 || text.find_first_of("123456789") >= text.find_first_of("eE");
-  }
-}
-
 double numericAccumulatorOperand(const Value& operand) {
   const auto* number = std::get_if<double>(&operand);
   if (!number) throw std::invalid_argument("Ошибка выполнения: составное присваивание ожидает число");
   return *number;
 }
 
-Value& lookupField(Value& object, const std::string& field,
+template<typename Object>
+auto& lookupField(Object& object, const std::string& field,
                    const bool allowUninitialized = false) {
   auto* structure = std::get_if<minilang::StructValue>(&object);
   if (!structure) throw std::invalid_argument("Ошибка выполнения: поле доступно только у структуры");
@@ -290,18 +273,35 @@ Value ExpressionEvaluator::applyNumericOperation(const TokenType operation, cons
   }
 }
 
+const Value& ExpressionEvaluator::evaluateObject(const ast::Expr& expression, Value& owner) {
+  if (const auto* name = dynamic_cast<const ast::Identifier*>(&expression)) return lookupIdentifier(*name);
+  if (const auto* field = dynamic_cast<const ast::FieldAccess*>(&expression)) {
+    if (!field->object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
+    return lookupField(evaluateObject(*field->object(), owner), field->field);
+  }
+  owner = evaluate(expression);
+  return owner;
+}
+
 void ExpressionEvaluator::visit(const ast::FieldAccess& node) {
   if (!node.object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
-  Value object = evaluate(*node.object());
-  lastValue = lookupField(object, node.field);
+  // Читает поле объекта; с наблюдателем вычисляет объект через evaluate, чтобы сохранить события вложенных выражений
+  // Без наблюдателя проходит цепочку по ссылкам и копирует в lastValue только итоговое поле
+  if (context.observer) {
+    Value object = evaluate(*node.object());
+    lastValue = lookupField(object, node.field);
+    return;
+  }
+  Value owner;
+  lastValue = lookupField(evaluateObject(*node.object(), owner), node.field);
 }
 
 void ExpressionEvaluator::visit(const ast::NumberLiteral& node) {
-  double number = 0.0;
-  if (!parseNumberLiteral(node.lexeme, number) || !std::isfinite(number)) {
+  const auto& number = node.number();
+  if (!number.has_value()) {
     throw std::invalid_argument("Ошибка выполнения: некорректное число: " + node.lexeme);
   }
-  lastValue = Value{number};
+  lastValue = Value{number.value()};
 }
 
 const Value& ExpressionEvaluator::lookupIdentifier(const ast::Identifier& node) const {

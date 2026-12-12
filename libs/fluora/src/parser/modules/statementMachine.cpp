@@ -118,12 +118,11 @@ Event classifyStatement(const TokenType type) {
 }
 }
 
-StatementParser::StatementParser(ParseContext& context, ExpressionParser& expressions)
-  : statementMachine(State::Start), context(context), expressions(expressions) {
-  const auto addAction = [this](const State action, const Event event) {
-    statementMachine.addTransition(State::Start, action, event);
-    statementMachine.addTransition(State::Body, action, event);
-
+StatementParser::Machine StatementParser::makeStatementMachine() {
+  Machine transitions(State::Start);
+  const auto addAction = [&transitions](const State action, const Event event) {
+    transitions.addTransition(State::Start, action, event);
+    transitions.addTransition(State::Body, action, event);
   };
   addAction(State::Declaration, Event::Declaration);
   addAction(State::ConstantDeclaration, Event::ConstantDeclaration);
@@ -138,12 +137,21 @@ StatementParser::StatementParser(ParseContext& context, ExpressionParser& expres
   addAction(State::Function, Event::Function);
   addAction(State::Struct, Event::Struct);
   addAction(State::Close, Event::Close);
-  statementMachine.addTransition(State::Body, State::Otherwise, Event::Otherwise);
-  statementMachine.addTransition(State::Otherwise, State::Body, Event::Newline);
-  statementMachine.addTransition(State::Body, State::Body, Event::Newline);
-  statementMachine.addTransition(State::Separator, State::Body, Event::Newline);
-  configureTokenTransitions();
+  transitions.addTransition(State::Body, State::Otherwise, Event::Otherwise);
+  transitions.addTransition(State::Otherwise, State::Body, Event::Newline);
+  transitions.addTransition(State::Body, State::Body, Event::Newline);
+  transitions.addTransition(State::Separator, State::Body, Event::Newline);
+  configureTokenTransitions(transitions);
+  return transitions;
 }
+
+const StatementParser::Machine& StatementParser::statementTransitions() {
+  static const auto transitions = makeStatementMachine();
+  return transitions;
+}
+
+StatementParser::StatementParser(ParseContext& context, ExpressionParser& expressions)
+  : statementMachine(statementTransitions().makeCursor()), context(context), expressions(expressions) {}
 
 UniquePtr<ast::Statement> StatementParser::parseTopLevelStatement() {
   return runMachine(true);

@@ -2,6 +2,7 @@
 #define DATASTRUCTURES_AST_EXPRESSIONS_H
 
 #include "ds/array/Array.h"
+#include "ds/optional/Optional.h"
 #include "fluora/ast/localSlot.h"
 #include "fluora/lexer/tokenType.h"
 
@@ -37,10 +38,14 @@ private:
 
 // Хранит запись числа, включая минус отрицательного литерала.
 struct NumberLiteral : Expr {
-  std::string lexeme;
+  const std::string lexeme;
 
   explicit NumberLiteral(std::string lexeme);
+  [[nodiscard]] const Optional<double>& number() const noexcept { return parsedNumber; }
   void accept(ExprVisitor& visitor) const override;
+
+private:
+  const Optional<double> parsedNumber;
 };
 
 struct Identifier : Expr {

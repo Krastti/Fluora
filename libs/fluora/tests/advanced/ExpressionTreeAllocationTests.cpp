@@ -35,6 +35,8 @@ TEST(ExpressionTreeAllocationTests, AllocationFailureKeepsOperandTrees) {
 
 TEST(ExpressionTreeAllocationTests, ParseErrorReleasesPartialProgram) {
   const auto tokens = Lexer::tokenize("remember longIdentifier = 1 + 2\nprint (3 * 4 + 5");
+  // Создаём общую таблицу переходов до проверки ресурсов одного разбора.
+  (void)Parser::parse(Lexer::tokenize(""));
   std::ptrdiff_t balance = 0;
   bool failed = false;
   {
@@ -54,6 +56,8 @@ TEST(ExpressionTreeAllocationTests, ParseErrorReleasesPartialProgram) {
 
 TEST(ExpressionTreeAllocationTests, ParseErrorReleasesSignedLiteralLeaves) {
   const auto tokens = Lexer::tokenize("remember x = -2\nprint (-3 *");
+  // Создаём общую таблицу переходов до проверки ресурсов одного разбора.
+  (void)Parser::parse(Lexer::tokenize(""));
   std::ptrdiff_t balance = 0;
   bool failed = false;
   {
