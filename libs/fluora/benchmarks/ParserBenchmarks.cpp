@@ -1,6 +1,6 @@
 #include "BenchmarkSupport.h"
 #include "ProgramCases.h"
-#include "parser/modules/StatementParser.h"
+#include "fluora/parser/modules/StatementParser.h"
 
 namespace minilang::bench {
 namespace {
