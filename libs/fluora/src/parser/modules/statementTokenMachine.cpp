@@ -46,9 +46,9 @@ void StatementParser::advanceStatement(const StatementEvent event) {
   }
 }
 
-void StatementParser::configureTokenTransitions() {
-  const auto add = [this](const State from, const State to, const Event event) {
-    statementMachine.addTransition(from, to, event);
+void StatementParser::configureTokenTransitions(Machine& transitions) {
+  const auto add = [&transitions](const State from, const State to, const Event event) {
+    transitions.addTransition(from, to, event);
   };
 
   add(State::ConstantDeclaration, State::ConstantTail, Event::Name);

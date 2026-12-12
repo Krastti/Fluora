@@ -28,7 +28,10 @@ public:
   void requireStatementEnd() const;
 
 private:
-  StateMachine<StatementState, StatementEvent> statementMachine;
+  using Machine = StateMachine<StatementState, StatementEvent>;
+  [[nodiscard]] static Machine makeStatementMachine();
+  [[nodiscard]] static const Machine& statementTransitions();
+  Machine::Cursor statementMachine;
   ParseContext& context;
   ExpressionParser& expressions;
 
@@ -36,7 +39,7 @@ private:
 
   void advanceStatement(StatementEvent event);
 
-  void configureTokenTransitions();
+  static void configureTokenTransitions(Machine& transitions);
 
   [[nodiscard]] UniquePtr<ast::Statement> parseStructDeclaration();
 
