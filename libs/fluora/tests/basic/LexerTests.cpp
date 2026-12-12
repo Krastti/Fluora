@@ -96,3 +96,70 @@ TEST(LexerTests, RecognizesUsingAndPreservesQuotedPath) {
   EXPECT_EQ(tokens[4].type, TokenType::Identifier);
   EXPECT_EQ(tokens[5].type, TokenType::EndOfFile);
 }
+
+TEST(LexerTests, SkipsStandaloneLineComment) {
+  const auto tokens = Lexer::tokenize("// Эта строка ничего не делает\nprint 1");
+  ASSERT_EQ(tokens.size(), 4u);
+  EXPECT_EQ(tokens[0].type, TokenType::Newline);
+  EXPECT_EQ(tokens[0].lexeme, "\n");
+  EXPECT_EQ(tokens[1].type, TokenType::Print);
+  EXPECT_EQ(tokens[2].type, TokenType::Number);
+  EXPECT_EQ(tokens[2].lexeme, "1");
+  EXPECT_EQ(tokens[3].type, TokenType::EndOfFile);
+}
+
+TEST(LexerTests, SkipsLineCommentAfterInstruction) {
+  const auto tokens = Lexer::tokenize("print 8 / 2 // Выведет 4.0\nprint 1");
+  ASSERT_EQ(tokens.size(), 8u);
+  EXPECT_EQ(tokens[0].type, TokenType::Print);
+  EXPECT_EQ(tokens[1].type, TokenType::Number);
+  EXPECT_EQ(tokens[1].lexeme, "8");
+  EXPECT_EQ(tokens[2].type, TokenType::Slash);
+  EXPECT_EQ(tokens[3].type, TokenType::Number);
+  EXPECT_EQ(tokens[3].lexeme, "2");
+  EXPECT_EQ(tokens[4].type, TokenType::Newline);
+  EXPECT_EQ(tokens[5].type, TokenType::Print);
+  EXPECT_EQ(tokens[6].type, TokenType::Number);
+  EXPECT_EQ(tokens[6].lexeme, "1");
+  EXPECT_EQ(tokens[7].type, TokenType::EndOfFile);
+}
+
+TEST(LexerTests, KeepsSlashesInsideStringAndHandlesDivision) {
+  const auto tokens = Lexer::tokenize("print \"https://example.com\" // Слеши внутри кавычек останутся");
+  ASSERT_EQ(tokens.size(), 3u);
+  EXPECT_EQ(tokens[0].type, TokenType::Print);
+  EXPECT_EQ(tokens[1].type, TokenType::String);
+  EXPECT_EQ(tokens[1].lexeme, "\"https://example.com\"");
+  EXPECT_EQ(tokens[2].type, TokenType::EndOfFile);
+}
+
+TEST(LexerTests, KeepsSingleSlashAsDivisionOperator) {
+  const auto tokens = Lexer::tokenize("8 / 2");
+  ASSERT_EQ(tokens.size(), 4u);
+  EXPECT_EQ(tokens[0].type, TokenType::Number);
+  EXPECT_EQ(tokens[0].lexeme, "8");
+  EXPECT_EQ(tokens[1].type, TokenType::Slash);
+  EXPECT_EQ(tokens[2].type, TokenType::Number);
+  EXPECT_EQ(tokens[2].lexeme, "2");
+  EXPECT_EQ(tokens[3].type, TokenType::EndOfFile);
+}
+
+TEST(LexerTests, SkipsLineCommentWithoutTrailingNewline) {
+  const auto tokens = Lexer::tokenize("print 4// текст");
+  ASSERT_EQ(tokens.size(), 3u);
+  EXPECT_EQ(tokens[0].type, TokenType::Print);
+  EXPECT_EQ(tokens[1].type, TokenType::Number);
+  EXPECT_EQ(tokens[1].lexeme, "4");
+  EXPECT_EQ(tokens[2].type, TokenType::EndOfFile);
+}
+
+TEST(LexerTests, LineCommentStopsBeforeCarriageReturn) {
+  const auto tokens = Lexer::tokenize("// комментарий\r\nprint 1");
+  ASSERT_EQ(tokens.size(), 4u);
+  EXPECT_EQ(tokens[0].type, TokenType::Newline);
+  EXPECT_EQ(tokens[0].lexeme, "\r\n");
+  EXPECT_EQ(tokens[1].type, TokenType::Print);
+  EXPECT_EQ(tokens[2].type, TokenType::Number);
+  EXPECT_EQ(tokens[2].lexeme, "1");
+  EXPECT_EQ(tokens[3].type, TokenType::EndOfFile);
+}
