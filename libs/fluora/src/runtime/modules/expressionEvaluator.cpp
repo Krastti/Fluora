@@ -17,7 +17,9 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <system_error>
+#include <typeinfo>
 #include <utility>
 #include <variant>
 
@@ -40,6 +42,12 @@ bool parseNumberLiteral(const std::string& text, Number& number) {
     // Ненулевая мантисса не должна незаметно округляться в ноль при выходе за диапазон
     return number != 0 || text.find_first_of("123456789") >= text.find_first_of("eE");
   }
+}
+
+double numericAccumulatorOperand(const Value& operand) {
+  const auto* number = std::get_if<double>(&operand);
+  if (!number) throw std::invalid_argument("Ошибка выполнения: составное присваивание ожидает число");
+  return *number;
 }
 
 Value& lookupField(Value& object, const std::string& field,
@@ -68,12 +76,11 @@ Value ExpressionEvaluator::evaluate(const ast::Expr& expression) {
     ~RestoreValue() { target = std::move(previous); }
   } restore{lastValue, previousValue};
   lastValue.reset();
-  const auto previousSource = context.source;
   const struct RestoreSource {
     ExecutionContext& context;
-    std::string source;
-    ~RestoreSource() { context.source = std::move(source); }
-  } sourceGuard{context, previousSource};
+    std::string_view source;
+    ~RestoreSource() { context.source = source; }
+  } sourceGuard{context, context.source};
   if (context.sources) if (const auto* source = context.sources->find(&expression)) context.source = *source;
   if (context.observer) context.observer->enterExpression(expression);
 
@@ -94,6 +101,59 @@ Value ExpressionEvaluator::evaluate(const ast::Expr& expression) {
   return result;
 }
 
+double ExpressionEvaluator::evaluateNumericAccumulatorOperand(const ast::Expr& expression) {
+  // Вызовы и трассировку оставляем общему вычислителю.
+  if (!context.observer) {
+    const auto& kind = typeid(expression);
+    if (kind == typeid(ast::Identifier)) {
+      return numericAccumulatorOperand(lookupIdentifier(static_cast<const ast::Identifier&>(expression)));
+    }
+    if (kind == typeid(ast::Binary)) {
+      const auto& product = static_cast<const ast::Binary&>(expression);
+      if (product.operation == TokenType::Star) {
+        struct SimpleRead {
+          const ast::Identifier* identifier = nullptr;
+          const ast::IndexAccess* array = nullptr;
+        };
+        const auto classify = [](const ast::Expr* operand) -> SimpleRead {
+          if (!operand) return {};
+          const auto& operandKind = typeid(*operand);
+          if (operandKind == typeid(ast::Identifier)) {
+            return {static_cast<const ast::Identifier*>(operand)};
+          }
+          if (operandKind == typeid(ast::IndexAccess)) {
+            const auto* array = static_cast<const ast::IndexAccess*>(operand);
+            const auto* index = array->index();
+            if (index && typeid(*index) == typeid(ast::Identifier)) {
+              return {static_cast<const ast::Identifier*>(index), array};
+            }
+          }
+          return {};
+        };
+        const auto left = classify(product.leftOperand());
+        const auto right = classify(product.rightOperand());
+        if (left.identifier && right.identifier) {
+          const auto read = [this](const SimpleRead& operand) {
+            const auto& value = lookupIdentifier(*operand.identifier);
+            return operand.array
+                ? std::get_if<double>(&lookupArrayElement(*operand.array, arrayPosition(value)))
+                : std::get_if<double>(&value);
+          };
+          // Не проверяем тип слева до чтения справа: правый операнд может сообщить свою ошибку.
+          const auto* leftNumber = read(left);
+          const auto* rightNumber = read(right);
+          if (!leftNumber || !rightNumber) {
+            throw std::invalid_argument("Ошибка выполнения: оператор ожидает два числа");
+          }
+          return *leftNumber * *rightNumber;
+        }
+      }
+    }
+  }
+
+  return numericAccumulatorOperand(evaluate(expression));
+}
+
 void ExpressionEvaluator::evaluateDiscarded(const ast::Expr& expression) {
   if (const auto* call = dynamic_cast<const ast::Call*>(&expression); call && call->name == "writeText") {
     // writeText работает как инструкция и не возвращает значение
@@ -104,8 +164,8 @@ void ExpressionEvaluator::evaluateDiscarded(const ast::Expr& expression) {
   evaluate(expression);
 }
 
-double ExpressionEvaluator::lookupNumber(const std::string& name) const {
-  const auto* number = std::get_if<double>(&context.environment.lookup(name));
+double ExpressionEvaluator::lookupNumber(const std::string& name, std::size_t slot) const {
+  const auto* number = std::get_if<double>(&context.environment.lookup(name, slot));
   if (!number) throw std::invalid_argument("Ошибка выполнения: переменная должна быть числом: " + name);
   return *number;
 }
@@ -126,7 +186,7 @@ bool ExpressionEvaluator::evaluateCondition(const ast::ExpressionTree& condition
 
 Value& ExpressionEvaluator::resolveTarget(const ast::Expr& expression, const bool allowUninitialized) {
   if (const auto* name = dynamic_cast<const ast::Identifier*>(&expression)) {
-    return context.environment.lookupMutable(name->name);
+    return context.environment.lookupMutable(name->name, name->localSlot);
   }
   if (const auto* field = dynamic_cast<const ast::FieldAccess*>(&expression)) {
     if (!field->object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
@@ -137,7 +197,7 @@ Value& ExpressionEvaluator::resolveTarget(const ast::Expr& expression, const boo
 
 std::string ExpressionEvaluator::formatOutput(const ast::Expr& expression) {
   if (const auto* name = dynamic_cast<const ast::Identifier*>(&expression)) {
-    const Value& value = context.environment.lookup(name->name);
+    const Value& value = context.environment.lookup(name->name, name->localSlot);
     if (std::holds_alternative<ArrayValue>(value)) {
       if (context.observer) context.observer->enterExpression(expression);
       std::string text;
@@ -244,18 +304,26 @@ void ExpressionEvaluator::visit(const ast::NumberLiteral& node) {
   lastValue = Value{number};
 }
 
-void ExpressionEvaluator::visit(const ast::Identifier& node) {
-  const auto& value = context.environment.lookup(node.name);
+const Value& ExpressionEvaluator::lookupIdentifier(const ast::Identifier& node) const {
+  const auto& value = context.environment.lookup(node.name, node.localSlot);
   rejectArray(value);
-  lastValue = value;
+  return value;
+}
+
+void ExpressionEvaluator::visit(const ast::Identifier& node) {
+  lastValue = lookupIdentifier(node);
+}
+
+const ScalarValue& ExpressionEvaluator::lookupArrayElement(const ast::IndexAccess& node, const std::size_t index) const {
+  const auto* array = std::get_if<ArrayValue>(&context.environment.lookup(node.variable, node.localSlot));
+  if (!array) throw std::invalid_argument("Ошибка выполнения: ожидался массив");
+  if (index >= array->elements.size()) throw std::invalid_argument("Ошибка выполнения: индекс вне массива");
+  return array->elements[index];
 }
 
 void ExpressionEvaluator::visit(const ast::IndexAccess& node) {
   const auto index = arrayPosition(evaluate(*node.index()));
-  const auto* array = std::get_if<ArrayValue>(&context.environment.lookup(node.variable));
-  if (!array) throw std::invalid_argument("Ошибка выполнения: ожидался массив");
-  if (index >= array->elements.size()) throw std::invalid_argument("Ошибка выполнения: индекс вне массива");
-  lastValue = fromScalar(array->elements[index]);
+  lastValue = fromScalar(lookupArrayElement(node, index));
 }
 
 void ExpressionEvaluator::visit(const ast::StringLiteral& node) {
@@ -351,8 +419,8 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
         if (!argument) throw std::invalid_argument("Ошибка выполнения: отсутствует аргумент функции: " + node.name);
         if (function->acceptsArrays()) {
           if (const auto* identifier = dynamic_cast<const ast::Identifier*>(argument);
-              identifier && std::holds_alternative<ArrayValue>(context.environment.lookup(identifier->name))) {
-            const auto& value = context.environment.lookup(identifier->name);
+              identifier && std::holds_alternative<ArrayValue>(context.environment.lookup(identifier->name, identifier->localSlot))) {
+            const auto& value = context.environment.lookup(identifier->name, identifier->localSlot);
             if (context.observer) context.observer->enterExpression(*argument);
             try { arguments.push_back(value); }
             catch (...) { context.leaveFailedCall(); throw; }
@@ -363,7 +431,12 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
         arguments.push_back(evaluate(*argument));
       }
       try { lastValue = function->invoke(arguments, context); }
-      catch (const NativeError& error) { throw NativeError(error.originalStatus, context.source + ": " + error.what()); }
+      catch (const NativeError& error) {
+        std::string message(context.source);
+        message += ": ";
+        message += error.what();
+        throw NativeError(error.originalStatus, message);
+      }
       return;
     }
   }
@@ -418,10 +491,10 @@ void ExpressionEvaluator::visit(const ast::Binary& node) {
 }
 
 void ExpressionEvaluator::visit(const ast::Update& node) {
-  const double previous = lookupNumber(node.variable);
+  const double previous = lookupNumber(node.variable, node.localSlot);
   const double change = node.operation == TokenType::Increment ? 1.0 : -1.0;
   const double updated = previous + change;
-  context.environment.assign(node.variable, updated);
+  context.environment.assign(node.variable, updated, node.localSlot);
   lastValue = Value{node.postfix ? previous : updated};
 }
 

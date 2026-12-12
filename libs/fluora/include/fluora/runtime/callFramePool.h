@@ -4,6 +4,7 @@
 #include "ds/array/Array.h"
 #include "ds/dict/Dict.h"
 #include "smart_pointers/UniquePtr.h"
+#include "fluora/ast/localSlot.h"
 #include "fluora/runtime/value.h"
 
 #include <cstddef>
@@ -27,11 +28,13 @@ public:
   // Области циклов вызывающей функции не видны новому кадру
   std::size_t firstLoopScope = 0;
 
-  Binding* find(const std::string& name);
-  [[nodiscard]] const Binding* find(const std::string& name) const;
+  Binding* find(const std::string& name, std::size_t slot = ast::noLocalSlot);
+  [[nodiscard]] const Binding* find(const std::string& name, std::size_t slot = ast::noLocalSlot) const;
 
   // Возвращает сохранённую ячейку имени или создаёт новую со стабильным адресом
-  Binding& prepare(const std::string& name);
+  Binding& prepare(const std::string& name, std::size_t slot = ast::noLocalSlot);
+
+  void useSlots(const Array<std::string>* names);
 
   // Освобождает значения вызова, сохраняя таблицу имён и ячейки для повторного использования
   void release() noexcept;
@@ -39,6 +42,17 @@ public:
 private:
   Dict<std::string, std::size_t> indices;
   Array<UniquePtr<Binding>> bindings;
+  struct Slot {
+    std::string name;
+    std::size_t bindingIndex;
+  };
+
+  // Пул сохраняет только имена и индексы, не указатели на AST или значения
+  Array<Slot> slots;
+  std::size_t activeSlotCount = 0;
+
+  [[nodiscard]] const std::size_t* findIndex(const std::string& name, std::size_t slot) const;
+  std::size_t prepareIndex(const std::string& name);
 };
 
 class CallFramePool {

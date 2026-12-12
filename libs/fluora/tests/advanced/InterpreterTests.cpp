@@ -433,6 +433,79 @@ TEST(InterpreterTests, CompoundAssignmentReadsOldValueAndEvaluatesItsRightSideOn
       "print x"), "2.0\n0.0\n");
 }
 
+TEST(InterpreterTests, AccumulatesIndexedProductsAndPreservesTracing) {
+  constexpr auto source =
+      "remember x = 1\n"
+      "remember a[2] = {2, 3}\n"
+      "remember b[2] = {5, 7}\n"
+      "remember i = 0\n"
+      "remember j = 1\n"
+      "x += a[i] * b[j]\n"
+      "x -= a[j] * b[i]\n"
+      "print x";
+  EXPECT_EQ(runProgram(source), "0.0\n");
+
+  struct Trace : Interpreter::Observer {
+    std::ostringstream values;
+    void enterStatement(const ast::Statement&) override {}
+    void enterExpression(const ast::Expr&) override {}
+    void leaveCall(const Value* value) override {
+      if (value) if (const auto* number = std::get_if<double>(value)) values << *number << ' ';
+    }
+  } trace;
+  Interpreter interpreter;
+  std::ostringstream output;
+  interpreter.execute(parseProgram(source), output, &trace);
+  EXPECT_EQ(output.str(), "0.0\n");
+  EXPECT_EQ(trace.values.str(), "1 2 2 3 2 5 7 0 1 0 2 1 7 14 1 3 0 5 15 0 ");
+}
+
+TEST(InterpreterTests, AccumulatesProductsOfLocalValuesAndArrayElements) {
+  EXPECT_EQ(runProgram(
+      "remember x = 1\n"
+      "remember a[1] = {2}\n"
+      "remember i = 0\n"
+      "remember factor = 4\n"
+      "x += a[i] * factor\n"
+      "x += factor * a[i]\n"
+      "x += factor * factor\n"
+      "x += factor\n"
+      "print x"), "37.0\n");
+}
+
+TEST(InterpreterTests, AccumulatesIndexedProductsWithSideEffectsInOrder) {
+  EXPECT_EQ(runProgram(
+      "remember x = 0\n"
+      "remember a[2] = {2, 3}\n"
+      "remember i = 0\n"
+      "x += a[i++] * a[i++]\n"
+      "print x\n"
+      "print i"), "6.0\n2.0\n");
+}
+
+TEST(InterpreterTests, AccumulatorPreservesIndexedProductErrorsAndTheirOrder) {
+  constexpr auto setup =
+      "remember x = 0\n"
+      "remember a[1] = {\"text\"}\n"
+      "remember b[1] = {5}\n"
+      "remember i = 0\n"
+      "remember pastEnd = 1\n"
+      "remember invalid = 0.5\n";
+  const auto errorFor = [&](const char* right) -> std::string {
+    try {
+      runProgram(std::string(setup) + right);
+    } catch (const std::invalid_argument& error) {
+      return error.what();
+    }
+    ADD_FAILURE() << "Ожидалась ошибка для " << right;
+    return {};
+  };
+  EXPECT_EQ(errorFor("x += a[i] * b[i]"), "Ошибка выполнения: оператор ожидает два числа");
+  EXPECT_EQ(errorFor("x += a[i] * b[pastEnd]"), "Ошибка выполнения: индекс вне массива");
+  EXPECT_EQ(errorFor("x += a[invalid] * b[pastEnd]"),
+            "Ошибка выполнения: неверный размер или индекс массива");
+}
+
 TEST(InterpreterTests, UsesExistingFunctionScopeRulesForNumericUpdates) {
   EXPECT_EQ(runProgram(
       "remember x = 4.5\n"

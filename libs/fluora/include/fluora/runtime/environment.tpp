@@ -33,13 +33,21 @@ void Environment::withLoopVariable(const std::string& name, Run&& run) {
 template<typename Run>
 Environment::Value Environment::withFunctionScope(
     const Array<std::string>& parameters, const Array<Value>& arguments, Run&& run) {
+  return withFunctionScope(parameters, arguments, nullptr, std::forward<Run>(run));
+}
+
+template<typename Run>
+Environment::Value Environment::withFunctionScope(
+    const Array<std::string>& parameters, const Array<Value>& arguments,
+    const Array<std::string>* slotNames, Run&& run) {
   if (parameters.size() != arguments.size()) {
     throw std::invalid_argument("Ошибка выполнения: число аргументов не совпадает с числом параметров");
   }
   auto lease = callFrames.acquire(localScopes.size());
   auto& frame = lease.frame();
+  frame.useSlots(slotNames);
   for (std::size_t i = 0; i < parameters.size(); ++i) {
-    auto& binding = frame.prepare(parameters[i]);
+    auto& binding = frame.prepare(parameters[i], i);
     if (binding.kind != CallFrame::BindingKind::Inactive) continue;
     binding.value = arguments[i];
     binding.kind = CallFrame::BindingKind::Local;

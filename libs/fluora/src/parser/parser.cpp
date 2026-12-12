@@ -1,5 +1,6 @@
 #include "fluora/parser/parser.h"
 #include "parser/modules/StatementParser.h"
+#include "parser/modules/localSlotResolver.h"
 #include <stdexcept>
 #include <utility>
 
@@ -60,6 +61,7 @@ Parser::ParsedFile Parser::parseFile(const Array<Token>& tokens, const SourceKin
     auto parsedStatement = statements.parseTopLevelStatement();
 
     statements.requireStatementEnd();
+    if (auto* function = dynamic_cast<ast::Function*>(parsedStatement.get())) resolveLocalSlots(*function);
     file.statements.push_back(std::move(parsedStatement));
   }
   throw std::invalid_argument("Ожидался токен конца файла");

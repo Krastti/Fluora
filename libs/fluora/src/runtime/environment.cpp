@@ -12,32 +12,32 @@ void Environment::reset() {
   constants = Dict<std::string, bool>{};
 }
 
-const Environment::Value& Environment::lookup(const std::string& name) const {
+const Environment::Value& Environment::lookup(const std::string& name, std::size_t slot) const {
   if (const auto* local = findLocalValue(name)) return *local;
   if (!callFrames.empty()) {
-    const auto* binding = callFrames.top().find(name);
+    const auto* binding = callFrames.top().find(name, slot);
     if (binding && binding->kind == CallFrame::BindingKind::Local) return binding->value;
   }
   if (const auto* value = variables.find(name)) return *value;
   throw std::invalid_argument("Ошибка выполнения: неизвестная переменная: " + name);
 }
 
-Environment::Value& Environment::lookupMutable(const std::string& name) const {
-  requireMutable(name);
-  return const_cast<Value&>(lookup(name));
+Environment::Value& Environment::lookupMutable(const std::string& name, std::size_t slot) const {
+  requireMutable(name, slot);
+  return const_cast<Value&>(lookup(name, slot));
 }
 
-void Environment::assign(const std::string& name, Value value) {
-  requireMutable(name);
+void Environment::assign(const std::string& name, Value value, std::size_t slot) {
+  requireMutable(name, slot);
   if (auto* local = findLocalValue(name)) {
     *local = std::move(value);
     return;
   }
   if (!callFrames.empty()) {
     auto& frame = callFrames.top();
-    const auto* previous = frame.find(name);
+    const auto* previous = frame.find(name, slot);
     if (!previous || previous->kind != CallFrame::BindingKind::Global) {
-      auto& binding = frame.prepare(name);
+      auto& binding = frame.prepare(name, slot);
       binding.value = std::move(value);
       binding.kind = CallFrame::BindingKind::Local;
       return;
@@ -48,10 +48,10 @@ void Environment::assign(const std::string& name, Value value) {
 }
 
 // Проверяем именно видимое имя, учитывая затенение параметром или счётчиком
-void Environment::requireMutable(const std::string& name) const {
+void Environment::requireMutable(const std::string& name, std::size_t slot) const {
   if (findLocalValue(name)) return;
   if (!callFrames.empty()) {
-    const auto* binding = callFrames.top().find(name);
+    const auto* binding = callFrames.top().find(name, slot);
     if (binding && binding->kind == CallFrame::BindingKind::Local) {
       if (!binding->constant) return;
     } else if (!constants.containsKey(name)) {
@@ -76,17 +76,17 @@ void Environment::bindGlobal(const std::string& name) {
   frame.prepare(name).kind = CallFrame::BindingKind::Global;
 }
 
-void Environment::declareConstant(const std::string& name, Value value) {
+void Environment::declareConstant(const std::string& name, Value value, std::size_t slot) {
   if (!callFrames.empty()) {
     auto& frame = callFrames.top();
-    const auto* previous = frame.find(name);
+    const auto* previous = frame.find(name, slot);
     if (previous && previous->kind == CallFrame::BindingKind::Global) {
       throw std::invalid_argument("Ошибка выполнения: имя уже связано через global: " + name);
     }
     if (findLocalValue(name) || previous) {
       throw std::invalid_argument("Ошибка выполнения: имя уже объявлено: " + name);
     }
-    auto& binding = frame.prepare(name);
+    auto& binding = frame.prepare(name, slot);
     binding.value = std::move(value);
     binding.constant = true;
     binding.kind = CallFrame::BindingKind::Local;

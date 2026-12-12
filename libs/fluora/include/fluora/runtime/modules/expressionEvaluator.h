@@ -3,10 +3,12 @@
 #define DATASTRUCTURES_EXPRESSION_EVALUATOR_H
 
 #include "ds/optional/Optional.h"
+#include "fluora/ast/localSlot.h"
 #include "fluora/ast/visitors.h"
 #include "fluora/runtime/value.h"
 #include "fluora/lexer/tokenType.h"
 
+#include <cstddef>
 #include <string>
 
 namespace ast {
@@ -23,9 +25,10 @@ public:
   explicit ExpressionEvaluator(ExecutionContext& context);
 
   Value evaluate(const ast::Expr& expression);
+  [[nodiscard]] double evaluateNumericAccumulatorOperand(const ast::Expr& expression);
   void evaluateDiscarded(const ast::Expr& expression);
   bool evaluateCondition(const ast::ExpressionTree& condition, const char* instruction);
-  [[nodiscard]] double lookupNumber(const std::string& name) const;
+  [[nodiscard]] double lookupNumber(const std::string& name, std::size_t slot = ast::noLocalSlot) const;
 
   // Только последнее поле пути присваивания может оставаться неинициализированным
   Value& resolveTarget(const ast::Expr& expression, bool allowUninitialized = false);
@@ -38,6 +41,9 @@ private:
   ExecutionContext& context;
   // ExprVisitor возвращает void, поэтому результат посещения храним отдельно
   Optional<Value> lastValue;
+
+  const Value& lookupIdentifier(const ast::Identifier& node) const;
+  const ScalarValue& lookupArrayElement(const ast::IndexAccess& node, std::size_t index) const;
 
   void visit(const ast::FieldAccess& node) override;
   void visit(const ast::NumberLiteral& node) override;
