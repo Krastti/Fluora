@@ -80,7 +80,7 @@ TEST(AutomataLoader, FinishCompletesOnlyLoadingFile) {
   }
 }
 
-#include "parser/modules/parseContextMachine.h"
+#include "fluora/parser/modules/parseContextMachine.h"
 
 TEST(AutomataParserContext, InheritsPermissionsAndCutsLoopAtFunctionBoundary) {
   ParseContextMachine machine;

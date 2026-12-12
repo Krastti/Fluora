@@ -1,4 +1,4 @@
-#include "parser/modules/localSlotResolver.h"
+#include "fluora/parser/modules/localSlotResolver.h"
 
 #include "ds/hash_table/HashTable.h"
 #include "fluora/ast/statements.h"

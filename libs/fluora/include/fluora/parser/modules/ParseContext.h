@@ -3,7 +3,7 @@
 
 #include "ds/array/Array.h"
 #include "fluora/lexer/token.h"
-#include "parser/modules/parseContextMachine.h"
+#include "fluora/parser/modules/parseContextMachine.h"
 #include <cstddef>
 
 class ParseContext {
