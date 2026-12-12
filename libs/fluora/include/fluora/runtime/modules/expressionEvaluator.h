@@ -7,6 +7,7 @@
 #include "fluora/runtime/value.h"
 #include "fluora/lexer/tokenType.h"
 
+#include <cstddef>
 #include <string>
 
 namespace ast {
@@ -23,6 +24,7 @@ public:
   explicit ExpressionEvaluator(ExecutionContext& context);
 
   Value evaluate(const ast::Expr& expression);
+  [[nodiscard]] double evaluateNumericAccumulatorOperand(const ast::Expr& expression);
   void evaluateDiscarded(const ast::Expr& expression);
   bool evaluateCondition(const ast::ExpressionTree& condition, const char* instruction);
   [[nodiscard]] double lookupNumber(const std::string& name) const;
@@ -38,6 +40,9 @@ private:
   ExecutionContext& context;
   // ExprVisitor возвращает void, поэтому результат посещения храним отдельно
   Optional<Value> lastValue;
+
+  const Value& lookupIdentifier(const ast::Identifier& node) const;
+  const ScalarValue& lookupArrayElement(const ast::IndexAccess& node, std::size_t index) const;
 
   void visit(const ast::FieldAccess& node) override;
   void visit(const ast::NumberLiteral& node) override;

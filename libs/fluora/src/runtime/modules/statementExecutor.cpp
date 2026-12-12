@@ -175,11 +175,9 @@ void StatementExecutor::visit(const ast::Remember& node) {
 
   // Правая часть может изменить ту же переменную, поэтому сохраняем левое значение заранее.
   const double previous = expressions.lookupNumber(node.variable);
-  const Value operand = expressions.evaluate(*expression);
-  const auto* number = std::get_if<double>(&operand);
-  if (!number) throw std::invalid_argument("Ошибка выполнения: составное присваивание ожидает число");
-  const TokenType arithmetic = node.operation == TokenType::PlusEquals ? TokenType::Plus : TokenType::Minus;
-  context.environment.assign(node.variable, ExpressionEvaluator::applyNumericOperation(arithmetic, previous, *number));
+  const double operand = expressions.evaluateNumericAccumulatorOperand(*expression);
+  const double result = node.operation == TokenType::PlusEquals ? previous + operand : previous - operand;
+  context.environment.assign(node.variable, result);
 }
 
 void StatementExecutor::visit(const ast::UpdateStatement& node) {
