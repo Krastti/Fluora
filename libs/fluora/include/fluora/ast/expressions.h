@@ -2,6 +2,7 @@
 #define DATASTRUCTURES_AST_EXPRESSIONS_H
 
 #include "ds/array/Array.h"
+#include "fluora/ast/localSlot.h"
 #include "fluora/lexer/tokenType.h"
 
 #include <string>
@@ -44,6 +45,7 @@ struct NumberLiteral : Expr {
 
 struct Identifier : Expr {
   std::string name;
+  mutable std::size_t localSlot = noLocalSlot;
 
   explicit Identifier(std::string name);
   void accept(ExprVisitor& visitor) const override;
@@ -68,6 +70,7 @@ struct Call : Expr {
 
 struct Update : Expr {
   std::string variable;
+  mutable std::size_t localSlot = noLocalSlot;
   TokenType operation;
   bool postfix;
 
@@ -77,6 +80,7 @@ struct Update : Expr {
 
 struct IndexAccess : Expr {
   std::string variable;
+  mutable std::size_t localSlot = noLocalSlot;
 
   [[nodiscard]] const Expr* index() const noexcept { return leftChild(); }
   void accept(ExprVisitor& visitor) const override;

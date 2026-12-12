@@ -54,6 +54,7 @@ struct Global : Statement {
 
 struct ArrayDeclaration : Statement {
   std::string variable;
+  mutable std::size_t localSlot = noLocalSlot;
   Optional<ExpressionTree> size;
   Array<ExpressionTree> initializers;
 
@@ -63,6 +64,7 @@ struct ArrayDeclaration : Statement {
 
 struct IndexAssignment : Statement {
   std::string variable;
+  mutable std::size_t localSlot = noLocalSlot;
   ExpressionTree index;
   ExpressionTree right;
 
@@ -72,6 +74,7 @@ struct IndexAssignment : Statement {
 
 struct Remember : Statement {
   std::string variable;
+  mutable std::size_t localSlot = noLocalSlot;
   ExpressionTree right;
   TokenType operation;
   bool isConstant;
@@ -133,6 +136,9 @@ struct Function : Statement {
   Array<std::string> parameters;
   Array<UniquePtr<Statement>> body;
   ExpressionTree result;
+
+  // Имена слотов определяются после чтения тела; параметры занимают первые позиции
+  Array<std::string> localSlotNames;
 
   Function(std::string name, Array<std::string> parameters, ExpressionTree result,
            Array<UniquePtr<Statement>> body = {});

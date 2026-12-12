@@ -34,6 +34,7 @@ add_executable(InterpreterTests
     advanced/NativeFunctionTests.cpp
     advanced/NativeLibraryTests.cpp
     advanced/CallFramePoolTests.cpp
+    advanced/LocalSlotTests.cpp
     advanced/ArrayFailureTests.cpp
     advanced/LexerTests.cpp
     advanced/ExpressionTreeTests.cpp

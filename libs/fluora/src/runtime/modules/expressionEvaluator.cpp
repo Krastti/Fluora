@@ -164,8 +164,8 @@ void ExpressionEvaluator::evaluateDiscarded(const ast::Expr& expression) {
   evaluate(expression);
 }
 
-double ExpressionEvaluator::lookupNumber(const std::string& name) const {
-  const auto* number = std::get_if<double>(&context.environment.lookup(name));
+double ExpressionEvaluator::lookupNumber(const std::string& name, std::size_t slot) const {
+  const auto* number = std::get_if<double>(&context.environment.lookup(name, slot));
   if (!number) throw std::invalid_argument("Ошибка выполнения: переменная должна быть числом: " + name);
   return *number;
 }
@@ -186,7 +186,7 @@ bool ExpressionEvaluator::evaluateCondition(const ast::ExpressionTree& condition
 
 Value& ExpressionEvaluator::resolveTarget(const ast::Expr& expression, const bool allowUninitialized) {
   if (const auto* name = dynamic_cast<const ast::Identifier*>(&expression)) {
-    return context.environment.lookupMutable(name->name);
+    return context.environment.lookupMutable(name->name, name->localSlot);
   }
   if (const auto* field = dynamic_cast<const ast::FieldAccess*>(&expression)) {
     if (!field->object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
@@ -197,7 +197,7 @@ Value& ExpressionEvaluator::resolveTarget(const ast::Expr& expression, const boo
 
 std::string ExpressionEvaluator::formatOutput(const ast::Expr& expression) {
   if (const auto* name = dynamic_cast<const ast::Identifier*>(&expression)) {
-    const Value& value = context.environment.lookup(name->name);
+    const Value& value = context.environment.lookup(name->name, name->localSlot);
     if (std::holds_alternative<ArrayValue>(value)) {
       if (context.observer) context.observer->enterExpression(expression);
       std::string text;
@@ -305,7 +305,7 @@ void ExpressionEvaluator::visit(const ast::NumberLiteral& node) {
 }
 
 const Value& ExpressionEvaluator::lookupIdentifier(const ast::Identifier& node) const {
-  const auto& value = context.environment.lookup(node.name);
+  const auto& value = context.environment.lookup(node.name, node.localSlot);
   rejectArray(value);
   return value;
 }
@@ -315,7 +315,7 @@ void ExpressionEvaluator::visit(const ast::Identifier& node) {
 }
 
 const ScalarValue& ExpressionEvaluator::lookupArrayElement(const ast::IndexAccess& node, const std::size_t index) const {
-  const auto* array = std::get_if<ArrayValue>(&context.environment.lookup(node.variable));
+  const auto* array = std::get_if<ArrayValue>(&context.environment.lookup(node.variable, node.localSlot));
   if (!array) throw std::invalid_argument("Ошибка выполнения: ожидался массив");
   if (index >= array->elements.size()) throw std::invalid_argument("Ошибка выполнения: индекс вне массива");
   return array->elements[index];
@@ -419,8 +419,8 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
         if (!argument) throw std::invalid_argument("Ошибка выполнения: отсутствует аргумент функции: " + node.name);
         if (function->acceptsArrays()) {
           if (const auto* identifier = dynamic_cast<const ast::Identifier*>(argument);
-              identifier && std::holds_alternative<ArrayValue>(context.environment.lookup(identifier->name))) {
-            const auto& value = context.environment.lookup(identifier->name);
+              identifier && std::holds_alternative<ArrayValue>(context.environment.lookup(identifier->name, identifier->localSlot))) {
+            const auto& value = context.environment.lookup(identifier->name, identifier->localSlot);
             if (context.observer) context.observer->enterExpression(*argument);
             try { arguments.push_back(value); }
             catch (...) { context.leaveFailedCall(); throw; }
@@ -491,10 +491,10 @@ void ExpressionEvaluator::visit(const ast::Binary& node) {
 }
 
 void ExpressionEvaluator::visit(const ast::Update& node) {
-  const double previous = lookupNumber(node.variable);
+  const double previous = lookupNumber(node.variable, node.localSlot);
   const double change = node.operation == TokenType::Increment ? 1.0 : -1.0;
   const double updated = previous + change;
-  context.environment.assign(node.variable, updated);
+  context.environment.assign(node.variable, updated, node.localSlot);
   lastValue = Value{node.postfix ? previous : updated};
 }
 
