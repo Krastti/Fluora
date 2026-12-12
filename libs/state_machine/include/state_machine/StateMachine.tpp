@@ -48,13 +48,18 @@ void StateMachine<State, Event>::addTransition(const State& from, const State& t
 
 template<typename State, typename Event>
 bool StateMachine<State, Event>::step(const Event& event) {
-  const auto& edges = transitions.neighbors(currentState);
+  return stepFrom(currentState, event);
+}
+
+template<typename State, typename Event>
+bool StateMachine<State, Event>::stepFrom(State& state, const Event& event) const {
+  const auto& edges = transitions.neighbors(state);
 
   for (std::size_t i = 0; i < edges.size(); ++i) {
     const auto& edge = edges[i];
 
     if (containsEvent(edge.second, event)) {
-      currentState = edge.first;
+      state = edge.first;
       return true;
     }
   }

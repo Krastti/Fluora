@@ -126,7 +126,8 @@ TokenType twoCharOperatorType(const char firstSymbol, const char secondSymbol) {
 }
 
 Array<Token> Lexer::tokenize(const std::string& source) {
-  auto machine = makeLexerMachine();
+  static const auto transitions = makeLexerMachine();
+  auto machine = transitions.makeCursor();
   Array<Token> tokens;
 
   for (std::size_t position = 0; position < source.size();) {
