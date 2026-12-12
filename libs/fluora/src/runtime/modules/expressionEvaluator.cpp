@@ -17,6 +17,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 #include <system_error>
 #include <utility>
 #include <variant>
@@ -68,12 +69,11 @@ Value ExpressionEvaluator::evaluate(const ast::Expr& expression) {
     ~RestoreValue() { target = std::move(previous); }
   } restore{lastValue, previousValue};
   lastValue.reset();
-  const auto previousSource = context.source;
   const struct RestoreSource {
     ExecutionContext& context;
-    std::string source;
-    ~RestoreSource() { context.source = std::move(source); }
-  } sourceGuard{context, previousSource};
+    std::string_view source;
+    ~RestoreSource() { context.source = source; }
+  } sourceGuard{context, context.source};
   if (context.sources) if (const auto* source = context.sources->find(&expression)) context.source = *source;
   if (context.observer) context.observer->enterExpression(expression);
 
@@ -363,7 +363,12 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
         arguments.push_back(evaluate(*argument));
       }
       try { lastValue = function->invoke(arguments, context); }
-      catch (const NativeError& error) { throw NativeError(error.originalStatus, context.source + ": " + error.what()); }
+      catch (const NativeError& error) {
+        std::string message(context.source);
+        message += ": ";
+        message += error.what();
+        throw NativeError(error.originalStatus, message);
+      }
       return;
     }
   }

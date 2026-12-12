@@ -11,6 +11,7 @@
 #include <functional>
 #include <iosfwd>
 #include <string>
+#include <string_view>
 
 namespace ast {
 struct Function;
@@ -46,7 +47,8 @@ struct ExecutionContext {
   NativeRunSession* nativeSession = nullptr;
   bool nativeInputAvailable = true;
   const Dict<const void*, std::string>* sources = nullptr;
-  std::string source;
+  // Заимствует путь из неизменяемой таблицы PreparedProgram на время запуска.
+  std::string_view source;
   Environment environment;
 
   // Объявления заимствуются у AST на время запуска
