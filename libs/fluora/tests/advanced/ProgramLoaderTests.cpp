@@ -106,7 +106,7 @@ TEST_F(ProgramLoaderTests, NativeErrorKeepsImportedPathAfterNestedEvaluation) {
   write("lib/leaf.flu", "function leaf() -> 7 end");
   write("lib/native-caller-with-long-file-name.flu",
         "using \"leaf.flu\"\nfunction callNative() -> nativeFail(leaf()) end");
-  const auto expected = (directory / "lib/native-caller-with-long-file-name.flu").string() +
+  const auto expected = fs::canonical(directory / "lib/native-caller-with-long-file-name.flu").string() +
     ": " + minilang::NativeError(FLUORA_NATIVE_ARGUMENT, "ошибка аргумента").what();
   std::ostringstream output;
 
