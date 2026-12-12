@@ -1349,3 +1349,12 @@ TEST(InterpreterTests, PreservesUninitializedFieldsInIndependentCopiesAndFunctio
   EXPECT_EQ(runProgram(program), "9.0\n7.0\n");
   EXPECT_THROW(runProgram(program + "print a.item"), std::invalid_argument);
 }
+
+TEST(InterpreterTests, ReadsFieldsFromConstantsNestedObjectsAndTemporaries) {
+  EXPECT_EQ(runProgram(
+      "struct P\nx\nend\nstruct Q\np\nend\nconst q = Q(P(7))\n"
+      "function make() -> Q(P(9)) end\n"
+      "print q.p.x\nprint P(3).x\nprint make().p.x\n"
+      "remember copy = q.p\nremember copy.x = 11\nprint q.p.x\nprint copy.x"),
+      "7.0\n3.0\n9.0\n7.0\n11.0\n");
+}

@@ -44,6 +44,9 @@ private:
 
   const Value& lookupIdentifier(const ast::Identifier& node) const;
   const ScalarValue& lookupArrayElement(const ast::IndexAccess& node, std::size_t index) const;
+  // Читает цепочку полей по ссылкам без промежуточных копий, результат другого выражения сохраняет в owner
+  // Возвращённая ссылка действует до изменения окружения или уничтожения owner
+  const Value& evaluateObject(const ast::Expr& expression, Value& owner);
 
   void visit(const ast::FieldAccess& node) override;
   void visit(const ast::NumberLiteral& node) override;

@@ -50,7 +50,8 @@ double numericAccumulatorOperand(const Value& operand) {
   return *number;
 }
 
-Value& lookupField(Value& object, const std::string& field,
+template<typename Object>
+auto& lookupField(Object& object, const std::string& field,
                    const bool allowUninitialized = false) {
   auto* structure = std::get_if<minilang::StructValue>(&object);
   if (!structure) throw std::invalid_argument("Ошибка выполнения: поле доступно только у структуры");
@@ -290,10 +291,27 @@ Value ExpressionEvaluator::applyNumericOperation(const TokenType operation, cons
   }
 }
 
+const Value& ExpressionEvaluator::evaluateObject(const ast::Expr& expression, Value& owner) {
+  if (const auto* name = dynamic_cast<const ast::Identifier*>(&expression)) return lookupIdentifier(*name);
+  if (const auto* field = dynamic_cast<const ast::FieldAccess*>(&expression)) {
+    if (!field->object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
+    return lookupField(evaluateObject(*field->object(), owner), field->field);
+  }
+  owner = evaluate(expression);
+  return owner;
+}
+
 void ExpressionEvaluator::visit(const ast::FieldAccess& node) {
   if (!node.object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
-  Value object = evaluate(*node.object());
-  lastValue = lookupField(object, node.field);
+  // Читает поле объекта; с наблюдателем вычисляет объект через evaluate, чтобы сохранить события вложенных выражений
+  // Без наблюдателя проходит цепочку по ссылкам и копирует в lastValue только итоговое поле
+  if (context.observer) {
+    Value object = evaluate(*node.object());
+    lastValue = lookupField(object, node.field);
+    return;
+  }
+  Value owner;
+  lastValue = lookupField(evaluateObject(*node.object(), owner), node.field);
 }
 
 void ExpressionEvaluator::visit(const ast::NumberLiteral& node) {
