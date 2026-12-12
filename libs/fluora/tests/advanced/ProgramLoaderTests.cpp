@@ -272,6 +272,8 @@ TEST_F(ProgramLoaderTests, ReleasesPartialProgramAndLoadedFilesOnFailure) {
   write("good.flu", "function square(x) -> x * x end");
   write("bad.flu", "function f() -> 1 end\nfunction broken() -> end");
   const std::string source = "using \"good.flu\"\nusing \"bad.flu\"\nprint 1";
+  // Общие таблицы лексера и парсера живут дольше одной загрузки.
+  (void)load("");
   std::ptrdiff_t balance = 0;
   bool failed = false;
   {
@@ -286,6 +288,8 @@ TEST_F(ProgramLoaderTests, ReleasesPartialProgramAndLoadedFilesOnFailure) {
 TEST_F(ProgramLoaderTests, ReleasesPreparedProgramAfterSuccess) {
   write("a.flu", "function f() -> 1 end");
   const std::string source = "using \"a.flu\"\nprint f()";
+  // Общие таблицы лексера и парсера живут дольше одной загрузки.
+  (void)load("");
   std::ptrdiff_t balance = 0;
   {
     test::TrackAllocations guard(balance);

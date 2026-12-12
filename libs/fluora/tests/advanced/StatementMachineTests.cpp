@@ -106,7 +106,7 @@ TEST(StatementMachine, KeepsSeparateParsersIndependentAfterError) {
   StatementParser badParser(badContext, badExpressions);
   StatementParser goodParser(goodContext, goodExpressions);
 
-  EXPECT_THROW(badParser.parseTopLevelStatement(), std::invalid_argument);
+  EXPECT_THROW((void)badParser.parseTopLevelStatement(), std::invalid_argument);
   const auto statement = goodParser.parseTopLevelStatement();
   EXPECT_NE(dynamic_cast<const ast::Print*>(statement.get()), nullptr);
 }
