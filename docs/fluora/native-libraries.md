@@ -66,7 +66,9 @@ FluoraNativeStatus FLUORA_NATIVE_CALL nativeSquare(void*, const FluoraNativeHost
   if (status != FLUORA_NATIVE_OK) return status;
   return host->makeNumber(session, call, value * value, result, error);
 }
-const FluoraNativeFunction functions[] = {{sizeof(FluoraNativeFunction), 1, {"nativeSquare", 12}, nativeSquare}};
+const FluoraNativeFunction functions[] = {
+  {sizeof(FluoraNativeFunction), 1, {"nativeSquare", 12}, nativeSquare},
+};
 const FluoraNativePlugin plugin = {2, sizeof(FluoraNativePlugin), FLUORA_NATIVE_SCALARS, 0, 1, 0, functions, start, finish};
 }
 
