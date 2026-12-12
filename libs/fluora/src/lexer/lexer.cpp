@@ -136,6 +136,17 @@ Array<Token> Lexer::tokenize(const std::string& source) {
       continue;
     }
 
+    const bool startsLineComment = source[position] == '/' &&
+                                   position + 1 < source.size() &&
+                                   source[position + 1] == '/';
+    if (startsLineComment) {
+      position += 2;
+      while (position < source.size() && source[position] != '\n' && source[position] != '\r') {
+        ++position;
+      }
+      continue;
+    }
+
     if (source[position] == '.' && position + 1 < source.size() && isDigit(source[position + 1])) {
       throw std::invalid_argument("Ожидалось имя поля после точки");
     }
