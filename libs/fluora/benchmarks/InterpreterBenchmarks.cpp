@@ -40,6 +40,17 @@ TEST(InterpreterFacadeBenchmarks, LongArithmeticLoop) {
   }, [&] { ASSERT_EQ(result, "49995000.0\n"); }, "execute10000IterationLoop");
 }
 
+TEST(InterpreterFacadeBenchmarks, ReusesPreparedFractionInLoop) {
+  const auto ast = Parser::parse(Lexer::tokenize(
+    "remember sum = 0\nfor i in range(100000)\n sum += -0.125\nend\nprint sum"));
+  std::string result;
+  measure([&] {
+    std::ostringstream output;
+    Interpreter::execute(ast, output);
+    result = output.str();
+  }, [&] { ASSERT_EQ(result, "-12500.0\n"); }, "execute100000LiteralAdditions");
+}
+
 TEST(ObserverBenchmarks, BalancedStatementExpressionAndResultEvents) {
   const auto ast = Parser::parse(Lexer::tokenize("remember x = 1\nprint x + 2"));
   CountingObserver observer;

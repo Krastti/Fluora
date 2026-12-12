@@ -96,6 +96,21 @@ TEST(StatementMachine, RestoresFunctionAndLoopContextsAfterHeaderOrBodyFailure) 
   }
 }
 
+TEST(StatementMachine, KeepsSeparateParsersIndependentAfterError) {
+  const auto badTokens = Lexer::tokenize("when 1 < 2\nprint 1");
+  const auto goodTokens = Lexer::tokenize("print 7");
+  ParseContext badContext(badTokens);
+  ParseContext goodContext(goodTokens);
+  ExpressionParser badExpressions(badContext);
+  ExpressionParser goodExpressions(goodContext);
+  StatementParser badParser(badContext, badExpressions);
+  StatementParser goodParser(goodContext, goodExpressions);
+
+  EXPECT_THROW(badParser.parseTopLevelStatement(), std::invalid_argument);
+  const auto statement = goodParser.parseTopLevelStatement();
+  EXPECT_NE(dynamic_cast<const ast::Print*>(statement.get()), nullptr);
+}
+
 TEST(StatementMachine, RequiresSeparatorsAndRejectsMismatchedBranches) {
   for (const std::string source : {
       "when 1 < 2\nprint 1 end",
