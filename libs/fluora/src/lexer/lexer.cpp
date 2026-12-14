@@ -110,6 +110,25 @@ StateMachine<State, Event> makeLexerMachine() {
   return machine;
 }
 
+// Текст комментария пропускается, но переводы строк сохраняют границы инструкций
+std::size_t skipBlockComment(const std::string& source, std::size_t position, Array<Token>& tokens) {
+  position += 3;
+  while (position < source.size()) {
+    if (source[position] == '*' && source.compare(position, 3, "*//") == 0) {
+      return position + 3;
+    }
+
+    if (source[position] == '\n') {
+      tokens.push_back({.type = TokenType::Newline, .lexeme = "\n"});
+    } else if (source[position] == '\r' && position + 1 < source.size() && source[position + 1] == '\n') {
+      tokens.push_back({.type = TokenType::Newline, .lexeme = "\r\n"});
+      ++position;
+    }
+    ++position;
+  }
+  throw std::invalid_argument("Ожидалось `*//` для закрытия комментария");
+}
+
 TokenType twoCharOperatorType(const char firstSymbol, const char secondSymbol) {
   switch (firstSymbol) {
     case '=': return TokenType::EqualEqual;
@@ -133,6 +152,11 @@ Array<Token> Lexer::tokenize(const std::string& source) {
   for (std::size_t position = 0; position < source.size();) {
     if (classify(source[position]) == Event::Space) {
       ++position;
+      continue;
+    }
+
+    if (source[position] == '/' && source.compare(position, 3, "//*") == 0) {
+      position = skipBlockComment(source, position, tokens);
       continue;
     }
 
