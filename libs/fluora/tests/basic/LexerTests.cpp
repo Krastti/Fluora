@@ -163,3 +163,47 @@ TEST(LexerTests, LineCommentStopsBeforeCarriageReturn) {
   EXPECT_EQ(tokens[2].lexeme, "1");
   EXPECT_EQ(tokens[3].type, TokenType::EndOfFile);
 }
+
+TEST(LexerTests, SkipsInlineBlockCommentsAndKeepsDivision) {
+  const auto tokens = Lexer::tokenize("print 8//* текст *///2//**//");
+  ASSERT_EQ(tokens.size(), 5u);
+  EXPECT_EQ(tokens[0].type, TokenType::Print);
+  EXPECT_EQ(tokens[1].type, TokenType::Number);
+  EXPECT_EQ(tokens[1].lexeme, "8");
+  EXPECT_EQ(tokens[2].type, TokenType::Slash);
+  EXPECT_EQ(tokens[3].type, TokenType::Number);
+  EXPECT_EQ(tokens[3].lexeme, "2");
+  EXPECT_EQ(tokens[4].type, TokenType::EndOfFile);
+}
+
+TEST(LexerTests, PreservesBlockCommentNewlinesAndStopsAtFirstClosingDelimiter) {
+  const auto tokens = Lexer::tokenize("print 1//*\n// не строковый комментарий\r\n//* без вложенности *//print 2");
+  ASSERT_EQ(tokens.size(), 7u);
+  EXPECT_EQ(tokens[0].type, TokenType::Print);
+  EXPECT_EQ(tokens[1].lexeme, "1");
+  EXPECT_EQ(tokens[2].type, TokenType::Newline);
+  EXPECT_EQ(tokens[2].lexeme, "\n");
+  EXPECT_EQ(tokens[3].type, TokenType::Newline);
+  EXPECT_EQ(tokens[3].lexeme, "\r\n");
+  EXPECT_EQ(tokens[4].type, TokenType::Print);
+  EXPECT_EQ(tokens[5].lexeme, "2");
+  EXPECT_EQ(tokens[6].type, TokenType::EndOfFile);
+}
+
+TEST(LexerTests, KeepsBlockCommentDelimitersInsideStringsAndLineComments) {
+  const auto tokens = Lexer::tokenize("print \"//* не комментарий *//\" // текст //* без закрытия");
+  ASSERT_EQ(tokens.size(), 3u);
+  EXPECT_EQ(tokens[0].type, TokenType::Print);
+  EXPECT_EQ(tokens[1].type, TokenType::String);
+  EXPECT_EQ(tokens[1].lexeme, "\"//* не комментарий *//\"");
+  EXPECT_EQ(tokens[2].type, TokenType::EndOfFile);
+}
+
+TEST(LexerTests, ReportsMissingBlockCommentClosingDelimiter) {
+  try {
+    Lexer::tokenize("//*\r\nнезакрытый комментарий */");
+    FAIL() << "Ожидалась ошибка незакрытого комментария";
+  } catch (const std::invalid_argument& error) {
+    EXPECT_NE(std::string(error.what()).find("*//"), std::string::npos);
+  }
+}
