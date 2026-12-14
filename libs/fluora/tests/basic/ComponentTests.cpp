@@ -3,7 +3,7 @@
 #include "fluora/ast/expressionTree.h"
 #include "fluora/lexer/lexer.h"
 #include "fluora/loader/programLoader.h"
-#include "parser/modules/ParseContext.h"
+#include "fluora/parser/modules/ParseContext.h"
 #include "fluora/parser/parser.h"
 #include "fluora/runtime/environment.h"
 #include "fluora/runtime/modules/executionContext.h"

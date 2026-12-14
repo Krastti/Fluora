@@ -164,7 +164,7 @@ TEST_F(AutomataStatementExecutor, DoesNotEnterBlockWithPendingSignal) {
 
 #include "fluora/lexer/lexer.h"
 #include "fluora/parser/parser.h"
-#include "parser/modules/StatementParser.h"
+#include "fluora/parser/modules/StatementParser.h"
 
 TEST(AutomataParser, AcceptsControlInBothBranchesAndNestedFunctionBlocks) {
   for (const std::string source : {

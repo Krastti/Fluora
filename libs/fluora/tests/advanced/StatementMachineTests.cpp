@@ -1,7 +1,7 @@
 #include "fluora/ast/statements.h"
 #include "fluora/lexer/lexer.h"
 #include "fluora/parser/parser.h"
-#include "parser/modules/StatementParser.h"
+#include "fluora/parser/modules/StatementParser.h"
 
 #include <gtest/gtest.h>
 #include <cstddef>

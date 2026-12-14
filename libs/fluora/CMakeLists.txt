@@ -36,8 +36,8 @@ add_library(FluoraCore STATIC
     ${statementHandlerSources}
     ${runtimeModuleSources}
     ${runtimeSources}
-    src/parser/statementState.h
-    src/parser/modules/parseContextMachine.h
+    include/fluora/parser/statementState.h
+    include/fluora/parser/modules/parseContextMachine.h
     include/fluora/loader/loadState.h
     include/fluora/loader/fileLoadMachine.h
     include/fluora/loader/programLoader.h

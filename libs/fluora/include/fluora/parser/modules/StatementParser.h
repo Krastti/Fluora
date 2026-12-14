@@ -1,10 +1,10 @@
 #pragma once
 
-#include "parser/modules/ParseContext.h"
+#include "fluora/parser/modules/ParseContext.h"
 #include "fluora/ast/statements.h"
-#include "parser/modules/ExpressionParser.h"
+#include "fluora/parser/modules/ExpressionParser.h"
 #include "state_machine/StateMachine.h"
-#include "parser/statementState.h"
+#include "fluora/parser/statementState.h"
 #include <initializer_list>
 #include <utility>
 

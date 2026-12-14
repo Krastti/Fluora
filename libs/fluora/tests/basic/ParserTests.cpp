@@ -2,8 +2,8 @@
 
 #include "fluora/lexer/lexer.h"
 #include "fluora/parser/parser.h"
-#include "parser/modules/StatementParser.h"
-#include "parser/modules/ParseContext.h"
+#include "fluora/parser/modules/StatementParser.h"
+#include "fluora/parser/modules/ParseContext.h"
 #include "fluora/ast/visitors.h"
 
 #include <stdexcept>
