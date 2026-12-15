@@ -3,6 +3,7 @@
 #include "fluora/parser/modules/localSlotResolver.h"
 #include <stdexcept>
 #include <utility>
+#include <cstddef>
 
 Array<UniquePtr<ast::Statement>> Parser::parse(const Array<Token>& tokens) {
   auto file = parseFile(tokens);

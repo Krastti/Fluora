@@ -34,7 +34,7 @@ public:
   // Возвращает сохранённую ячейку имени или создаёт новую со стабильным адресом
   Binding& prepare(const std::string& name, std::size_t slot = ast::noLocalSlot);
 
-  // Связывает слоты текущего вызова с ячейками кадра. nullptr оставляет поиск по именам
+  // Связывает слоты текущего вызова с ячейками кадра. Nullptr оставляет поиск по именам
   void useSlots(const Array<std::string>* names);
 
   // Освобождает значения вызова, сохраняя таблицу имён и ячейки для повторного использования
@@ -66,9 +66,8 @@ public:
   public:
     Lease(const Lease&) = delete;
     Lease& operator=(const Lease&) = delete;
-    ~Lease();
     CallFrame& frame() noexcept;
-
+    ~Lease();
   private:
     friend class CallFramePool;
     Lease(CallFramePool& pool, CallFrame& frame) noexcept;
@@ -79,6 +78,7 @@ public:
   // Каждый активный вызов занимает отдельный кадр; Lease возвращает его при любом выходе
   [[nodiscard]] Lease acquire(std::size_t firstLoopScope);
   [[nodiscard]] bool empty() const noexcept;
+
   // Доступ к вершине требует наличия активного Lease
   CallFrame& top();
   [[nodiscard]] const CallFrame& top() const;
