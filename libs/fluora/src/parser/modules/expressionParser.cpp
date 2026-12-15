@@ -52,6 +52,7 @@ ast::ExpressionTree ExpressionParser::parsePrimary() {
       }
     }
     context.requireToken(next, TokenType::RightParen, "Ожидалась закрывающая скобка вызова");
+    context.moveTo(position);
     return finish(ast::ExpressionTree::makeLeaf(
         UniquePtr<ast::Expr>(new ast::Call(context.at(position).lexeme, std::move(arguments)))), next + 1);
   }
@@ -82,11 +83,13 @@ ast::ExpressionTree ExpressionParser::parsePostfix() {
     context.requireToken(context.position(), TokenType::RightBracket, "Ожидалась ]");
     context.moveTo(context.position() + 1);
     result = ast::ExpressionTree::makeIndex(variable, std::move(index));
+    result.setPosition(context.at(position).position);
   }
   while (context.position() < tokens.size() && context.at(context.position()).type == TokenType::Dot) {
     const auto& field = context.requireToken(context.position() + 1, TokenType::Identifier,
                                      "Ожидалось имя поля после точки");
     result = ast::ExpressionTree::makeField(std::move(result), field.lexeme);
+    result.setPosition(field.position);
     context.moveTo(context.position() + 2);
   }
   return result;
@@ -140,6 +143,7 @@ ast::ExpressionTree ExpressionParser::parseBinaryChain(const OperandParser parse
   auto left = (this->*parseOperandAtNextLevel)();
 
   while (context.position() < tokens.size()) {
+    const auto operatorPosition = context.at(context.position()).position;
     const TokenType operation = context.at(context.position()).type;
 
     // ReSharper disable once CppUseRangeAlgorithm
@@ -151,6 +155,7 @@ ast::ExpressionTree ExpressionParser::parseBinaryChain(const OperandParser parse
     left = ast::ExpressionTree::makeBinary(
         operation, std::move(left), std::move(right)
     );
+    left.setPosition(operatorPosition);
   }
   return left;
 }

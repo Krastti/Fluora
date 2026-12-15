@@ -5,6 +5,7 @@
 #include "smart_pointers/UniquePtr.h"
 #include "fluora/ast/statements.h"
 #include "fluora/runtime/environment.h"
+#include "fluora/runtime/runtimeError.h"
 #include "fluora/runtime/modules/observer.h"
 
 namespace fluora {

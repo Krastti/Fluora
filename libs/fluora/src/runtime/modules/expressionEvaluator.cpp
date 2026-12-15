@@ -5,6 +5,7 @@
 #include "fluora/runtime/modules/structFactory.h"
 #include "fluora/native/errors/nativeError.h"
 #include "fluora/runtime/modules/executionContext.h"
+#include "fluora/runtime/runtimeError.h"
 
 #include <charconv>
 #include <cmath>
@@ -28,7 +29,7 @@ namespace fluora {
 namespace {
 double numericAccumulatorOperand(const Value& operand) {
   const auto* number = std::get_if<double>(&operand);
-  if (!number) throw std::invalid_argument("Ошибка выполнения: составное присваивание ожидает число");
+  if (!number) throw EvaluationError("Ошибка выполнения: составное присваивание ожидает число");
   return *number;
 }
 
@@ -36,13 +37,13 @@ template<typename Object>
 auto& lookupField(Object& object, const std::string& field,
                    const bool allowUninitialized = false) {
   auto* structure = std::get_if<fluora::StructValue>(&object);
-  if (!structure) throw std::invalid_argument("Ошибка выполнения: поле доступно только у структуры");
+  if (!structure) throw EvaluationError("Ошибка выполнения: поле доступно только у структуры");
   auto& fields = structure->get().fields;
   auto* found = fields.find(field);
-  if (!found) throw std::invalid_argument("Ошибка выполнения: неизвестное поле: " + field);
+  if (!found) throw EvaluationError("Ошибка выполнения: неизвестное поле: " + field);
   auto& value = *found;
   if (!allowUninitialized && std::holds_alternative<fluora::UninitializedField>(value)) {
-    throw std::invalid_argument("Ошибка выполнения: поле не инициализировано: " + field);
+    throw EvaluationError("Ошибка выполнения: поле не инициализировано: " + field);
   }
   return value;
 }
@@ -66,8 +67,13 @@ Optional<Value> ExpressionEvaluator::evaluateExpression(const ast::Expr& express
   const struct RestoreSource {
     ExecutionContext& context;
     std::string_view source;
-    ~RestoreSource() { context.source = source; }
-  } sourceGuard{context, context.source};
+    const ast::Expr* previous;
+    ~RestoreSource() {
+      context.source = source;
+      context.currentFrame->activeExpression = previous;
+    }
+  } sourceGuard{context, context.source, context.currentFrame->activeExpression};
+  context.currentFrame->activeExpression = &expression;
   if (context.sources) if (const auto* source = context.sources->find(&expression)) context.source = *source;
   if (context.observer) context.observer->enterExpression(expression);
 
@@ -75,10 +81,14 @@ Optional<Value> ExpressionEvaluator::evaluateExpression(const ast::Expr& express
     expression.accept(*this);
     if (requireValue && !lastValue.has_value()) {
       if (const auto* call = dynamic_cast<const ast::Call*>(&expression)) {
-        throw std::invalid_argument("Ошибка выполнения: функция не вернула значение: " + call->name);
+        throw EvaluationError("Ошибка выполнения: функция не вернула значение: " + call->name);
       }
       throw std::logic_error("Ошибка выполнения: выражение не вернуло значение");
     }
+  } catch (RuntimeDiagnostic& error) {
+    context.leaveFailedCall();
+    context.captureTrace(error, &expression, expression.position);
+    throw;
   } catch (...) {
     context.leaveFailedCall();
     throw;
@@ -129,7 +139,7 @@ double ExpressionEvaluator::evaluateNumericAccumulatorOperand(const ast::Expr& e
           const auto* leftNumber = read(left);
           const auto* rightNumber = read(right);
           if (!leftNumber || !rightNumber) {
-            throw std::invalid_argument("Ошибка выполнения: оператор ожидает два числа");
+            throw EvaluationError("Ошибка выполнения: оператор ожидает два числа");
           }
           return *leftNumber * *rightNumber;
         }
@@ -146,7 +156,7 @@ void ExpressionEvaluator::evaluateDiscarded(const ast::Expr& expression) {
 
 double ExpressionEvaluator::lookupNumber(const std::string& name, std::size_t slot) const {
   const auto* number = std::get_if<double>(&context.environment.lookup(name, slot));
-  if (!number) throw std::invalid_argument("Ошибка выполнения: переменная должна быть числом: " + name);
+  if (!number) throw EvaluationError("Ошибка выполнения: переменная должна быть числом: " + name);
   return *number;
 }
 
@@ -158,7 +168,7 @@ bool ExpressionEvaluator::evaluateCondition(const ast::ExpressionTree& condition
   const Value value = evaluate(*expression);
   const auto* boolean = std::get_if<bool>(&value);
   if (!boolean) {
-    throw std::invalid_argument(std::string("Ошибка выполнения: условие ") + instruction +
+    throw EvaluationError(std::string("Ошибка выполнения: условие ") + instruction +
                                 " должно быть логическим");
   }
   return *boolean;
@@ -172,7 +182,7 @@ Value& ExpressionEvaluator::resolveTarget(const ast::Expr& expression, const boo
     if (!field->object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
     return lookupField(resolveTarget(*field->object()), field->field, allowUninitialized);
   }
-  throw std::invalid_argument("Ошибка выполнения: ожидался путь к полю переменной");
+  throw EvaluationError("Ошибка выполнения: ожидался путь к полю переменной");
 }
 
 std::string ExpressionEvaluator::formatOutput(const ast::Expr& expression) {
@@ -236,8 +246,8 @@ std::string ExpressionEvaluator::formatValue(const Value& value) {
     }
     return result + "}";
   }
-  if (std::holds_alternative<ResourceValue>(value)) throw std::invalid_argument("Ошибка выполнения: вывод ресурса запрещён");
-  throw std::invalid_argument("Ошибка выполнения: вывод структуры не поддерживается");
+  if (std::holds_alternative<ResourceValue>(value)) throw EvaluationError("Ошибка выполнения: вывод ресурса запрещён");
+  throw EvaluationError("Ошибка выполнения: вывод структуры не поддерживается");
 }
 
 Value ExpressionEvaluator::applyNumericOperation(const TokenType operation, const double left, const double right) {
@@ -246,14 +256,14 @@ Value ExpressionEvaluator::applyNumericOperation(const TokenType operation, cons
     case TokenType::Minus: return left - right;
     case TokenType::Star: return left * right;
     case TokenType::Slash:
-      if (right == 0.0) throw std::invalid_argument("Ошибка выполнения: деление на ноль");
+      if (right == 0.0) throw EvaluationError("Ошибка выполнения: деление на ноль");
       return left / right;
     case TokenType::Percent: {
-      if (right == 0.0) throw std::invalid_argument("Ошибка выполнения: деление на ноль");
+      if (right == 0.0) throw EvaluationError("Ошибка выполнения: деление на ноль");
       if (!std::isfinite(left) || !std::isfinite(right) || std::trunc(left) != left || std::trunc(right) != right ||
           left < static_cast<double>(INT64_MIN) || left >= -static_cast<double>(INT64_MIN) ||
           right < static_cast<double>(INT64_MIN) || right >= -static_cast<double>(INT64_MIN)) {
-        throw std::invalid_argument("Ошибка выполнения: оператор % ожидает целые числа");
+        throw EvaluationError("Ошибка выполнения: оператор % ожидает целые числа");
       }
       const auto lhs = static_cast<std::int64_t>(left);
       const auto rhs = static_cast<std::int64_t>(right);
@@ -301,7 +311,7 @@ void ExpressionEvaluator::visit(const ast::FieldAccess& node) {
 void ExpressionEvaluator::visit(const ast::NumberLiteral& node) {
   const auto& number = node.number();
   if (!number.has_value()) {
-    throw std::invalid_argument("Ошибка выполнения: некорректное число: " + node.lexeme);
+    throw EvaluationError("Ошибка выполнения: некорректное число: " + node.lexeme);
   }
   lastValue = Value{number.value()};
 }
@@ -318,8 +328,8 @@ void ExpressionEvaluator::visit(const ast::Identifier& node) {
 
 const ScalarValue& ExpressionEvaluator::lookupArrayElement(const ast::IndexAccess& node, const std::size_t index) const {
   const auto* array = std::get_if<ArrayValue>(&context.environment.lookup(node.variable, node.localSlot));
-  if (!array) throw std::invalid_argument("Ошибка выполнения: ожидался массив");
-  if (index >= array->elements.size()) throw std::invalid_argument("Ошибка выполнения: индекс вне массива");
+  if (!array) throw EvaluationError("Ошибка выполнения: ожидался массив");
+  if (index >= array->elements.size()) throw EvaluationError("Ошибка выполнения: индекс вне массива");
   return array->elements[index];
 }
 
@@ -343,13 +353,13 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
   if (console || readFile || writeFile) {
     const std::size_t count = console ? 0 : (readFile ? 1 : 2);
 
-    if (node.arguments.size() != count) throw std::invalid_argument("Ошибка выполнения: неверное число аргументов: " + node.name);
+    if (node.arguments.size() != count) throw EvaluationError("Ошибка выполнения: неверное число аргументов: " + node.name);
 
     if (console) {
       std::string line;
 
       if (!std::getline(context.input, line) || context.input.bad()) {
-        throw std::runtime_error("Ошибка ввода: " + node.name);
+        throw InputOutputError("Ошибка ввода: " + node.name);
       }
 
       if (!line.empty() && line.back() == '\r' && !context.input.eof()) line.pop_back();
@@ -361,10 +371,10 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
         numberInput.imbue(std::locale::classic());
         double number;
         if (!(numberInput >> number) || !std::isfinite(number)) {
-          throw std::runtime_error("Ошибка ввода: readNumber ожидает число");
+          throw InputOutputError("Ошибка ввода: readNumber ожидает число");
         }
         numberInput >> std::ws;
-        if (!numberInput.eof()) throw std::runtime_error("Ошибка ввода: readNumber: лишние символы");
+        if (!numberInput.eof()) throw InputOutputError("Ошибка ввода: readNumber: лишние символы");
         lastValue = Value{number};
       }
       return;
@@ -377,35 +387,35 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
       if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует аргумент: " + node.name);
       arguments.push_back(evaluate(*expression));
       if (!std::holds_alternative<std::string>(arguments[i])) {
-        throw std::invalid_argument("Ошибка выполнения: " + node.name + " ожидает строки");
+        throw EvaluationError("Ошибка выполнения: " + node.name + " ожидает строки");
       }
     }
 
     const auto& path = std::get<std::string>(arguments[0]);
     const std::string error = "Ошибка выполнения: " + node.name + ": " + path;
 
-    if (path.find('\0') != std::string::npos) throw std::runtime_error(error);
+    if (path.find('\0') != std::string::npos) throw InputOutputError(error);
 
     if (readFile) {
       // На macOS файловый поток может принять каталог за пустой файл.
       std::error_code fileError;
-      if (std::filesystem::is_directory(path, fileError)) throw std::runtime_error(error);
+      if (std::filesystem::is_directory(path, fileError)) throw InputOutputError(error);
       std::ifstream file(path, std::ios::binary);
-      if (!file) throw std::runtime_error(error);
+      if (!file) throw InputOutputError(error);
       std::string text;
       char buffer[4096];
       while (file.read(buffer, sizeof(buffer)) || file.gcount() != 0) {
         text.append(buffer, static_cast<std::size_t>(file.gcount()));
       }
-      if (file.bad() || !file.eof()) throw std::runtime_error(error);
+      if (file.bad() || !file.eof()) throw InputOutputError(error);
       lastValue = Value{std::move(text)};
     } else {
       std::ofstream file(path, std::ios::binary | std::ios::trunc);
-      if (!file) throw std::runtime_error(error);
+      if (!file) throw InputOutputError(error);
       const auto& text = std::get<std::string>(arguments[1]);
       file.write(text.data(), static_cast<std::streamsize>(text.size()));
       file.close();
-      if (!file) throw std::runtime_error(error);
+      if (!file) throw InputOutputError(error);
       lastValue.reset();
     }
     return;
@@ -413,7 +423,7 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
   if (context.nativeFunctions) {
     if (const auto* function = context.nativeFunctions->find(node.name)) {
       if (node.arguments.size() != function->arity()) {
-        throw std::invalid_argument("Ошибка выполнения: неверное число аргументов: " + node.name);
+        throw EvaluationError("Ошибка выполнения: неверное число аргументов: " + node.name);
       }
       Array<Value> arguments;
       for (const auto& tree : node.arguments) {
@@ -452,11 +462,11 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
   }
   const auto* found = context.functions.find(node.name);
   if (!found) {
-    throw std::invalid_argument("Ошибка выполнения: неизвестная функция: " + node.name);
+    throw EvaluationError("Ошибка выполнения: неизвестная функция: " + node.name);
   }
   const auto& function = **found;
   if (function.parameters.size() != node.arguments.size()) {
-    throw std::invalid_argument("Ошибка выполнения: неверное число аргументов: " + node.name);
+    throw EvaluationError("Ошибка выполнения: неверное число аргументов: " + node.name);
   }
 
   Array<Value> arguments;
@@ -487,7 +497,7 @@ void ExpressionEvaluator::visit(const ast::Binary& node) {
   const auto* left = std::get_if<double>(&leftValue);
   const auto* right = std::get_if<double>(&rightValue);
   if (!left || !right) {
-    throw std::invalid_argument("Ошибка выполнения: оператор ожидает два числа");
+    throw EvaluationError("Ошибка выполнения: оператор ожидает два числа");
   }
   lastValue = applyNumericOperation(node.operation, *left, *right);
 }

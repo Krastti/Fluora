@@ -1,4 +1,5 @@
 #include "fluora/runtime/callFramePool.h"
+#include "fluora/runtime/runtimeError.h"
 
 #include <stdexcept>
 #include <utility>
@@ -76,7 +77,7 @@ CallFrame& CallFramePool::Lease::frame() noexcept {
 CallFramePool::Lease CallFramePool::acquire(std::size_t firstLoopScope) {
   constexpr std::size_t maxDepth = 128;
   if (activeCount == maxDepth) {
-    throw std::invalid_argument("Ошибка выполнения: превышена глубина вызовов функций");
+    throw EvaluationError("Ошибка выполнения: превышена глубина вызовов функций");
   }
   if (activeCount == frames.size()) frames.push_back(UniquePtr<CallFrame>(new CallFrame));
   auto& frame = *frames[activeCount];

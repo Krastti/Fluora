@@ -79,6 +79,7 @@ void StatementParser::configureTokenTransitions(Machine& transitions) {
   add(State::UpdateTail, State::UpdateValue, Event::MinusEquals);
   add(State::Global, State::GlobalReady, Event::Name);
 
+  add(State::Try, State::TryReady, Event::Newline);
   add(State::When, State::WhenReady, Event::Newline);
   add(State::While, State::WhileReady, Event::Do);
   add(State::For, State::ForIn, Event::Name);
@@ -108,11 +109,11 @@ void StatementParser::configureTokenTransitions(Machine& transitions) {
 
   for (const State ready : {State::DeclarationValue, State::DeclarationReady,
       State::ArrayAfterSize, State::ArrayInitializer, State::Update, State::UpdateTail,
-      State::UpdateValue, State::Print, State::GlobalReady, State::Return,
+      State::UpdateValue, State::Print, State::GlobalReady, State::Return, State::Throw,
       State::LoopControl, State::StructReady, State::Close}) {
     add(ready, State::Separator, Event::Completed);
   }
-  for (const State ready : {State::WhenReady, State::WhileReady,
+  for (const State ready : {State::WhenReady, State::TryReady, State::WhileReady,
       State::ForReady, State::FunctionReady}) {
     add(ready, State::Body, Event::Opened);
   }

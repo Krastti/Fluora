@@ -248,3 +248,12 @@ TEST(LexerTests, RecognizesNativeKeywordAndPreservesIdentifierBoundaries) {
     EXPECT_EQ(tokens[i].lexeme, expected[i].lexeme);
   }
 }
+
+TEST(LexerTests, KeepsKeywordPrefixesAndTracksPositionsAfterComments) {
+  const auto tokens = Lexer::tokenize("//*\r\n*// tryAgain exceptCount throwLater\r\n  throw \"x\"");
+  ASSERT_EQ(tokens.size(), 8u);
+  for (std::size_t i = 1; i <= 3; ++i) EXPECT_EQ(tokens[i].type, TokenType::Identifier);
+  EXPECT_EQ(tokens[5].type, TokenType::Throw);
+  EXPECT_EQ(tokens[5].position.line, 3u);
+  EXPECT_EQ(tokens[5].position.column, 3u);
+}

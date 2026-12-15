@@ -29,6 +29,8 @@ public:
   // Присоединяет выражение объекта как единственную ветвь доступа к полю
   static ExpressionTree makeField(ExpressionTree&& object, std::string field);
 
+  void setPosition(const fluora::SourcePosition& position) const noexcept;
+
   // Указатель остаётся действительным, пока узел принадлежит живому дереву.
   [[nodiscard]] const Expr* getRoot() const noexcept;
   [[nodiscard]] std::size_t size() const noexcept;

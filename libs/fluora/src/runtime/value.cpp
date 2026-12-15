@@ -1,4 +1,5 @@
 #include "fluora/runtime/value.h"
+#include "fluora/runtime/runtimeError.h"
 
 #include <cmath>
 #include <limits>
@@ -42,7 +43,7 @@ ScalarValue toScalar(const Value& value) {
   if (const auto* number = std::get_if<double>(&value)) return *number;
   if (const auto* boolean = std::get_if<bool>(&value)) return *boolean;
   if (const auto* text = std::get_if<std::string>(&value)) return *text;
-  throw std::invalid_argument("Ошибка выполнения: ожидался скалярный элемент");
+  throw EvaluationError("Ошибка выполнения: ожидался скалярный элемент");
 }
 
 Value fromScalar(const ScalarValue& value) {
@@ -51,7 +52,7 @@ Value fromScalar(const ScalarValue& value) {
 
 void rejectArray(const Value& value) {
   if (std::holds_alternative<ArrayValue>(value)) {
-    throw std::invalid_argument("Ошибка выполнения: операция над целым массивом запрещена");
+    throw EvaluationError("Ошибка выполнения: операция над целым массивом запрещена");
   }
 }
 
@@ -60,7 +61,7 @@ std::size_t arrayPosition(const Value& value) {
   const auto* number = std::get_if<double>(&value);
   if (!number || !std::isfinite(*number) || *number < 0 || std::trunc(*number) != *number ||
       *number >= std::ldexp(1.0, std::numeric_limits<std::size_t>::digits)) {
-    throw std::invalid_argument("Ошибка выполнения: неверный размер или индекс массива");
+    throw EvaluationError("Ошибка выполнения: неверный размер или индекс массива");
   }
   return static_cast<std::size_t>(*number);
 }

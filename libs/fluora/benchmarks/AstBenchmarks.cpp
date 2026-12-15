@@ -43,7 +43,8 @@ TEST(ExpressionTreeBenchmarks, RejectsInvalidOwnership) {
 }
 
 struct AstWalker : ast::ExprVisitor, ast::StatementVisitor {
-  std::size_t counts[23]{};
+  static constexpr std::size_t kindCount = 25;
+  std::size_t counts[kindCount]{};
   void walk(const ast::Expr* node) { if (node) node->accept(*this); }
   void walk(const ast::ExpressionTree& tree) { walk(tree.getRoot()); }
   void walk(const Array<UniquePtr<ast::Statement>>& body) { for (const auto& node : body) node->accept(*this); }
@@ -66,6 +67,8 @@ struct AstWalker : ast::ExprVisitor, ast::StatementVisitor {
   void visit(const ast::Remember& node) override { ++counts[13]; walk(node.right); }
   void visit(const ast::Print& node) override { ++counts[14]; walk(node.forOutput); }
   void visit(const ast::Return& node) override { ++counts[15]; walk(node.expression); }
+  void visit(const ast::TryExcept& node) override { ++counts[23]; walk(node.body); walk(node.handler); }
+  void visit(const ast::Throw& node) override { ++counts[24]; walk(node.expression); }
   void visit(const ast::When& node) override { ++counts[16]; walk(node.condition); walk(node.thenBranch); walk(node.otherwiseBranch); }
   void visit(const ast::RepeatWhile& node) override { ++counts[17]; walk(node.condition); walk(node.body); }
   void visit(const ast::For& node) override { ++counts[18]; walk(node.stop); walk(node.body); }
@@ -84,7 +87,7 @@ TEST(AstBenchmarks, DispatchesEveryExpressionAndStatementKind) {
     visitor = AstWalker{};
     for (const auto& ast : corpus) visitor.walk(*ast);
   }, [&] {
-    for (std::size_t i = 0; i < 23; ++i) ASSERT_GT(visitor.counts[i], 0u) << "Не посещён вид AST " << i;
+    for (std::size_t i = 0; i < AstWalker::kindCount; ++i) ASSERT_GT(visitor.counts[i], 0u) << "Не посещён вид AST " << i;
   }, "walkAllAstKinds");
 }
 }

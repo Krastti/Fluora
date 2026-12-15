@@ -62,6 +62,9 @@ void Interpreter::run(const Array<UniquePtr<ast::Statement>>& statements, std::i
     const auto secondary = session.finish();
     if (secondary.size()) {
       fluora::NativeError combined(6, error.what());
+      if (const auto* diagnostic = dynamic_cast<const fluora::RuntimeDiagnostic*>(&error)) {
+        static_cast<fluora::RuntimeDiagnostic&>(combined) = *diagnostic;
+      }
       combined.secondaryErrors = secondary;
       throw combined;
     }

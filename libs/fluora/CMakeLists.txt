@@ -42,10 +42,13 @@ add_library(FluoraCore STATIC
     include/fluora/loader/fileLoadMachine.h
     include/fluora/loader/programLoader.h
     src/loader/programLoader.cpp
+    include/fluora/lexer/sourcePosition.h
     include/fluora/lexer/tokenType.h
     include/fluora/ast/expressionTree.h
     src/ast/expressionTree.cpp
     src/ast/ast.cpp
+    include/fluora/runtime/runtimeDiagnostic.h
+    include/fluora/runtime/runtimeError.h
     include/fluora/runtime/value.h
     include/fluora/runtime/callFramePool.h
     include/fluora/runtime/modules/observer.h

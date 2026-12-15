@@ -1,5 +1,6 @@
 #pragma once
 
+#include "fluora/runtime/runtimeError.h"
 #include <stdexcept>
 #include <utility>
 
@@ -11,7 +12,7 @@ void Environment::withLoopVariable(const std::string& name, Run&& run) {
   if (!callFrames.empty()) {
     const auto* binding = callFrames.top().find(name);
     if (binding && binding->kind == CallFrame::BindingKind::Global) {
-      throw std::invalid_argument("Ошибка выполнения: счётчик конфликтует с global: " + name);
+      throw EvaluationError("Ошибка выполнения: счётчик конфликтует с global: " + name);
     }
   }
   Variables local;

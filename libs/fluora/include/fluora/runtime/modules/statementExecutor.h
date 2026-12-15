@@ -39,6 +39,8 @@ private:
   void visit(const ast::UpdateStatement& node) override;
   void visit(const ast::Print& node) override;
   void visit(const ast::Return& node) override;
+  void visit(const ast::TryExcept& node) override;
+  void visit(const ast::Throw& node) override;
   void visit(const ast::When& node) override;
   void visit(const ast::RepeatWhile& node) override;
   void visit(const ast::For& node) override;

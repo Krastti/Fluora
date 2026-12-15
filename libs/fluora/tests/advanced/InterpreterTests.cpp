@@ -2,6 +2,7 @@
 
 #include "fluora/runtime/environment.h"
 #include "fluora/runtime/interpreter.h"
+#include "fluora/runtime/runtimeError.h"
 #include "fluora/runtime/modules/observer.h"
 #include "fluora/lexer/lexer.h"
 #include "fluora/parser/parser.h"
@@ -1431,4 +1432,109 @@ TEST(InterpreterTests, ReadsFieldsFromConstantsNestedObjectsAndTemporaries) {
       "print q.p.x\nprint P(3).x\nprint make().p.x\n"
       "remember copy = q.p\nremember copy.x = 11\nprint q.p.x\nprint copy.x"),
       "7.0\n3.0\n9.0\n7.0\n11.0\n");
+}
+
+TEST(InterpreterTests, CatchesOnlyFailedBranchesAndPreservesChanges) {
+  EXPECT_EQ(runProgram(
+    "try\nvar x = 1\nexcept\nprint 0\nend\n"
+    "try\nx += 1\nprint 1 / 0\nprint 0\nexcept\nprint x\nend\n"
+    "var a[1]\ntry\nprint a[1]\nexcept\nprint 3\nend\n"
+    "try\nprint readText(\"\")\nexcept\nprint 4\nend\nprint 5"),
+    "2.0\n3.0\n4.0\n5.0\n");
+}
+
+TEST(InterpreterTests, ThrowsOnceAcrossFunctionsAndPropagatesHandlerFailure) {
+  EXPECT_EQ(runProgram(
+    "function fail():\nglobal count\nthrow \"x\" + ++count\nprint 0\nend\n"
+    "var count = 0\ntry\ntry\nfail()\nexcept\nprint 2\nthrow \"again\"\nend\n"
+    "print 0\nexcept\nprint count\nend"), "2.0\n1.0\n");
+}
+
+TEST(InterpreterTests, TryPreservesLoopAndReturnSignals) {
+  EXPECT_EQ(runProgram(
+    "function f():\nfor i in range(3)\ntry\nwhen i == 0\ncontinue\nend\n"
+    "print i\nbreak\nexcept\nprint 0\nend\nprint 0\nend\n"
+    "try\nreturn 2\nexcept\nprint 0\nend\nend\nprint f()"), "1.0\n2.0\n");
+}
+
+TEST(InterpreterTests, KeepsRecursiveThrowFramesAndStartsFreshOnNextError) {
+  try {
+    runProgram("function f(n):\nwhen n > 0\nreturn f(n - 1)\nend\n  throw \"bad\" + \"!\"\nend\nprint f(2)");
+    FAIL();
+  } catch (const fluora::RuntimeError& error) {
+    EXPECT_STREQ(error.what(), "bad!");
+    ASSERT_EQ(error.trace.size(), 4u);
+    EXPECT_EQ(error.trace[0].position.line, 5u);
+    EXPECT_EQ(error.trace[0].position.column, 3u);
+    for (std::size_t i = 1; i <= 2; ++i) {
+      EXPECT_EQ(error.trace[i].function, "f");
+      EXPECT_EQ(error.trace[i].position.line, 3u);
+    }
+    EXPECT_EQ(error.trace[3].function, "<программа>");
+    EXPECT_EQ(error.trace[3].position.line, 7u);
+  }
+  for (const auto* source : {"throw 42", "throw 1 / 0"}) {
+    try {
+      runProgram(source);
+      FAIL();
+    } catch (const fluora::RuntimeError& error) {
+      ASSERT_EQ(error.trace.size(), 1u);
+      EXPECT_EQ(error.trace[0].function, "<программа>");
+      EXPECT_NE(std::string(error.what()).find(std::string(source) == "throw 42"
+        ? "throw ожидает строку" : "деление на ноль"), std::string::npos);
+    }
+  }
+}
+
+TEST(InterpreterTests, HandlerKeepsOriginalCallStack) {
+  try {
+    runProgram("function divide():\n  throw \"zero\"\nend\n"
+               "try\n  divide()\nexcept\n  throw \"failed\"\nend");
+    FAIL();
+  } catch (const fluora::RuntimeError& error) {
+    EXPECT_STREQ(error.what(), "failed");
+    ASSERT_EQ(error.trace.size(), 1u);
+    EXPECT_EQ(error.trace[0].position.line, 7u);
+    ASSERT_EQ(error.causes.size(), 1u);
+    const auto& cause = error.causes[0];
+    EXPECT_EQ(cause.message, "zero");
+    ASSERT_EQ(cause.trace.size(), 2u);
+    EXPECT_EQ(cause.trace[0].function, "divide");
+    EXPECT_EQ(cause.trace[0].position.line, 2u);
+    EXPECT_EQ(cause.trace[0].position.column, 3u);
+    EXPECT_EQ(cause.trace[1].function, "<программа>");
+    EXPECT_EQ(cause.trace[1].position.line, 5u);
+  }
+}
+
+TEST(InterpreterTests, NestedHandlersKeepNearestCauseFirst) {
+  try {
+    runProgram("try\nthrow \"first\"\nexcept\ntry\nthrow \"second\"\nexcept\nprint 1 / 0\nend\nend");
+    FAIL();
+  } catch (const fluora::RuntimeError& error) {
+    EXPECT_NE(std::string(error.what()).find("деление на ноль"), std::string::npos);
+    ASSERT_EQ(error.causes.size(), 2u);
+    EXPECT_EQ(error.causes[0].message, "second");
+    EXPECT_EQ(error.causes[1].message, "first");
+  }
+}
+
+TEST(InterpreterTests, CompletedHandlerDoesNotAffectNextError) {
+  try {
+    runProgram("try\nthrow \"handled\"\nexcept\nprint 1\nend\nthrow \"next\"");
+    FAIL();
+  } catch (const fluora::RuntimeError& error) {
+    EXPECT_STREQ(error.what(), "next");
+    EXPECT_EQ(error.causes.size(), 0u);
+  }
+}
+
+TEST(InterpreterTests, ExceptDoesNotCatchObserverFailure) {
+  struct Observer : fluora::RuntimeObserver {
+    void enterStatement(const ast::Statement&) override {}
+    void enterExpression(const ast::Expr&) override { throw std::runtime_error("observer"); }
+    void leaveCall(const Value*) override {}
+  } observer;
+  std::ostringstream output;
+  EXPECT_THROW(Interpreter::execute(parseProgram("try\nprint 1\nexcept\nend"), output, &observer), std::runtime_error);
 }

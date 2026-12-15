@@ -3,12 +3,13 @@
 
 #include "fluora/native/abi/plugin.h"
 #include "ds/array/Array.h"
+#include "fluora/runtime/runtimeDiagnostic.h"
 #include <stdexcept>
 #include <string>
 
 namespace fluora {
 
-class NativeError : public std::runtime_error {
+class NativeError : public std::runtime_error, public RuntimeDiagnostic {
 private:
     // Хранит собранное сообщение с ошибками очистки для возврата указателя из what()
     mutable std::string rendered;

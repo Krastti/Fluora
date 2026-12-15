@@ -86,6 +86,9 @@ QString tokenName(const TokenType type) {
     case TokenType::Function: return "Function";
     case TokenType::Arrow: return "Arrow";
     case TokenType::Comma: return "Comma";
+    case TokenType::Try: return "Try";
+    case TokenType::Except: return "Except";
+    case TokenType::Throw: return "Throw";
     case TokenType::Return: return "Return";
     case TokenType::Using: return "Using";
     case TokenType::Increment: return "Increment";
@@ -452,6 +455,20 @@ private:
   void visit(const ast::Return& node) override {
     addStatement(node, "Return");
     addExpression("expression", node.expression);
+  }
+
+  void visit(const ast::TryExcept& node) override {
+    addStatement(node, "Try");
+    auto* statementParent = statementItem;
+    auto* astParent = astItem;
+    const QString prefix = statementParent->text(0);
+    addBranch("try", prefix + ".try.", node.body, statementParent, astParent);
+    addBranch("except", prefix + ".except.", node.handler, statementParent, astParent);
+  }
+
+  void visit(const ast::Throw& node) override {
+    addStatement(node, "Throw");
+    addExpression("message", node.expression);
   }
 
   void visit(const ast::When& node) override {

@@ -16,6 +16,8 @@ struct Binary;
 struct Remember;
 struct Global;
 struct Print;
+struct TryExcept;
+struct Throw;
 struct Return;
 struct When;
 struct RepeatWhile;
@@ -50,6 +52,8 @@ struct StatementVisitor {
   virtual void visit(const Global& node) = 0;
   virtual void visit(const Remember& node) = 0;
   virtual void visit(const Print& node) = 0;
+  virtual void visit(const TryExcept& node) = 0;
+  virtual void visit(const Throw& node) = 0;
   virtual void visit(const Return& node) = 0;
   virtual void visit(const When& node) = 0;
   virtual void visit(const RepeatWhile& node) = 0;

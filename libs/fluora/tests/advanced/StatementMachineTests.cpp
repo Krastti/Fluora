@@ -187,3 +187,12 @@ TEST(StatementMachine, ResetsSyntaxPhaseBeforeNextInstructionAfterFailure) {
   }
   FAIL() << "Не найдена следующая инструкция";
 }
+
+TEST(StatementMachine, RequiresSeparateTryAndSingleMatchingExceptAndThrowOperand) {
+  for (const auto* source : {"except", "try\nend", "try\nexcept\nexcept\nend",
+       "try print 1\nexcept\nend", "try\nexcept print 1\nend",
+       "function f(): try\nexcept\nend\nend", "try\nwhen 1 < 2\nexcept\nend\nend",
+       "throw", "throw\nprint 1", "throw 1 2"}) {
+    EXPECT_THROW(Parser::parse(Lexer::tokenize(source)), std::invalid_argument) << source;
+  }
+}

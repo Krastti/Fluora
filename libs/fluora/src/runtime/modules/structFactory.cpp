@@ -1,12 +1,17 @@
 #include "fluora/runtime/modules/structFactory.h"
 #include "fluora/runtime/modules/executionContext.h"
 #include "fluora/runtime/modules/expressionEvaluator.h"
+#include "fluora/runtime/runtimeError.h"
+
 #include <stdexcept>
 #include <utility>
 namespace fluora {
 Value StructFactory::construct(const ast::StructDeclaration& declaration, std::size_t count,
     const std::function<Value(std::size_t)>& argument, const std::function<Value(const ast::Expr&)>& evaluate) {
-  if ((declaration.defaults.size() && declaration.defaults.size() != declaration.fields.size()) || count > declaration.fields.size()) throw std::invalid_argument("Ошибка выполнения: неверное число аргументов структуры: " + declaration.name);
+  if ((declaration.defaults.size() && declaration.defaults.size() != declaration.fields.size()) ||
+      count > declaration.fields.size()) {
+    throw EvaluationError("Ошибка выполнения: неверное число аргументов структуры: " + declaration.name);
+  }
   UniquePtr<StructInstance> instance(new StructInstance);
   instance->typeName = declaration.name;
   for (std::size_t i = 0; i < declaration.fields.size(); ++i) {

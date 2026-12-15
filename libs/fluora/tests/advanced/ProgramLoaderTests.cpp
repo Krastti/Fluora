@@ -285,3 +285,26 @@ TEST_F(ProgramLoaderTests, LoadsEmptyLibrariesAndLongDependencyChains) {
   EXPECT_EQ(execute(load("using \"0.flu\"\nprint f()")), "7.0\n");
 }
 }
+
+TEST_F(ProgramLoaderTests, CapturesLibraryFailureAndBothCallerLocations) {
+  write("math.flu", "function divide(x): 10 / x end");
+  const std::string source = "using \"math.flu\"\nfunction calc(x): return divide(x) end\nprint calc(0)";
+  write("main.flu", source);
+  std::ostringstream output;
+  try {
+    Interpreter::execute(ProgramLoader::load(source, {.sourcePath = directory / "main.flu"}), output);
+    FAIL();
+  } catch (const fluora::RuntimeError& error) {
+    ASSERT_EQ(error.trace.size(), 3u);
+    EXPECT_EQ(error.trace[0].function, "divide");
+    EXPECT_EQ(error.trace[0].path, (directory / "math.flu").string());
+    EXPECT_EQ(error.trace[0].position.line, 1u);
+    EXPECT_EQ(error.trace[0].position.column, 24u);
+    EXPECT_EQ(error.trace[1].function, "calc");
+    EXPECT_EQ(error.trace[1].path, (directory / "main.flu").string());
+    EXPECT_EQ(error.trace[1].position.line, 2u);
+    EXPECT_EQ(error.trace[2].path, error.trace[1].path);
+    EXPECT_EQ(error.trace[2].position.line, 3u);
+    EXPECT_EQ(error.trace[2].position.column, 7u);
+  }
+}

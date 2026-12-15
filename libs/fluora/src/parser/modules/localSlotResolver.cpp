@@ -100,6 +100,13 @@ private:
     expression(node.right.getRoot());
   }
 
+  void visit(const ast::TryExcept& node) override {
+    statements(node.body);
+    statements(node.handler);
+  }
+
+  void visit(const ast::Throw& node) override { expression(node.expression.getRoot()); }
+
   void visit(const ast::When& node) override {
     expression(node.condition.getRoot());
     statements(node.thenBranch);

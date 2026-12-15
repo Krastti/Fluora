@@ -2,13 +2,13 @@
 
 // Состояния действий отделены от ожидания следующей инструкции и её разделителя
 enum class StatementState {
-  Start, Body, Separator, Declaration, Update, Print, Global, Return,
+  Start, Body, Separator, Declaration, Update, Print, Global, Return, Throw, Try, Except,
   LoopControl, When, While, For, Function, Struct, Otherwise, Close,
   ConstantDeclaration, ConstantTail, DeclarationTail, ArraySize, ArrayAfterSize,
   ArrayInitializer, ArrayValues,
   ArrayAfterValue, FieldName, FieldTail, DeclarationValue, DeclarationReady,
   UpdateTail, UpdateIndex, UpdateEquals, UpdateValue, GlobalReady,
-  WhenReady, WhileReady,
+  WhenReady, TryReady, WhileReady,
   ForIn, ForRange, ForLeftParen, ForArgument, ForNewline, ForReady,
   FunctionLeftParen, FunctionParameters, FunctionParameter, FunctionAfterParameter,
   FunctionColon, FunctionReady,
@@ -16,7 +16,7 @@ enum class StatementState {
 };
 
 enum class StatementEvent {
-  Declaration, Update, Print, Global, Return, LoopControl, When, While,
+  Declaration, Update, Print, Global, Return, Throw, Try, Except, LoopControl, When, While,
   For, Function, Struct, Otherwise, Close, FunctionEnd, Newline, Completed, Opened,
   ConstantDeclaration, Name, Equals, LeftBracket, RightBracket,
   LeftBrace, RightBrace, Dot,

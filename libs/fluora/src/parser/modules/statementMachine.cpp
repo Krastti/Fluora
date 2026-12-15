@@ -8,17 +8,18 @@
 namespace {
 using State = StatementState;
 using Event = StatementEvent;
-enum class BlockKind { When, While, For, Function };
+enum class BlockKind { Try, When, While, For, Function };
 
 // Кадр владеет незавершённым блоком и восстанавливает контекст при выходе
 struct BlockFrame {
   UniquePtr<ParseContextMachine::Guard> guard;
   UniquePtr<ast::Statement> statement;
   BlockKind kind;
-  bool inOtherwise = false;
+  bool inSecondBranch = false;
 
   static ContextFrame::BlockKind contextKind(const BlockKind kind) {
     switch (kind) {
+      case BlockKind::Try: return ContextFrame::BlockKind::Try;
       case BlockKind::When: return ContextFrame::BlockKind::When;
       case BlockKind::Function: return ContextFrame::BlockKind::Function;
       case BlockKind::For:
@@ -33,9 +34,13 @@ struct BlockFrame {
 
   [[nodiscard]] Array<UniquePtr<ast::Statement>>& activeBody() const {
     switch (kind) {
+      case BlockKind::Try: {
+        auto& node = dynamic_cast<ast::TryExcept&>(*statement);
+        return inSecondBranch ? node.handler : node.body;
+      }
       case BlockKind::When: {
         auto& node = dynamic_cast<ast::When&>(*statement);
-        return inOtherwise ? node.otherwiseBranch : node.thenBranch;
+        return inSecondBranch ? node.otherwiseBranch : node.thenBranch;
       }
       case BlockKind::Function: return dynamic_cast<ast::Function&>(*statement).body;
       case BlockKind::For: return dynamic_cast<ast::For&>(*statement).body;
@@ -44,19 +49,26 @@ struct BlockFrame {
     throw std::logic_error("Неизвестный вид блока");
   }
 
-  [[nodiscard]] bool canEnterOtherwise() const {
-    return kind == BlockKind::When && !inOtherwise;
-  }
-
-  void enterOtherwise() {
-    if (!canEnterOtherwise()) {
+  // Ветка относится только к верхнему кадру, даже если ниже есть подходящий блок
+  void enterSecondBranch(const State state) {
+    if (state == State::Except) {
+      if (kind != BlockKind::Try) throw std::invalid_argument("Неожиданный except вне блока try");
+      if (inSecondBranch) throw std::invalid_argument("Повторный except в блоке try");
+    } else if (kind != BlockKind::When || inSecondBranch) {
       throw std::invalid_argument(std::string("Неожиданный otherwise в блоке ") + blockName());
     }
-    inOtherwise = true;
+    inSecondBranch = true;
+  }
+
+  void validateEnd() const {
+    if (kind == BlockKind::Try && !inSecondBranch) {
+      throw std::invalid_argument("Ожидался except перед end блока try");
+    }
   }
 
   [[nodiscard]] const char* blockName() const {
     switch (kind) {
+      case BlockKind::Try: return "try";
       case BlockKind::When: return "when";
       case BlockKind::Function: return "function";
       case BlockKind::For: return "for";
@@ -82,11 +94,11 @@ void validateStatementContext(TokenType type, bool allowDeclarations, const Stac
   if (type == TokenType::End && frames.empty()) {
     throw std::invalid_argument("Неожиданный end вне блока");
   }
-  if (type == TokenType::Otherwise) {
-    if (frames.empty()) throw std::invalid_argument("Неожиданный otherwise вне блока when");
-    if (!frames.top().canEnterOtherwise()) {
-      throw std::invalid_argument(std::string("Неожиданный otherwise в блоке ") + frames.top().blockName());
-    }
+  if (type == TokenType::Except && frames.empty()) {
+    throw std::invalid_argument("Неожиданный except вне блока try");
+  }
+  if (type == TokenType::Otherwise && frames.empty()) {
+    throw std::invalid_argument("Неожиданный otherwise вне блока when");
   }
 }
 
@@ -100,6 +112,9 @@ Event classifyStatement(const TokenType type) {
     case TokenType::Decrement: return Event::Update;
     case TokenType::Print: return Event::Print;
     case TokenType::Global: return Event::Global;
+    case TokenType::Try: return Event::Try;
+    case TokenType::Throw: return Event::Throw;
+    case TokenType::Except: return Event::Except;
     case TokenType::Return: return Event::Return;
     case TokenType::Break:
     case TokenType::Continue: return Event::LoopControl;
@@ -132,6 +147,8 @@ StatementParser::Machine StatementParser::makeStatementMachine() {
   addAction(State::Update, Event::Update);
   addAction(State::Print, Event::Print);
   addAction(State::Global, Event::Global);
+  addAction(State::Throw, Event::Throw);
+  addAction(State::Try, Event::Try);
   addAction(State::Return, Event::Return);
   addAction(State::LoopControl, Event::LoopControl);
   addAction(State::When, Event::When);
@@ -140,6 +157,8 @@ StatementParser::Machine StatementParser::makeStatementMachine() {
   addAction(State::Function, Event::Function);
   addAction(State::Struct, Event::Struct);
   addAction(State::Close, Event::Close);
+  transitions.addTransition(State::Body, State::Except, Event::Except);
+  transitions.addTransition(State::Except, State::Body, Event::Newline);
   transitions.addTransition(State::Body, State::Otherwise, Event::Otherwise);
   transitions.addTransition(State::Otherwise, State::Body, Event::Newline);
   transitions.addTransition(State::Body, State::Body, Event::Newline);
@@ -201,9 +220,11 @@ UniquePtr<ast::Statement> StatementParser::runMachine(const bool allowDeclaratio
       case State::Update: return {.statement = parseUpdate()};
       case State::Print: return {.statement = parsePrint()};
       case State::Global: return {.statement = parseGlobal()};
+      case State::Throw: return {.statement = parseThrow()};
       case State::Return: return {.statement = parseReturn()};
       case State::LoopControl: return {.statement = parseLoopControl()};
       case State::Struct: return {.statement = parseStructDeclaration()};
+      case State::Try: return {.statement = parseTryHeader(), .opensBlock = true, .blockKind = BlockKind::Try};
       case State::When: return {.statement = parseWhenHeader(), .opensBlock = true, .blockKind = BlockKind::When};
       case State::While: return {.statement = parseRepeatWhileHeader(), .opensBlock = true, .blockKind = BlockKind::While};
       case State::For: return {.statement = parseForHeader(), .opensBlock = true, .blockKind = BlockKind::For};
@@ -213,14 +234,16 @@ UniquePtr<ast::Statement> StatementParser::runMachine(const bool allowDeclaratio
     }
   };
 
-  const auto enterOtherwise = [&]() {
+  const auto enterSecondBranch = [&](const State state) {
+    frames.top().enterSecondBranch(state);
     context.moveTo(context.position() + 1);
-    readStatementToken(context.position(), "Ожидался перевод строки после otherwise");
-    frames.top().enterOtherwise();
+    readStatementToken(context.position(), state == State::Except
+      ? "Ожидался перевод строки после except" : "Ожидался перевод строки после otherwise");
     context.moveTo(context.position() + 1);
   };
 
   const auto closeBlock = [&]() {
+    frames.top().validateEnd();
     auto statement = std::move(frames.top().statement);
     frames.pop();
     context.moveTo(context.position() + 1);
@@ -236,8 +259,8 @@ UniquePtr<ast::Statement> StatementParser::runMachine(const bool allowDeclaratio
     if (!prepareNextStatement()) continue;
 
     const State state = statementMachine.getCurrentState();
-    if (state == State::Otherwise) {
-      enterOtherwise();
+    if (state == State::Otherwise || state == State::Except) {
+      enterSecondBranch(state);
       continue;
     }
 
@@ -245,7 +268,9 @@ UniquePtr<ast::Statement> StatementParser::runMachine(const bool allowDeclaratio
     if (state == State::Close) {
       result.statement = closeBlock();
     } else {
+      const auto position = context.at(context.position()).position;
       result = parseAction(state);
+      result.statement->position = position;
     }
 
     if (result.opensBlock) {
