@@ -96,6 +96,7 @@ struct Remember : Statement {
   void accept(StatementVisitor& visitor) const override;
 };
 
+// Изменение переменной или вызов функции, результат которого отбрасывается
 struct UpdateStatement : Statement {
   ExpressionTree expression;
 

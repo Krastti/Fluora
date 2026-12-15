@@ -48,7 +48,7 @@ UniquePtr<ast::Statement> StatementParser::parseUpdate() {
         new ast::Remember(context.at(position).lexeme, std::move(value), operation, false, write)), context.position());
     }
 
-    if (context.at(position).lexeme == "writeText" && operation == TokenType::LeftParen) {
+    if (operation == TokenType::LeftParen) {
       context.moveTo(position);
       auto call = expressions.parsePrimary();
       return finish(UniquePtr<ast::Statement>(new ast::UpdateStatement(std::move(call))), context.position());
