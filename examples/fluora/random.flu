@@ -2,11 +2,11 @@ const randomMultiplier = 1664525
 const randomIncrement = 1013904223
 const randomModulus = 4294967296
 
-remember seed = 1
+var seed = 1
 
 function random() ->
     global seed
-    remember seed = (seed * randomMultiplier + randomIncrement) % randomModulus
+    seed = (seed * randomMultiplier + randomIncrement) % randomModulus
     return seed
 end
 

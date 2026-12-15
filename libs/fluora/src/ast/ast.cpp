@@ -77,8 +77,9 @@ Binary::Binary(const TokenType operation) : operation(operation) {}
 Update::Update(std::string variable, const TokenType operation, const bool postfix)
     : variable(std::move(variable)), operation(operation), postfix(postfix) {}
 
-Remember::Remember(std::string variable, ExpressionTree right, const TokenType operation, const bool isConstant)
-    : variable(std::move(variable)), right(std::move(right)), operation(operation), isConstant(isConstant) {}
+Remember::Remember(std::string variable, ExpressionTree right, const TokenType operation,
+                   const bool isConstant, const VariableWrite write)
+    : variable(std::move(variable)), right(std::move(right)), operation(operation), isConstant(isConstant), write(write) {}
 
 UpdateStatement::UpdateStatement(ExpressionTree expression) : expression(std::move(expression)) {}
 
@@ -106,8 +107,9 @@ Function::Function(std::string name, Array<std::string> parameters, ExpressionTr
 Global::Global(std::string variable) : variable(std::move(variable)) {}
 
 ArrayDeclaration::ArrayDeclaration(std::string variable, Optional<ExpressionTree> size,
-                                   Array<ExpressionTree> initializers)
-    : variable(std::move(variable)), size(std::move(size)), initializers(std::move(initializers)) {}
+                                   Array<ExpressionTree> initializers, const bool isDeclaration)
+    : variable(std::move(variable)), size(std::move(size)), initializers(std::move(initializers)),
+      isDeclaration(isDeclaration) {}
 
 IndexAssignment::IndexAssignment(std::string variable, ExpressionTree index, ExpressionTree right)
     : variable(std::move(variable)), index(std::move(index)), right(std::move(right)) {}

@@ -35,14 +35,17 @@ UniquePtr<ast::Statement> StatementParser::parseUpdate() {
 
     const TokenType operation = context.at(position + 1).type;
 
-    if (operation == TokenType::PlusEquals || operation == TokenType::MinusEquals) {
+    if (operation == TokenType::Dot) return parseFieldAssignment(position);
+
+    if (operation == TokenType::Equals || operation == TokenType::PlusEquals || operation == TokenType::MinusEquals) {
       readStatementToken(position + 1, "Ожидался оператор присваивания");
       context.moveTo(position + 2);
 
       auto value = expressions.parseEquality();
 
+      const auto write = operation == TokenType::Equals ? ast::VariableWrite::Assignment : ast::VariableWrite::Legacy;
       return finish(UniquePtr<ast::Statement>(
-          new ast::Remember(context.at(position).lexeme, std::move(value), operation)), context.position());
+        new ast::Remember(context.at(position).lexeme, std::move(value), operation, false, write)), context.position());
     }
 
     if (context.at(position).lexeme == "writeText" && operation == TokenType::LeftParen) {
@@ -58,4 +61,22 @@ UniquePtr<ast::Statement> StatementParser::parseUpdate() {
   context.moveTo(position);
   auto update = expressions.parseUnary();
   return finish(UniquePtr<ast::Statement>(new ast::UpdateStatement(std::move(update))), context.position());
+}
+
+UniquePtr<ast::Statement> StatementParser::parseFieldAssignment(const std::size_t position) {
+  const auto& tokens = context.tokens();
+  std::size_t next = position + 1;
+  context.moveTo(position);
+  auto target = expressions.parseOperand();
+  while (next < tokens.size() && context.at(next).type == TokenType::Dot) {
+    readStatementToken(next, "Ожидалась точка перед именем поля");
+    const auto& field = readStatementToken(next + 1, "Ожидалось имя поля после точки");
+    target = ast::ExpressionTree::makeField(std::move(target), field.lexeme);
+    next += 2;
+  }
+  readStatementToken(next, "Ожидался знак = после поля");
+  context.moveTo(next + 1);
+  auto value = expressions.parseEquality();
+  return finish(UniquePtr<ast::Statement>(
+    new ast::FieldAssignment(std::move(target), std::move(value))), context.position());
 }

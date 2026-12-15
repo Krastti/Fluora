@@ -176,3 +176,28 @@ TEST(InterpreterTests, ProtectsConstantStructFieldsAndAllowsCopies) {
   EXPECT_EQ(runProgram("struct P\nx\nend\nconst p = P(1)\nremember q = p\nremember q.x = 2\nprint p.x\nprint q.x"),
             "1.0\n2.0\n");
 }
+
+TEST(InterpreterTests, AssignsDeclaredVariablesFieldsAndArrayElements) {
+  EXPECT_EQ(runProgram("struct Point\nx\nend\nvar p = Point(0)\np.x = 2\n"
+                       "var data[3]\ndata[1] = p.x\nvar count = 1\ncount = count + data[1]\n"
+                       "count += 2\ncount -= 1\ncount++\n--count\nprint count"),
+            "4.0\n");
+}
+
+TEST(InterpreterTests, RejectsInvalidVariableDeclarationsAndAssignments) {
+  for (const auto* source : {"var x = 1\nvar x = 2", "var x = 1\nvar x[1]",
+                             "var x[1]\nvar x[2]", "x = 1", "const x = 1\nx = 2",
+                             "function f(x) ->\nvar x = 2\nreturn x\nend\nprint f(1)",
+                             "function f() ->\nwhen 1 > 2\nvar x = 0\nend\nx = 2\nreturn x\nend\nprint f()",
+                             "var x = 1\nfunction f() ->\nx = 2\nreturn x\nend\nprint f()"}) {
+    EXPECT_THROW(runProgram(source), std::invalid_argument) << source;
+  }
+}
+
+TEST(InterpreterTests, AssignsLocalsAndExplicitlyBoundGlobals) {
+  EXPECT_EQ(runProgram("const x = 1\nvar y = 2\n"
+                       "function f(n) ->\nvar x = n\nx = x + 1\nreturn x\nend\n"
+                       "function g() ->\nglobal y\ny = y + 1\nreturn y\nend\n"
+                       "print f(3)\nprint f(4)\nprint x\nprint g()\nprint y"),
+            "4.0\n5.0\n1.0\n3.0\n3.0\n");
+}

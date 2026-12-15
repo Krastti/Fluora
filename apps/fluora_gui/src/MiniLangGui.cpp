@@ -55,6 +55,7 @@ namespace {
 QString tokenName(const TokenType type) {
   switch (type) {
     case TokenType::Remember: return "Remember";
+    case TokenType::Var: return "Var";
     case TokenType::Print: return "Print";
     case TokenType::Identifier: return "Identifier";
     case TokenType::Number: return "Number";
@@ -97,6 +98,7 @@ QString tokenName(const TokenType type) {
 
 QString operatorText(const TokenType type) {
   switch (type) {
+    case TokenType::Equals: return "=";
     case TokenType::Increment: return "++";
     case TokenType::Decrement: return "--";
     case TokenType::PlusEquals: return "+=";
@@ -425,8 +427,12 @@ private:
 
   void visit(const ast::Remember& node) override {
     const auto name = QString::fromStdString(node.variable);
-    if (node.operation == TokenType::Equals) addStatement(node, "Remember", name);
-    else addStatement(node, "Assign", name + " " + operatorText(node.operation));
+    if (node.write == ast::VariableWrite::Declaration) addStatement(node, "Var", name);
+    else if (node.write == ast::VariableWrite::Legacy && node.operation == TokenType::Equals) {
+      addStatement(node, "Remember", name);
+    } else {
+      addStatement(node, "Assign", name + " " + operatorText(node.operation));
+    }
     addExpression("right", node.right);
   }
 

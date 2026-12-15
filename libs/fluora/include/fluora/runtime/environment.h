@@ -29,6 +29,11 @@ public:
 
   void declareConstant(const std::string& name, Value value, std::size_t slot = ast::noLocalSlot);
 
+  void declareVariable(const std::string& name, Value value, std::size_t slot = ast::noLocalSlot);
+
+  // В функции записывает только локальное имя или имя, связанное через global
+  void assignExisting(const std::string& name, Value value, std::size_t slot = ast::noLocalSlot);
+
   void assign(const std::string& name, Value value, std::size_t slot = ast::noLocalSlot);
 
   // Проверяет возможность присваивания без создания или замены значения
@@ -59,6 +64,7 @@ private:
 
   CallFramePool callFrames;
 
+  void declare(const std::string& name, Value value, std::size_t slot, bool constant);
   [[nodiscard]] Value* findLocalValue(const std::string& name) const;
 };
 

@@ -47,7 +47,7 @@ bool NativePluginDescriptor::validName(const std::string& name) {
   }
 
   for (const char* keyword : {
-    "remember", "const", "print", "when", "otherwise", "end", "repeat", "while",
+    "var", "remember", "const", "print", "when", "otherwise", "end", "repeat", "while",
     "for", "in", "range", "function", "return", "global", "struct", "using",
     "native", "break", "continue"
   }) {

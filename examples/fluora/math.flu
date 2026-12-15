@@ -3,23 +3,23 @@ function square(x) ->
 end
 
 function abs(n) ->
-    remember result = n
+    var result = n
     when n < 0
-        remember result = 0 - n
+        result = 0 - n
     end
     return result
 end
 
 function sqrt(x) ->
-    remember result = x
+    var result = x
     when result == 0
-        remember result = 0
+        result = 0
     end
 
-    remember guess = result / 2.0
-    remember epsilon = 0.0000000001
+    var guess = result / 2.0
+    var epsilon = 0.0000000001
     repeat while abs(guess * guess - x) > epsilon
-        remember guess = (guess + x / guess) / 2.0
+        guess = (guess + x / guess) / 2.0
     end
 
     return guess

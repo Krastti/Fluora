@@ -73,6 +73,8 @@ void StatementParser::configureTokenTransitions(Machine& transitions) {
   add(State::UpdateTail, State::UpdateIndex, Event::LeftBracket);
   add(State::UpdateIndex, State::UpdateEquals, Event::RightBracket);
   add(State::UpdateEquals, State::UpdateValue, Event::Equals);
+  add(State::UpdateTail, State::FieldName, Event::Dot);
+  add(State::UpdateTail, State::UpdateValue, Event::Equals);
   add(State::UpdateTail, State::UpdateValue, Event::PlusEquals);
   add(State::UpdateTail, State::UpdateValue, Event::MinusEquals);
   add(State::Global, State::GlobalReady, Event::Name);

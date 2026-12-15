@@ -192,7 +192,8 @@ Array<Token> Lexer::tokenize(const std::string& source) {
         throw std::invalid_argument("Ожидалась цифра после десятичной точки");
       case State::ReadingWord:
         type = TokenType::Identifier;
-        if (source.compare(start, length, "remember") == 0) type = TokenType::Remember;
+        if (source.compare(start, length, "var") == 0) type = TokenType::Var;
+        else if (source.compare(start, length, "remember") == 0) type = TokenType::Remember;
         else if (source.compare(start, length, "global") == 0) type = TokenType::Global;
         else if (source.compare(start, length, "const") == 0) type = TokenType::Const;
         else if (source.compare(start, length, "struct") == 0) type = TokenType::Struct;
