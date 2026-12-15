@@ -6,7 +6,7 @@
 #include <string>
 #include <variant>
 
-using minilang::ExecutionControl;
+using fluora::ExecutionControl;
 
 TEST(AutomataExecutionControl, ReturnOwnsValueUntilTaken) {
   ExecutionControl control;
@@ -48,9 +48,9 @@ TEST(AutomataExecutionControl, RejectsOverwritingSignalsAndMissingReturn) {
   EXPECT_EQ(control.kind(), ExecutionControl::Kind::Normal);
 }
 
-using minilang::FileLoadEvent;
-using minilang::FileLoadMachine;
-using minilang::FileLoadState;
+using fluora::FileLoadEvent;
+using fluora::FileLoadMachine;
+using fluora::FileLoadState;
 
 TEST(AutomataLoader, DiscoverStartsSkipsOrDetectsCycle) {
   const auto start = FileLoadMachine::transition(FileLoadState::Unvisited, FileLoadEvent::Discover);

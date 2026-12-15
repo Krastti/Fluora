@@ -1,6 +1,6 @@
 #include "fluora/runtime/modules/executionContext.h"
 
-namespace minilang {
+namespace fluora {
 
 ExecutionContext::ExecutionContext(std::istream& input, std::ostream& output, RuntimeObserver* observer)
   : input(input), output(output), observer(observer) {}

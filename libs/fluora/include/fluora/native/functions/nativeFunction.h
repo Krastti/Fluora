@@ -7,7 +7,7 @@
 #include <cstddef>
 #include <string>
 
-namespace minilang {
+namespace fluora {
 struct ExecutionContext;
 
 // Общий интерфейс нативной функции, по которому интерпретатор узнаёт её имя и вызывает её

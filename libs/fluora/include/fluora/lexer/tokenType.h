@@ -58,6 +58,7 @@ enum class TokenType {
   Continue,
   Struct,
   Dot,
+  Var,
 };
 
 #endif // DATASTRUCTURES_TOKEN_TYPE_H

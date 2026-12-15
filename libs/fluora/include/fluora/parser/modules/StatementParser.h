@@ -48,7 +48,7 @@ private:
   [[nodiscard]] UniquePtr<ast::Statement> parseFunctionHeader(bool& hasBody);
   UniquePtr<ast::Statement> parseGlobal();
   UniquePtr<ast::Statement> parseDeclaration();
-  UniquePtr<ast::Statement> parseArrayDeclaration(const Token& name, bool isConstant);
+  UniquePtr<ast::Statement> parseArrayDeclaration(const Token& name, TokenType keyword);
   Array<ast::ExpressionTree> parseArrayInitializer();
   UniquePtr<ast::Statement> parseFieldAssignment(std::size_t position);
   UniquePtr<ast::Statement> parseUpdate();

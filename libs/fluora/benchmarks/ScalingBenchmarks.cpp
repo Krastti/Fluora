@@ -1,6 +1,6 @@
 #include "RuntimeSupport.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 class ModuleScalingBenchmarks : public testing::TestWithParam<std::size_t> {};
 

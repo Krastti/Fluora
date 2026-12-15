@@ -18,7 +18,7 @@
 #include <utility>
 #include <variant>
 
-namespace minilang {
+namespace fluora {
 
 namespace {
 using ControlKind = ExecutionControl::Kind;
@@ -113,7 +113,7 @@ void StatementExecutor::visit(const ast::Global& node) {
 }
 
 void StatementExecutor::visit(const ast::ArrayDeclaration& node) {
-  context.environment.requireMutable(node.variable, node.localSlot);
+  if (!node.isDeclaration) context.environment.requireMutable(node.variable, node.localSlot);
 
   // До публикации временного массива прежнее значение имени остаётся доступным
   const std::size_t count = node.size.has_value()
@@ -134,7 +134,11 @@ void StatementExecutor::visit(const ast::ArrayDeclaration& node) {
   } catch (const std::length_error&) {
     throw std::runtime_error("Ошибка выполнения: недопустимая ёмкость массива");
   }
-  context.environment.assign(node.variable, std::move(value), node.localSlot);
+  if (node.isDeclaration) {
+    context.environment.declareVariable(node.variable, std::move(value), node.localSlot);
+  } else {
+    context.environment.assign(node.variable, std::move(value), node.localSlot);
+  }
 }
 
 void StatementExecutor::visit(const ast::IndexAssignment& node) {
@@ -155,21 +159,27 @@ void StatementExecutor::visit(const ast::IndexAssignment& node) {
 
 void StatementExecutor::visit(const ast::Remember& node) {
   const auto* expression = node.right.getRoot();
-  if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение remember");
-  if (node.isConstant) {
+  if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение присваивания");
+  if (node.isConstant || node.operation == TokenType::Equals) {
     Value value = expressions.evaluate(*expression);
     const auto* call = dynamic_cast<const ast::Call*>(expression);
     const auto* native = call && context.nativeFunctions ? context.nativeFunctions->find(call->name) : nullptr;
     if (!native || !native->acceptsArrays()) rejectArray(value);
-    context.environment.declareConstant(node.variable, std::move(value), node.localSlot);
-    return;
-  }
-  if (node.operation == TokenType::Equals) {
-    Value value = expressions.evaluate(*expression);
-    const auto* call = dynamic_cast<const ast::Call*>(expression);
-    const auto* native = call && context.nativeFunctions ? context.nativeFunctions->find(call->name) : nullptr;
-    if (!native || !native->acceptsArrays()) rejectArray(value);
-    context.environment.assign(node.variable, std::move(value), node.localSlot);
+    if (node.isConstant) {
+      context.environment.declareConstant(node.variable, std::move(value), node.localSlot);
+    } else {
+      switch (node.write) {
+        case ast::VariableWrite::Declaration:
+          context.environment.declareVariable(node.variable, std::move(value), node.localSlot);
+          break;
+        case ast::VariableWrite::Assignment:
+          context.environment.assignExisting(node.variable, std::move(value), node.localSlot);
+          break;
+        case ast::VariableWrite::Legacy:
+          context.environment.assign(node.variable, std::move(value), node.localSlot);
+          break;
+      }
+    }
     return;
   }
 

@@ -30,7 +30,7 @@ int main(int argc, char* argv[]) {
     if (input.bad()) throw std::runtime_error(std::string("Не удалось прочитать файл: ") + argv[1]);
 
     stage = "загрузки программы";
-    const auto program = minilang::ProgramLoader::load(source, {.sourcePath = argv[1]});
+    const auto program = fluora::ProgramLoader::load(source, {.sourcePath = argv[1]});
 
     stage = "выполнения";
     Interpreter::execute(program, std::cin, std::cout);

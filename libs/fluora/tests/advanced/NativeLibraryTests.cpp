@@ -11,8 +11,8 @@
 #include <variant>
 
 TEST(NativeLibraryTests, LoadsPluginAndCopiesScalarResults) {
-  minilang::NativeLibrary library(NATIVE_TEST_PLUGIN);
-  minilang::NativeFunctionRegistry registry;
+  fluora::NativeLibrary library(NATIVE_TEST_PLUGIN);
+  fluora::NativeFunctionRegistry registry;
   library.registerFunctions(registry);
   const auto* function = registry.find("nativeEcho");
   ASSERT_NE(function, nullptr);
@@ -24,7 +24,7 @@ TEST(NativeLibraryTests, ReportsMissingLibrary) {
   const auto missing = std::filesystem::path(NATIVE_TEST_PLUGIN).parent_path() / "fluora_native_missing";
   ASSERT_TRUE(missing.is_absolute());
   ASSERT_FALSE(std::filesystem::exists(missing));
-  EXPECT_THROW(minilang::NativeLibrary{missing}, std::runtime_error);
+  EXPECT_THROW(fluora::NativeLibrary{missing}, std::runtime_error);
 }
 
 TEST(NativeImportParserTests, DistinguishesNativeImportsAndPreservesOrdinaryImports) {
@@ -40,16 +40,16 @@ TEST(NativeImportParserTests, DistinguishesNativeImportsAndPreservesOrdinaryImpo
 TEST(NativeImportLoaderTests, ResolvesRelativePathsAndDeduplicatesModules) {
   const std::filesystem::path path(NATIVE_TEST_PLUGIN);
   const auto directive = "using native \"" + path.filename().string() + "\"\n";
-  auto program = minilang::ProgramLoader::load(directive + directive, {.baseDirectory = path.parent_path()});
+  auto program = fluora::ProgramLoader::load(directive + directive, {.baseDirectory = path.parent_path()});
   EXPECT_EQ(program.nativeLibraries.size(), 1u);
   EXPECT_NE(program.nativeFunctions.find("nativeEcho"), nullptr);
-  const auto empty = minilang::ProgramLoader::load("");
+  const auto empty = fluora::ProgramLoader::load("");
   EXPECT_EQ(empty.nativeFunctions.find("nativeEcho"), nullptr);
 }
 
 TEST(NativeImportLoaderTests, ReportsNativeImportContext) {
   try {
-    minilang::ProgramLoader::load("using native \"missing.so\"", {.baseDirectory = "/tmp"});
+    fluora::ProgramLoader::load("using native \"missing.so\"", {.baseDirectory = "/tmp"});
     FAIL() << "Ожидалась ошибка загрузки";
   } catch (const std::runtime_error& error) {
     EXPECT_NE(std::string(error.what()).find("missing.so"), std::string::npos);
@@ -58,16 +58,16 @@ TEST(NativeImportLoaderTests, ReportsNativeImportContext) {
 }
 
 TEST(NativeLibraryTests, RejectsIncompatibleVersionAndMissingEntryPoint) {
-  minilang::NativeFunctionRegistry registry;
-  EXPECT_THROW(minilang::NativeLibrary{NATIVE_BAD_VERSION_PLUGIN}, std::runtime_error);
-  EXPECT_THROW(minilang::NativeLibrary{NATIVE_NO_ENTRY_PLUGIN}, std::runtime_error);
+  fluora::NativeFunctionRegistry registry;
+  EXPECT_THROW(fluora::NativeLibrary{NATIVE_BAD_VERSION_PLUGIN}, std::runtime_error);
+  EXPECT_THROW(fluora::NativeLibrary{NATIVE_NO_ENTRY_PLUGIN}, std::runtime_error);
   EXPECT_EQ(registry.find("nativeEcho"), nullptr);
 }
 
 TEST(NativeImportLoaderTests, RejectsDeclarationConflictBeforeReturningProgram) {
   const std::filesystem::path path(NATIVE_TEST_PLUGIN);
   const auto source = "using native \"" + path.filename().string() + "\"\nfunction nativeEcho(x) ->\nreturn x\nend";
-  EXPECT_THROW(minilang::ProgramLoader::load(source, {.baseDirectory = path.parent_path()}), std::runtime_error);
+  EXPECT_THROW(fluora::ProgramLoader::load(source, {.baseDirectory = path.parent_path()}), std::runtime_error);
 }
 
 TEST(NativeImportParserTests, RecognizesNativeByTokenTypeInsteadOfLexeme) {
@@ -90,5 +90,5 @@ TEST(NativeImportParserTests, ReservesNativeKeywordForImportSyntax) {
 }
 
 TEST(NativeLibraryTests, RejectsRelativeLibraryPath) {
-  EXPECT_THROW(minilang::NativeLibrary("fluora_native_missing"), std::invalid_argument);
+  EXPECT_THROW(fluora::NativeLibrary("fluora_native_missing"), std::invalid_argument);
 }

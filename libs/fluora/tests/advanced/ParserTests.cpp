@@ -968,7 +968,7 @@ TEST(ParserTests, ParsesFieldAssignmentSeparatelyFromVariableAssignment) {
 
 TEST(ParserTests, RejectsIncompleteFieldAccessAndUnsupportedFieldUpdates) {
   for (const char* source : {"print p.", "print p..x", "print p.end", "remember p.x =",
-      "remember p.x 2", "remember p.x += 1", "remember p.x++", "p.x = 1",
+      "remember p.x 2", "remember p.x += 1", "remember p.x++", "p.x += 1",
       "print p.x++", "remember make().x = 1", "print .5"}) {
     EXPECT_THROW(parse(source), std::invalid_argument) << source;
   }

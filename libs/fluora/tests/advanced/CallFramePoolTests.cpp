@@ -15,13 +15,13 @@ struct CallFailed {};
 }
 
 TEST(CallFramePool, ReusesFrameBindingsWithoutAllocationsAfterWarmup) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.assign("shared", 1.0);
   Array<std::string> parameters;
   parameters.push_back("parameter");
-  Array<minilang::Value> arguments;
+  Array<fluora::Value> arguments;
   arguments.push_back(7.0);
-  const auto run = [&]() -> minilang::Value {
+  const auto run = [&]() -> fluora::Value {
     environment.assign("local", 2.0);
     environment.declareConstant("fixed", 3.0);
     environment.bindGlobal("shared");
@@ -45,13 +45,13 @@ TEST(CallFramePool, ReusesFrameBindingsWithoutAllocationsAfterWarmup) {
 }
 
 TEST(CallFramePool, RecursiveCallsKeepIndependentValuesAndStableAddresses) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   Array<std::string> parameters;
   parameters.push_back("n");
-  const auto recurse = [&](auto&& self, int depth) -> minilang::Value {
-    Array<minilang::Value> arguments;
+  const auto recurse = [&](auto&& self, int depth) -> fluora::Value {
+    Array<fluora::Value> arguments;
     arguments.push_back(static_cast<double>(depth));
-    return environment.withFunctionScope(parameters, arguments, [&]() -> minilang::Value {
+    return environment.withFunctionScope(parameters, arguments, [&]() -> fluora::Value {
       const auto* address = &environment.lookup("n");
       environment.assign("local", static_cast<double>(depth));
       double child = depth == 0 ? 0 : std::get<double>(self(self, depth - 1));
@@ -66,18 +66,18 @@ TEST(CallFramePool, RecursiveCallsKeepIndependentValuesAndStableAddresses) {
 }
 
 TEST(CallFramePool, ExceptionReturnsAllFramesAndClearsBindings) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.assign("shared", 1.0);
-  EXPECT_THROW(environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+  EXPECT_THROW(environment.withFunctionScope({}, {}, [&]() -> fluora::Value {
     environment.assign("outer", 2.0);
-    return environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+    return environment.withFunctionScope({}, {}, [&]() -> fluora::Value {
       environment.bindGlobal("shared");
       environment.declareConstant("constant", 3.0);
-      environment.withLoopVariable("counter", [&](minilang::Value&) { throw CallFailed{}; });
+      environment.withLoopVariable("counter", [&](fluora::Value&) { throw CallFailed{}; });
       return 0.0;
     });
   }), CallFailed);
-  const auto verify = [&]() -> minilang::Value {
+  const auto verify = [&]() -> fluora::Value {
     EXPECT_THROW((void)environment.lookup("outer"), std::invalid_argument);
     EXPECT_THROW((void)environment.lookup("constant"), std::invalid_argument);
     EXPECT_THROW((void)environment.lookup("counter"), std::invalid_argument);
@@ -85,7 +85,7 @@ TEST(CallFramePool, ExceptionReturnsAllFramesAndClearsBindings) {
     environment.assign("shared", 5.0);
     return 0.0;
   };
-  environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+  environment.withFunctionScope({}, {}, [&]() -> fluora::Value {
     verify();
     return environment.withFunctionScope({}, {}, verify);
   });
@@ -93,14 +93,14 @@ TEST(CallFramePool, ExceptionReturnsAllFramesAndClearsBindings) {
 }
 
 TEST(CallFramePool, FailedArgumentCopyReturnsPartiallyInitializedFrame) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   Array<std::string> parameters;
   parameters.push_back("first");
   parameters.push_back("second");
-  Array<minilang::Value> arguments;
+  Array<fluora::Value> arguments;
   arguments.push_back(1.0);
   arguments.push_back(std::string(200, 'x'));
-  const auto run = []() -> minilang::Value { return 0.0; };
+  const auto run = []() -> fluora::Value { return 0.0; };
   environment.withFunctionScope(parameters, arguments, run);
   bool failed = false;
   {
@@ -112,7 +112,7 @@ TEST(CallFramePool, FailedArgumentCopyReturnsPartiallyInitializedFrame) {
     }
   }
   EXPECT_TRUE(failed);
-  environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+  environment.withFunctionScope({}, {}, [&]() -> fluora::Value {
     EXPECT_THROW((void)environment.lookup("first"), std::invalid_argument);
     EXPECT_THROW((void)environment.lookup("second"), std::invalid_argument);
     return 0.0;
@@ -121,10 +121,10 @@ TEST(CallFramePool, FailedArgumentCopyReturnsPartiallyInitializedFrame) {
 }
 
 TEST(CallFramePool, DepthLimitUnwindsAndAllowsNextCallAndReset) {
-  minilang::Environment environment;
-  const auto recurse = [&](auto&& self, int remaining) -> minilang::Value {
-    return environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
-      return remaining == 1 ? minilang::Value{1.0} : self(self, remaining - 1);
+  fluora::Environment environment;
+  const auto recurse = [&](auto&& self, int remaining) -> fluora::Value {
+    return environment.withFunctionScope({}, {}, [&]() -> fluora::Value {
+      return remaining == 1 ? fluora::Value{1.0} : self(self, remaining - 1);
     });
   };
   EXPECT_EQ(std::get<double>(recurse(recurse, 128)), 1.0);
@@ -137,17 +137,17 @@ TEST(CallFramePool, ReleasesRetainedMemoryWhenDestroyed) {
   std::ptrdiff_t balance = 0;
   {
     test::TrackAllocations guard(balance);
-    minilang::CallFramePool pool;
+    fluora::CallFramePool pool;
     auto frame = pool.acquire(0);
     auto& binding = frame.frame().prepare("name exceeding small string storage");
     binding.value = std::string(200, 'x');
-    binding.kind = minilang::CallFrame::BindingKind::Local;
+    binding.kind = fluora::CallFrame::BindingKind::Local;
   }
   EXPECT_EQ(balance, 0);
 }
 
 TEST(CallFramePool, ReturnDestroysValuesWhileKeepingCachedCells) {
-  minilang::CallFramePool pool;
+  fluora::CallFramePool pool;
   {
     auto frame = pool.acquire(0);
     frame.frame().prepare("value");
@@ -158,7 +158,7 @@ TEST(CallFramePool, ReturnDestroysValuesWhileKeepingCachedCells) {
     auto frame = pool.acquire(0);
     auto& binding = frame.frame().prepare("value");
     binding.value = std::string(200, 'x');
-    binding.kind = minilang::CallFrame::BindingKind::Local;
+    binding.kind = fluora::CallFrame::BindingKind::Local;
   }
   EXPECT_EQ(balance, 0);
 }

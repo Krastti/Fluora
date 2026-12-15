@@ -3,7 +3,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace minilang {
+namespace fluora {
 
 CallFrame::Binding* CallFrame::find(const std::string& name, std::size_t slot) {
   return const_cast<Binding*>(static_cast<const CallFrame&>(*this).find(name, slot));

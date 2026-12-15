@@ -6,7 +6,7 @@
 #include "fluora/runtime/modules/expressionEvaluator.h"
 #include "fluora/runtime/modules/statementExecutor.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 
 struct Runtime {
   std::istringstream input;

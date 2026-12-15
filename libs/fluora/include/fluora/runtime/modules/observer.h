@@ -8,10 +8,10 @@ struct Expr;
 struct Statement;
 }
 
-namespace minilang {
+namespace fluora {
 
 struct RuntimeObserver {
-  using Value = minilang::Value;
+  using Value = fluora::Value;
 
   virtual ~RuntimeObserver() = default;
   virtual void enterStatement(const ast::Statement& statement) = 0;

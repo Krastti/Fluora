@@ -214,13 +214,13 @@ TEST(InterpreterTests, RejectsInvalidReturnNodesInManuallyBuiltAst) {
 }
 
 TEST(EnvironmentTests, IsolatesParametersAndLocalNamesAcrossFunctionCalls) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.assign("x", 9.0);
   environment.assign("global", 8.0);
 
   Array<std::string> parameters;
   parameters.push_back("x");
-  Array<minilang::Environment::Value> arguments;
+  Array<fluora::Environment::Value> arguments;
   arguments.push_back(2.0);
 
   const auto result = environment.withFunctionScope(parameters, arguments, [&] {
@@ -246,7 +246,7 @@ TEST(EnvironmentTests, IsolatesParametersAndLocalNamesAcrossFunctionCalls) {
 }
 
 TEST(EnvironmentTests, FunctionSeesOnlyLoopVariablesCreatedInItsOwnFrame) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.withLoopVariable("callerCounter", [&](auto& callerCounter) {
     callerCounter = 4.0;
     const auto result = environment.withFunctionScope({}, {}, [&] {
@@ -265,10 +265,10 @@ TEST(EnvironmentTests, FunctionSeesOnlyLoopVariablesCreatedInItsOwnFrame) {
 }
 
 TEST(EnvironmentTests, RestoresFunctionAndLoopScopesAfterException) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.withLoopVariable("i", [&](auto& counter) {
     counter = 7.0;
-    EXPECT_THROW(environment.withFunctionScope({}, {}, [&]() -> minilang::Environment::Value {
+    EXPECT_THROW(environment.withFunctionScope({}, {}, [&]() -> fluora::Environment::Value {
       environment.assign("temporary", true);
       environment.withLoopVariable("j", [](auto&) {
         throw std::runtime_error("test");
@@ -282,7 +282,7 @@ TEST(EnvironmentTests, RestoresFunctionAndLoopScopesAfterException) {
 }
 
 TEST(EnvironmentTests, RejectsMismatchedArgumentsBeforeEnteringFunctionScope) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   Array<std::string> parameters;
   parameters.push_back("x");
 
@@ -293,9 +293,9 @@ TEST(EnvironmentTests, RejectsMismatchedArgumentsBeforeEnteringFunctionScope) {
 }
 
 TEST(EnvironmentTests, LimitsFunctionDepthAndUnwindsAllFrames) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   std::size_t entered = 0;
-  const auto recurse = [&](const auto& self) -> minilang::Environment::Value {
+  const auto recurse = [&](const auto& self) -> fluora::Environment::Value {
     return environment.withFunctionScope({}, {}, [&] {
       ++entered;
       environment.assign("temporary", true);
@@ -718,8 +718,8 @@ TEST(InterpreterTests, BalancesObserverEventsAndCleansScopesAfterEarlyReturn) {
 }
 
 TEST(InterpreterTests, ReportsObserverEventsInOrderAcrossForScope) {
-  static_assert(std::is_same_v<Interpreter::Observer, minilang::RuntimeObserver>);
-  struct RecordingObserver : minilang::RuntimeObserver {
+  static_assert(std::is_same_v<Interpreter::Observer, fluora::RuntimeObserver>);
+  struct RecordingObserver : fluora::RuntimeObserver {
     std::ostringstream events;
 
     void enterStatement(const ast::Statement&) override { events << "statement\n"; }
@@ -750,7 +750,7 @@ TEST(InterpreterTests, ReportsObserverEventsInOrderAcrossForScope) {
 }
 
 TEST(InterpreterTests, LeavesFailedExpressionsBeforeTheirEnclosingCalls) {
-  struct RecordingObserver : minilang::RuntimeObserver {
+  struct RecordingObserver : fluora::RuntimeObserver {
     std::string events;
 
     void enterStatement(const ast::Statement&) override { events += 'S'; }
@@ -767,7 +767,7 @@ TEST(InterpreterTests, LeavesFailedExpressionsBeforeTheirEnclosingCalls) {
 }
 
 TEST(InterpreterTests, CanRunAgainAfterObserverThrows) {
-  struct ThrowingObserver : minilang::RuntimeObserver {
+  struct ThrowingObserver : fluora::RuntimeObserver {
     void enterStatement(const ast::Statement&) override {}
     void enterExpression(const ast::Expr&) override {}
     void leaveCall(const Value* value) override {
@@ -1281,25 +1281,25 @@ TEST(InterpreterTests, ClearsStructRegistryAndFunctionScopesAfterRunsAndErrors) 
 }
 
 TEST(InterpreterTests, StructValueCopiesAndMovesOwnedFields) {
-  UniquePtr<minilang::StructInstance> instance(new minilang::StructInstance);
+  UniquePtr<fluora::StructInstance> instance(new fluora::StructInstance);
   instance->typeName = "P";
   instance->fields.insert("x", 1.0);
-  minilang::StructValue original(std::move(instance));
-  minilang::StructValue copy(original);
+  fluora::StructValue original(std::move(instance));
+  fluora::StructValue copy(original);
   copy.get().fields.at("x") = 2.0;
   const auto& constant = original;
   EXPECT_EQ(std::get<double>(constant.get().fields.at("x")), 1.0);
   original = copy;
   original = original;
-  minilang::StructValue moved(std::move(copy));
+  fluora::StructValue moved(std::move(copy));
   original = std::move(moved);
   EXPECT_EQ(std::get<double>(original.get().fields.at("x")), 2.0);
   EXPECT_THROW(moved.get(), std::logic_error);
-  EXPECT_THROW((minilang::StructValue(UniquePtr<minilang::StructInstance>{})), std::invalid_argument);
+  EXPECT_THROW((fluora::StructValue(UniquePtr<fluora::StructInstance>{})), std::invalid_argument);
 }
 
 TEST(InterpreterTests, MutableEnvironmentLookupUsesVisibleScopesAndRejectsMissingNames) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.assign("x", 1.0);
   environment.lookupMutable("x") = 2.0;
   environment.withLoopVariable("x", [&](auto&) {

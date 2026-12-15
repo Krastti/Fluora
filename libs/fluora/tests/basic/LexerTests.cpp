@@ -207,3 +207,11 @@ TEST(LexerTests, ReportsMissingBlockCommentClosingDelimiter) {
     EXPECT_NE(std::string(error.what()).find("*//"), std::string::npos);
   }
 }
+
+TEST(LexerTests, RecognizesVarAsAnExactKeyword) {
+  const auto tokens = Lexer::tokenize("var variable var1");
+  ASSERT_GE(tokens.size(), 3);
+  EXPECT_EQ(tokens[0].type, TokenType::Var);
+  EXPECT_EQ(tokens[1].type, TokenType::Identifier);
+  EXPECT_EQ(tokens[2].type, TokenType::Identifier);
+}

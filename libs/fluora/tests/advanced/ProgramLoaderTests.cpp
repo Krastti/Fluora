@@ -17,9 +17,9 @@
 
 namespace {
 namespace fs = std::filesystem;
-using minilang::LoadContext;
-using minilang::PreparedProgram;
-using minilang::ProgramLoader;
+using fluora::LoadContext;
+using fluora::PreparedProgram;
+using fluora::ProgramLoader;
 
 class ProgramLoaderTests : public ::testing::Test {
 protected:

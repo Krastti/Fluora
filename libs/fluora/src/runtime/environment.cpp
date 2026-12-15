@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace minilang {
+namespace fluora {
 
 void Environment::reset() {
   callFrames.reset();
@@ -47,6 +47,13 @@ void Environment::assign(const std::string& name, Value value, std::size_t slot)
   else variables.insert(name, std::move(value));
 }
 
+void Environment::assignExisting(const std::string& name, Value value, std::size_t slot) {
+  if (!callFrames.empty() && !findLocalValue(name) && !callFrames.top().find(name, slot)) {
+    throw std::invalid_argument("Ошибка выполнения: неизвестная локальная переменная: " + name);
+  }
+  lookupMutable(name, slot) = std::move(value);
+}
+
 // Проверяем именно видимое имя, учитывая затенение параметром или счётчиком
 void Environment::requireMutable(const std::string& name, std::size_t slot) const {
   if (findLocalValue(name)) return;
@@ -77,6 +84,14 @@ void Environment::bindGlobal(const std::string& name) {
 }
 
 void Environment::declareConstant(const std::string& name, Value value, std::size_t slot) {
+  declare(name, std::move(value), slot, true);
+}
+
+void Environment::declareVariable(const std::string& name, Value value, std::size_t slot) {
+  declare(name, std::move(value), slot, false);
+}
+
+void Environment::declare(const std::string& name, Value value, std::size_t slot, bool constant) {
   if (!callFrames.empty()) {
     auto& frame = callFrames.top();
     const auto* previous = frame.find(name, slot);
@@ -88,7 +103,7 @@ void Environment::declareConstant(const std::string& name, Value value, std::siz
     }
     auto& binding = frame.prepare(name, slot);
     binding.value = std::move(value);
-    binding.constant = true;
+    binding.constant = constant;
     binding.kind = CallFrame::BindingKind::Local;
     return;
   }
@@ -96,7 +111,7 @@ void Environment::declareConstant(const std::string& name, Value value, std::siz
     throw std::invalid_argument("Ошибка выполнения: имя уже объявлено: " + name);
   }
   variables.insert(name, std::move(value));
-  constants.insert(name, true);
+  if (constant) constants.insert(name, true);
 }
 
 Environment::Value* Environment::findLocalValue(const std::string& name) const {

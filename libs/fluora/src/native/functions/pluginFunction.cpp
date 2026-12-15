@@ -2,7 +2,7 @@
 #include "fluora/native/execution/nativeRunSession.h"
 #include "fluora/native/errors/nativeError.h"
 #include "fluora/runtime/modules/executionContext.h"
-namespace minilang {
+namespace fluora {
 
 PluginFunction::PluginFunction(const NativePluginDescriptor& module, const FluoraNativeFunction &function) : module(module), function(function) {}
 

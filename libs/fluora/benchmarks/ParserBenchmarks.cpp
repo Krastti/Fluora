@@ -2,7 +2,7 @@
 #include "ProgramCases.h"
 #include "fluora/parser/modules/StatementParser.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 class ParserBenchmarks : public testing::TestWithParam<ScriptCase> {};
 TEST_P(ParserBenchmarks, PreparedTokens) {
@@ -169,7 +169,7 @@ TEST(ParseContextBenchmarks, BoundsAndWrongToken) {
 }
 }
 
-namespace minilang::bench {
+namespace fluora::bench {
 TEST(StatementParserBenchmarks, WriteTextStatement) {
   const auto tokens = Lexer::tokenize("writeText(\"unused\", \"text\")");
   ParseContext context(tokens);

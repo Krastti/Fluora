@@ -4,7 +4,7 @@
 #include <cmath>
 #include <limits>
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 TEST(ValueBenchmarks, ScalarConversions) {
   for (const Value& value : {Value{2.0}, Value{true}, Value{std::string(256, 'x')}}) {

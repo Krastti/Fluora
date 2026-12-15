@@ -3,7 +3,7 @@
 
 #include "BenchmarkSupport.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 
 // Общий корпус перечисляет возможности языка; каждый сценарий имеет независимый ожидаемый вывод
 inline constexpr ScriptCase programs[] = {

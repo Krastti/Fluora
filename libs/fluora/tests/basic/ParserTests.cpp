@@ -259,3 +259,34 @@ TEST(ParserTests, RejectsGlobalOutsideFunctionAndMalformedDeclarations) {
   EXPECT_THROW(parse("function f() ->\nglobal x, y\nreturn 0\nend"), std::invalid_argument);
   EXPECT_THROW(parse("function f() ->\nglobal x = 1\nreturn 0\nend"), std::invalid_argument);
 }
+
+TEST(ParserTests, DistinguishesVariableDeclarationsFromAssignments) {
+  const auto file = Parser::parseFile(Lexer::tokenize("var x = 1\nvar data[3]"), Parser::SourceKind::Library);
+  ASSERT_EQ(file.statements.size(), 2);
+  const auto* declaration = dynamic_cast<const ast::Remember*>(file.statements[0].get());
+  ASSERT_NE(declaration, nullptr);
+  EXPECT_EQ(declaration->write, ast::VariableWrite::Declaration);
+  const auto* array = dynamic_cast<const ast::ArrayDeclaration*>(file.statements[1].get());
+  ASSERT_NE(array, nullptr);
+  EXPECT_TRUE(array->isDeclaration);
+
+  const auto statements = parse("x = 2\nobj.child.field = 3");
+  ASSERT_EQ(statements.size(), 2);
+  const auto* assignment = dynamic_cast<const ast::Remember*>(statements[0].get());
+  ASSERT_NE(assignment, nullptr);
+  EXPECT_EQ(assignment->write, ast::VariableWrite::Assignment);
+  EXPECT_NE(dynamic_cast<const ast::FieldAssignment*>(statements[1].get()), nullptr);
+  EXPECT_THROW(parse("var obj.field = 1"), std::invalid_argument);
+  EXPECT_THROW(parse("x ="), std::invalid_argument);
+}
+
+TEST(ParserTests, PlainAssignmentDoesNotIntroduceALocalSlot) {
+  const auto statements = parse("function f() ->\nvar x = 1\nx = 2\ny = 3\nreturn x\nend");
+  const auto* function = dynamic_cast<const ast::Function*>(statements[0].get());
+  ASSERT_NE(function, nullptr);
+  ASSERT_EQ(function->localSlotNames.size(), 1);
+  EXPECT_EQ(function->localSlotNames[0], "x");
+  const auto* assignment = dynamic_cast<const ast::Remember*>(function->body[1].get());
+  ASSERT_NE(assignment, nullptr);
+  EXPECT_EQ(assignment->localSlot, 0);
+}

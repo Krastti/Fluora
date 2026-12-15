@@ -6,7 +6,7 @@
 #include <locale>
 #include <system_error>
 
-namespace minilang::bench {
+namespace fluora::bench {
 
 namespace {
 

@@ -2,7 +2,7 @@
 #include "fluora/native/loading/nativePluginDescriptor.h"
 #include <stdexcept>
 #include <utility>
-namespace minilang {
+namespace fluora {
 void NativeFunctionRegistry::clear() noexcept {
   while (packages) {
     auto previous = std::move(packages->previous);

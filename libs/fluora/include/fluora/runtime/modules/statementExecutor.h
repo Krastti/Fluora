@@ -11,7 +11,7 @@ namespace ast {
 struct Statement;
 }
 
-namespace minilang {
+namespace fluora {
 
 struct ExecutionContext;
 class ExpressionEvaluator;

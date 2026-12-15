@@ -1,6 +1,6 @@
 #include "BenchmarkSupport.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 struct TokenCase { const char* name; const char* source; TokenType type; };
 class LexerBenchmarks : public testing::TestWithParam<TokenCase> {};

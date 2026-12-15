@@ -7,7 +7,7 @@
 #include <string>
 #include <utility>
 
-namespace minilang {
+namespace fluora {
 namespace {
 // Таблица существует только пока есть живые сеансы, без постоянного выделения при обычном запуске
 UniquePtr<Dict<FluoraSessionId, NativeRunSession*>>& sessions() {

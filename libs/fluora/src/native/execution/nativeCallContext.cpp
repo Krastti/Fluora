@@ -3,7 +3,7 @@
 #include "fluora/native/errors/nativeError.h"
 #include <limits>
 #include <utility>
-namespace minilang {
+namespace fluora {
 
 namespace {
   uint64_t nextCall = 0;

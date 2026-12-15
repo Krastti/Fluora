@@ -5,7 +5,7 @@
 #include "fluora/native/loading/nativePluginDescriptor.h"
 #include <filesystem>
 
-namespace minilang {
+namespace fluora {
 
 // Загружает нативную библиотеку и держит её в памяти, пока нужны её описатель и обработчики
 class NativeLibrary {

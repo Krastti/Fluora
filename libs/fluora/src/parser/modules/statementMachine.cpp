@@ -93,6 +93,7 @@ void validateStatementContext(TokenType type, bool allowDeclarations, const Stac
 Event classifyStatement(const TokenType type) {
   switch (type) {
     case TokenType::Const: return Event::ConstantDeclaration;
+    case TokenType::Var:
     case TokenType::Remember: return Event::Declaration;
     case TokenType::Identifier:
     case TokenType::Increment:

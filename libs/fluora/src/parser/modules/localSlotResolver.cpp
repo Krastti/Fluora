@@ -74,8 +74,11 @@ private:
   }
 
   void visit(const ast::Remember& node) override {
-    if (registering) candidates.push_back(&node.variable);
-    else node.localSlot = findSlot(node.variable);
+    if (registering) {
+      if (node.write != ast::VariableWrite::Assignment) candidates.push_back(&node.variable);
+    } else {
+      node.localSlot = findSlot(node.variable);
+    }
     expression(node.right.getRoot());
   }
 

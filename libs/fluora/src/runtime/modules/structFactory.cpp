@@ -3,7 +3,7 @@
 #include "fluora/runtime/modules/expressionEvaluator.h"
 #include <stdexcept>
 #include <utility>
-namespace minilang {
+namespace fluora {
 Value StructFactory::construct(const ast::StructDeclaration& declaration, std::size_t count,
     const std::function<Value(std::size_t)>& argument, const std::function<Value(const ast::Expr&)>& evaluate) {
   if ((declaration.defaults.size() && declaration.defaults.size() != declaration.fields.size()) || count > declaration.fields.size()) throw std::invalid_argument("Ошибка выполнения: неверное число аргументов структуры: " + declaration.name);

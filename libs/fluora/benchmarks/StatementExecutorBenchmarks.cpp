@@ -1,7 +1,7 @@
 #include "RuntimeSupport.h"
 #include "ProgramCases.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 class StatementExecutorBenchmarks : public testing::TestWithParam<ScriptCase> {};
 TEST_P(StatementExecutorBenchmarks, PreparedAstWithFreshContext) {

@@ -3,7 +3,7 @@
 #include "fluora/ast/statements.h"
 #include "fluora/runtime/value.h"
 #include <functional>
-namespace minilang {
+namespace fluora {
 struct ExecutionContext;
 class StructFactory {
 public:

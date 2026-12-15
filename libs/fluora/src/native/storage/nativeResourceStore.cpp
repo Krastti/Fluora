@@ -5,7 +5,7 @@
 #include <limits>
 #include <utility>
 
-namespace minilang {
+namespace fluora {
 
 NativeResourceStore::Record& NativeResourceStore::lookup(ResourceValue value, NativeCallContext& call) {
   const auto* record = records.find(value.resourceId);

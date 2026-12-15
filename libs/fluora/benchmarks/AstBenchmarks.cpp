@@ -2,7 +2,7 @@
 #include "ProgramCases.h"
 #include "fluora/ast/visitors.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 ast::ExpressionTree number() {
   return ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new ast::NumberLiteral("1")));

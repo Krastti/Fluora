@@ -1,1 +1,8 @@
-print "Hello world"
+using "math.flu"
+
+// Это комментарий
+print square(2)
+
+var name = "String"
+
+print name

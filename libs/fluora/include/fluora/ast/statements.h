@@ -59,7 +59,10 @@ struct ArrayDeclaration : Statement {
   Optional<ExpressionTree> size;
   Array<ExpressionTree> initializers;
 
-  ArrayDeclaration(std::string variable, Optional<ExpressionTree> size, Array<ExpressionTree> initializers);
+  bool isDeclaration;
+
+  ArrayDeclaration(std::string variable, Optional<ExpressionTree> size, Array<ExpressionTree> initializers,
+                   bool isDeclaration = false);
   void accept(StatementVisitor& visitor) const override;
 };
 
@@ -73,6 +76,12 @@ struct IndexAssignment : Statement {
   void accept(StatementVisitor& visitor) const override;
 };
 
+enum class VariableWrite {
+  Legacy,
+  Declaration,
+  Assignment
+};
+
 struct Remember : Statement {
   std::string variable;
   mutable std::size_t localSlot = noLocalSlot;
@@ -80,7 +89,10 @@ struct Remember : Statement {
   TokenType operation;
   bool isConstant;
 
-  Remember(std::string variable, ExpressionTree right, TokenType operation = TokenType::Equals, bool isConstant = false);
+  VariableWrite write;
+
+  Remember(std::string variable, ExpressionTree right, TokenType operation = TokenType::Equals,
+           bool isConstant = false, VariableWrite write = VariableWrite::Legacy);
   void accept(StatementVisitor& visitor) const override;
 };
 

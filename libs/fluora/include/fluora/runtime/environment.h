@@ -11,12 +11,12 @@
 #include <string>
 #include <variant>
 
-namespace minilang {
+namespace fluora {
 
 // Окружение
 class Environment {
 public:
-  using Value = minilang::Value;
+  using Value = fluora::Value;
   using Variables = Dict<std::string, Value>;
 
   Environment() = default;
@@ -28,6 +28,11 @@ public:
   [[nodiscard]] const Value& lookup(const std::string& name, std::size_t slot = ast::noLocalSlot) const;
 
   void declareConstant(const std::string& name, Value value, std::size_t slot = ast::noLocalSlot);
+
+  void declareVariable(const std::string& name, Value value, std::size_t slot = ast::noLocalSlot);
+
+  // В функции записывает только локальное имя или имя, связанное через global
+  void assignExisting(const std::string& name, Value value, std::size_t slot = ast::noLocalSlot);
 
   void assign(const std::string& name, Value value, std::size_t slot = ast::noLocalSlot);
 
@@ -59,6 +64,7 @@ private:
 
   CallFramePool callFrames;
 
+  void declare(const std::string& name, Value value, std::size_t slot, bool constant);
   [[nodiscard]] Value* findLocalValue(const std::string& name) const;
 };
 

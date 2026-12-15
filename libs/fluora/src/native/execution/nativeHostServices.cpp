@@ -7,7 +7,7 @@
 #include <istream>
 #include <ostream>
 #include <utility>
-namespace minilang {
+namespace fluora {
 namespace {
 std::string bytes(FluoraBytes value, uint64_t limit) {
   if (value.size > limit || (!value.data && value.size)) throw NativeError(4, "неверная длина байтов");

@@ -11,7 +11,7 @@
 #include <sstream>
 #include <utility>
 namespace nativeTest {
-using namespace minilang;
+using namespace fluora;
 inline FluoraBytes bytes(const char* text) { return {text, std::char_traits<char>::length(text)}; }
 inline FluoraNativeStatus FLUORA_NATIVE_CALL start(const FluoraNativeHost*, FluoraSessionId, FluoraCallId, void**, FluoraNativeError*) { return 0; }
 inline FluoraNativeStatus FLUORA_NATIVE_CALL finish(void*, const FluoraNativeHost*, FluoraSessionId, FluoraCallId, FluoraNativeError*) { return 0; }

@@ -24,7 +24,7 @@
 #include <string>
 #include <utility>
 
-namespace minilang::bench {
+namespace fluora::bench {
 
 struct Statistics {
   double median;

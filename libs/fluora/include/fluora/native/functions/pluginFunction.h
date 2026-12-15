@@ -2,7 +2,7 @@
 #define FLUORA_PLUGIN_FUNCTION_H
 #include "fluora/native/functions/nativeFunction.h"
 #include "fluora/native/loading/nativePluginDescriptor.h"
-namespace minilang {
+namespace fluora {
 // Связывает общий интерфейс нативной функции с вызовом обработчика подключённой библиотеки через сессию
 class PluginFunction : public NativeFunction {
 

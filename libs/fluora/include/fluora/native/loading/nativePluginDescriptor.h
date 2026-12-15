@@ -3,7 +3,7 @@
 #include "fluora/native/abi/plugin.h"
 #include <string>
 #include "smart_pointers/UniquePtr.h"
-namespace minilang {
+namespace fluora {
 // Проверяет описание библиотеки и хранит сведения,
 // необходимые для регистрации и вызова её функций
 class NativePluginDescriptor {

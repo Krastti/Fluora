@@ -5,7 +5,7 @@
 #include "fluora/native/loading/nativePluginDescriptor.h"
 #include <mutex>
 #include <thread>
-namespace minilang {
+namespace fluora {
 struct ExecutionContext;
 
 // Данный класс управляет работой нативных библиотек в рамках одного выполнения программы.

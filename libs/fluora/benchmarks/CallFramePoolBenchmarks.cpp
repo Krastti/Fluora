@@ -1,7 +1,7 @@
 #include "BenchmarkSupport.h"
 #include "fluora/runtime/callFramePool.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 TEST(CallFrameBenchmarks, ColdPreparationAndRelease) {
   std::size_t count = 0;
