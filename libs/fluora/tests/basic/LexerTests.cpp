@@ -37,6 +37,13 @@ TEST(LexerTests, TokenizesRepeatWhileWhenOtherwiseEnd) {
 
 }
 
+TEST(LexerTests, RecognizesDoAsAnExactKeyword) {
+  const auto tokens = Lexer::tokenize("do done");
+  ASSERT_EQ(tokens.size(), 3u);
+  EXPECT_EQ(tokens[0].type, TokenType::Do);
+  EXPECT_EQ(tokens[1].type, TokenType::Identifier);
+}
+
 TEST(LexerTests, RecognizesReturnAsAnExactKeyword) {
   const auto tokens = Lexer::tokenize("return returnValue \"return\"");
   ASSERT_EQ(tokens.size(), 4u);

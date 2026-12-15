@@ -18,7 +18,7 @@ Event classifySyntaxToken(const TokenType type) {
     case TokenType::LeftParen: return Event::LeftParen;
     case TokenType::RightParen: return Event::RightParen;
     case TokenType::Comma: return Event::Comma;
-    case TokenType::While: return Event::While;
+    case TokenType::Do: return Event::Do;
     case TokenType::In: return Event::In;
     case TokenType::Range: return Event::Range;
     case TokenType::Colon: return Event::Colon;
@@ -80,8 +80,7 @@ void StatementParser::configureTokenTransitions(Machine& transitions) {
   add(State::Global, State::GlobalReady, Event::Name);
 
   add(State::When, State::WhenReady, Event::Newline);
-  add(State::Repeat, State::RepeatCondition, Event::While);
-  add(State::RepeatCondition, State::RepeatReady, Event::Newline);
+  add(State::While, State::WhileReady, Event::Do);
   add(State::For, State::ForIn, Event::Name);
   add(State::ForIn, State::ForRange, Event::In);
   add(State::ForRange, State::ForLeftParen, Event::Range);
@@ -113,7 +112,7 @@ void StatementParser::configureTokenTransitions(Machine& transitions) {
       State::LoopControl, State::StructReady, State::Close}) {
     add(ready, State::Separator, Event::Completed);
   }
-  for (const State ready : {State::WhenReady, State::RepeatReady,
+  for (const State ready : {State::WhenReady, State::WhileReady,
       State::ForReady, State::FunctionReady}) {
     add(ready, State::Body, Event::Opened);
   }

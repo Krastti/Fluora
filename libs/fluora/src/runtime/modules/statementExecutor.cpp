@@ -225,7 +225,7 @@ void StatementExecutor::visit(const ast::When& node) {
 }
 
 void StatementExecutor::visit(const ast::RepeatWhile& node) {
-  while (expressions.evaluateCondition(node.condition, "repeat while")) {
+  while (expressions.evaluateCondition(node.condition, "while")) {
     executeStatements(node.body);
     const auto control = context.currentFrame->control.consumeLoopSignal();
     if (control == ControlKind::Return || control == ControlKind::Break) return;

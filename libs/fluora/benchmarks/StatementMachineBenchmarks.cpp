@@ -103,7 +103,7 @@ TEST_P(StatementMachineDepthBenchmarks, MixedBlocksAndOtherwise) {
   std::string source;
   for (std::size_t i = 0; i < depth; ++i) {
     if (i % 3 == 0) source += "when 1 < 2\n";
-    else if (i % 3 == 1) source += "repeat while 1 < 2\n";
+    else if (i % 3 == 1) source += "while 1 < 2 do\n";
     else source += "for i in range(1)\n";
   }
   source += "print 7\n";

@@ -38,6 +38,7 @@ enum class TokenType {
   Otherwise,
   Repeat,
   While,
+  Do,
   End,
 
   For,
