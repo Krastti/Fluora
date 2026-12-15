@@ -33,7 +33,7 @@ protected:
     ASSERT_TRUE(std::filesystem::create_directory(directory));
     library = directory / "lib.flu";
     std::ofstream file(library);
-    file << "function f() -> 2 end";
+    file << "function f(): 2 end";
     ASSERT_TRUE(file.good());
   }
 
@@ -53,7 +53,7 @@ TEST_F(BasicLoaderMethods, CanonicalFileRejectsMissingFile) {
 }
 
 TEST_F(BasicLoaderMethods, ReadReturnsFileContents) {
-  EXPECT_EQ(loader.read(library), "function f() -> 2 end");
+  EXPECT_EQ(loader.read(library), "function f(): 2 end");
 }
 
 TEST_F(BasicLoaderMethods, ReadRejectsMissingFile) {

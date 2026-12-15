@@ -17,13 +17,13 @@ print square(5)
 
 ```minilang
 using "constants.flu"
-function square(x) -> x * x * factor() end
+function square(x): x * x * factor() end
 ```
 
 `constants.flu`
 
 ```minilang
-function factor() -> 2 end
+function factor(): 2 end
 ```
 
 ## Порядок вызовов

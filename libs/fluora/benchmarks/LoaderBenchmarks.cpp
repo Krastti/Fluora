@@ -17,8 +17,8 @@ TEST(LoaderBenchmarks, EditorTextWithoutImports) {
 TEST(LoaderBenchmarks, NestedDiamondImportsAndCanonicalDuplicates) {
   TemporaryDirectory files;
   files.write("common.flu", "const base = 2\n");
-  files.write("sub/left.flu", "using \"../common.flu\"\nfunction left() -> base + 1 end\n");
-  files.write("right.flu", "using \"common.flu\"\nfunction right() -> base + 2 end\n");
+  files.write("sub/left.flu", "using \"../common.flu\"\nfunction left(): base + 1 end\n");
+  files.write("right.flu", "using \"common.flu\"\nfunction right(): base + 2 end\n");
   const std::string source = "using \"sub/left.flu\"\nusing \"right.flu\"\nusing \"./common.flu\"\nprint left() + right()\n";
   const auto main = files.write("main.flu", source);
   PreparedProgram result;

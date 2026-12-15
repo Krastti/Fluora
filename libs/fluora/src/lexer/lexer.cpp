@@ -51,6 +51,7 @@ LexerEvent classify(const char symbol) {
     case '}':
     case '(':
     case ')':
+    case ':':
     case ',':
       return LexerEvent::SingleSymbol;
     case '\r':
@@ -267,6 +268,7 @@ TokenType Lexer::singleSymbolType(const char symbol) {
     case '}': return TokenType::RightBrace;
     case '(': return TokenType::LeftParen;
     case ')': return TokenType::RightParen;
+    case ':': return TokenType::Colon;
     case ',': return TokenType::Comma;
     case '.': return TokenType::Dot;
     default:

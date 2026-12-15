@@ -27,7 +27,7 @@ TEST(InterpreterTests, RejectsFractionalRemainderOperands) {
 }
 
 TEST(InterpreterTests, AllowsMultilineFunctionWithOnlyAReturnLine) {
-  EXPECT_EQ(runProgram("function f() ->\nreturn 2\nend\nprint f()"), "2.0\n");
+  EXPECT_EQ(runProgram("function f():\nreturn 2\nend\nprint f()"), "2.0\n");
 }
 
 TEST(InterpreterTests, EvaluatesDecimalLiteralsInExpressions) {
@@ -110,7 +110,7 @@ TEST(BasicInterpreter, RunsFor) {
 }
 
 TEST(BasicInterpreter, CallsFunction) {
-  EXPECT_EQ(runProgram("function f(x) -> x end\nprint f(2)"), "2.0\n");
+  EXPECT_EQ(runProgram("function f(x): x end\nprint f(2)"), "2.0\n");
 }
 
 TEST(BasicInterpreter, Updates) {
@@ -146,10 +146,10 @@ TEST(BasicInterpreter, ContinueSkipsRemainingBody) {
 
 TEST(InterpreterTests, EvaluatesConstantsAndFunctionScopes) {
   EXPECT_EQ(runProgram("const x = 4\nconst text = \"ok\"\nconst flag = 1 < 2\n"
-                       "function f() ->\nconst y = x + 1\nreturn y\nend\n"
+                       "function f():\nconst y = x + 1\nreturn y\nend\n"
                        "print f()\nprint f()\nprint text\nprint flag"),
             "5.0\n5.0\nok\ntrue\n");
-  EXPECT_EQ(runProgram("const x = 4\nfunction f(x) ->\nremember x = 8\nreturn x\nend\n"
+  EXPECT_EQ(runProgram("const x = 4\nfunction f(x):\nremember x = 8\nreturn x\nend\n"
                        "print f(1)\nprint x"), "8.0\n4.0\n");
 }
 
@@ -158,7 +158,7 @@ TEST(InterpreterTests, RejectsConstantMutationAndRedeclaration) {
     EXPECT_THROW(runProgram(std::string("const x = 1\n") + change), std::invalid_argument) << change;
   }
   EXPECT_THROW(runProgram("remember x = 1\nconst x = 2"), std::invalid_argument);
-  EXPECT_THROW(runProgram("const x = 1\nfunction f() ->\nremember x = 2\nreturn x\nend\nprint f()"),
+  EXPECT_THROW(runProgram("const x = 1\nfunction f():\nremember x = 2\nreturn x\nend\nprint f()"),
                std::invalid_argument);
 }
 
@@ -187,17 +187,17 @@ TEST(InterpreterTests, AssignsDeclaredVariablesFieldsAndArrayElements) {
 TEST(InterpreterTests, RejectsInvalidVariableDeclarationsAndAssignments) {
   for (const auto* source : {"var x = 1\nvar x = 2", "var x = 1\nvar x[1]",
                              "var x[1]\nvar x[2]", "x = 1", "const x = 1\nx = 2",
-                             "function f(x) ->\nvar x = 2\nreturn x\nend\nprint f(1)",
-                             "function f() ->\nwhen 1 > 2\nvar x = 0\nend\nx = 2\nreturn x\nend\nprint f()",
-                             "var x = 1\nfunction f() ->\nx = 2\nreturn x\nend\nprint f()"}) {
+                             "function f(x):\nvar x = 2\nreturn x\nend\nprint f(1)",
+                             "function f():\nwhen 1 > 2\nvar x = 0\nend\nx = 2\nreturn x\nend\nprint f()",
+                             "var x = 1\nfunction f():\nx = 2\nreturn x\nend\nprint f()"}) {
     EXPECT_THROW(runProgram(source), std::invalid_argument) << source;
   }
 }
 
 TEST(InterpreterTests, AssignsLocalsAndExplicitlyBoundGlobals) {
   EXPECT_EQ(runProgram("const x = 1\nvar y = 2\n"
-                       "function f(n) ->\nvar x = n\nx = x + 1\nreturn x\nend\n"
-                       "function g() ->\nglobal y\ny = y + 1\nreturn y\nend\n"
+                       "function f(n):\nvar x = n\nx = x + 1\nreturn x\nend\n"
+                       "function g():\nglobal y\ny = y + 1\nreturn y\nend\n"
                        "print f(3)\nprint f(4)\nprint x\nprint g()\nprint y"),
             "4.0\n5.0\n1.0\n3.0\n3.0\n");
 }

@@ -27,7 +27,7 @@ TEST_P(ExpressionEvaluatorBenchmarks, PreparedExpressionAndEnvironment) {
   const auto tree = expression(item.source);
   const auto setup = Parser::parse(Lexer::tokenize(
     "remember x = 2\nremember a[] = {1, \"two\"}\nstruct P\nx\nend\n"
-    "struct Q\np = P(7)\nend\nremember p = P(7)\nremember q = Q()\nfunction f(x) -> x + 1 end\n"));
+    "struct Q\np = P(7)\nend\nremember p = P(7)\nremember q = Q()\nfunction f(x): x + 1 end\n"));
   Runtime runtime;
   runtime.statements.executeStatements(setup);
   Value result;

@@ -3,8 +3,8 @@
 Перегрузка по количеству параметров позволяет объявить несколько функций с одним именем и выбирать объявление по числу аргументов вызова. Возможность запланирована к реализации.
 
 ```minilang
-function sum(a, b) -> a + b end
-function sum(a, b, c) -> a + b + c end
+function sum(a, b): a + b end
+function sum(a, b, c): a + b + c end
 
 print sum(2, 3)
 print sum(2, 3, 4)

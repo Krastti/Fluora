@@ -38,6 +38,10 @@ public:
            context == ContextFrame::EffectiveContext::FunctionLoop;
   }
 
+  [[nodiscard]] bool inFunctionBody() const {
+    return frames.top().blockKind == ContextFrame::BlockKind::Function;
+  }
+
   [[nodiscard]] bool canUseFunctionControl() const {
     const auto context = frames.top().effectiveContext;
     return context == ContextFrame::EffectiveContext::Function ||

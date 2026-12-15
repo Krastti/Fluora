@@ -55,11 +55,11 @@ file(WRITE "${TEST_WORK_DIR}/when-condition.flu"
 file(WRITE "${TEST_WORK_DIR}/repeat-condition.flu"
   "print 1\nrepeat while \"text\"\nprint 2\nend\nprint 3")
 file(WRITE "${TEST_WORK_DIR}/functions.flu"
-  "function add(a, b) -> a + b end\n"
-  "function twice(x) -> add(x, x) end\n"
+  "function add(a, b): a + b end\n"
+  "function twice(x): return add(x, x) end\n"
   "print twice(3 + 2) * 2")
 file(WRITE "${TEST_WORK_DIR}/factorial.flu"
-  "function factorial(n) ->\n"
+  "function factorial(n):\n"
   "  remember result = 1\n"
   "  when n > 1\n"
   "    remember result = n * factorial(n - 1)\n"
@@ -96,7 +96,7 @@ file(MAKE_DIRECTORY "${TEST_WORK_DIR}/using/lib")
 file(WRITE "${TEST_WORK_DIR}/using/main.flu"
   "using \"lib/math.flu\"\nprint square(5)")
 file(WRITE "${TEST_WORK_DIR}/using/lib/math.flu"
-  "function square(x) -> x * x end")
+  "function square(x): x * x end")
 check_cli(using_source_directory 0 "25.0\n" "" "${TEST_WORK_DIR}/using/main.flu")
 
 # Рабочий каталог отличается от каталога исходников во всех вызовах ниже.
@@ -127,20 +127,20 @@ function(check_using_cli name expected_code expected_output expected_error path)
   endif()
 endfunction()
 
-file(WRITE "${TEST_WORK_DIR}/using/lib/constants.flu" "function factor() -> 2 end")
+file(WRITE "${TEST_WORK_DIR}/using/lib/constants.flu" "function factor(): 2 end")
 file(WRITE "${TEST_WORK_DIR}/using/lib/math.flu"
-  "using \"constants.flu\"\nfunction square(x) -> x * x * factor() end")
+  "using \"constants.flu\"\nfunction square(x): x * x * factor() end")
 check_using_cli(nested_library 0 "50.0\n" "" "../using/main.flu")
 file(WRITE "${TEST_WORK_DIR}/using/repeated.flu"
   "using \"lib/math.flu\"\nusing \"lib/./math.flu\"\nprint square(5)")
 check_using_cli(repeated_library 0 "50.0\n" "" "../using/repeated.flu")
 file(WRITE "${TEST_WORK_DIR}/using/duplicate.flu"
-  "using \"lib/math.flu\"\nfunction square(x) -> x end\nprint square(5)")
+  "using \"lib/math.flu\"\nfunction square(x): x end\nprint square(5)")
 check_using_cli(duplicate_function 1 "" "повторное объявление функции: square" "../using/duplicate.flu")
 file(WRITE "${TEST_WORK_DIR}/using/missing.flu"
   "using \"missing-library.flu\"\nprint 123")
 check_using_cli(missing_library 1 "" "missing-library.flu" "../using/missing.flu")
-file(WRITE "${TEST_WORK_DIR}/using/lib/bad.flu" "function f() -> 1. end")
+file(WRITE "${TEST_WORK_DIR}/using/lib/bad.flu" "function f(): 1. end")
 file(WRITE "${TEST_WORK_DIR}/using/bad.flu" "using \"lib/bad.flu\"\nprint 123")
 check_using_cli(library_lexical_error 1 "" "Ошибка лексического анализа в" "../using/bad.flu")
 file(WRITE "${TEST_WORK_DIR}/using/lib/bad.flu" "print 123")
@@ -149,12 +149,12 @@ file(WRITE "${TEST_WORK_DIR}/using/lib/a.flu" "using \"b.flu\"")
 file(WRITE "${TEST_WORK_DIR}/using/lib/b.flu" "using \"a.flu\"")
 file(WRITE "${TEST_WORK_DIR}/using/cycle.flu" "using \"lib/a.flu\"\nprint 123")
 check_using_cli(library_cycle 1 "" "Циклическая зависимость" "../using/cycle.flu")
-file(WRITE "${TEST_WORK_DIR}/using/lib/bad.flu" "function f() -> missing end")
+file(WRITE "${TEST_WORK_DIR}/using/lib/bad.flu" "function f(): missing end")
 file(WRITE "${TEST_WORK_DIR}/using/runtime.flu" "using \"lib/bad.flu\"\nprint 1\nprint f()")
 check_using_cli(library_runtime_error 1 "1.0\n" "неизвестная переменная: missing" "../using/runtime.flu")
 
 file(WRITE "${TEST_WORK_DIR}/negative.flu"
-  "function identity(n) -> n end\nremember x = -0.5\nprint -5\nprint 0 - (x * 2)\nprint identity(-3)\nprint -0")
+  "function identity(n): n end\nremember x = -0.5\nprint -5\nprint 0 - (x * 2)\nprint identity(-3)\nprint -0")
 check_cli(negative_numbers 0 "-5.0\n1.0\n-3.0\n-0.0\n" "" "${TEST_WORK_DIR}/negative.flu")
 file(WRITE "${TEST_WORK_DIR}/using/negative.flu" "using \"lib/math.flu\"\nprint square(-5)")
 check_using_cli(negative_library_argument 0 "50.0\n" "" "../using/negative.flu")

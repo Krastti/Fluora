@@ -52,6 +52,10 @@ ExpressionEvaluator::ExpressionEvaluator(ExecutionContext& context)
   : context(context) {}
 
 Value ExpressionEvaluator::evaluate(const ast::Expr& expression) {
+  return std::move(evaluateExpression(expression, true).value());
+}
+
+Optional<Value> ExpressionEvaluator::evaluateExpression(const ast::Expr& expression, const bool requireValue) {
   auto previousValue = std::move(lastValue);
   const struct RestoreValue {
     Optional<Value>& target;
@@ -67,21 +71,20 @@ Value ExpressionEvaluator::evaluate(const ast::Expr& expression) {
   if (context.sources) if (const auto* source = context.sources->find(&expression)) context.source = *source;
   if (context.observer) context.observer->enterExpression(expression);
 
-  Value result;
   try {
     expression.accept(*this);
-    if (!lastValue.has_value()) {
+    if (requireValue && !lastValue.has_value()) {
+      if (const auto* call = dynamic_cast<const ast::Call*>(&expression)) {
+        throw std::invalid_argument("Ошибка выполнения: функция не вернула значение: " + call->name);
+      }
       throw std::logic_error("Ошибка выполнения: выражение не вернуло значение");
     }
-    result = std::move(lastValue.value());
   } catch (...) {
-    lastValue.reset();
     context.leaveFailedCall();
     throw;
   }
-  lastValue.reset();
-  if (context.observer) context.observer->leaveCall(&result);
-  return result;
+  if (context.observer) context.observer->leaveCall(lastValue.has_value() ? &lastValue.value() : nullptr);
+  return std::move(lastValue);
 }
 
 double ExpressionEvaluator::evaluateNumericAccumulatorOperand(const ast::Expr& expression) {
@@ -138,13 +141,7 @@ double ExpressionEvaluator::evaluateNumericAccumulatorOperand(const ast::Expr& e
 }
 
 void ExpressionEvaluator::evaluateDiscarded(const ast::Expr& expression) {
-  if (const auto* call = dynamic_cast<const ast::Call*>(&expression); call && call->name == "writeText") {
-    // writeText работает как инструкция и не возвращает значение
-    call->accept(*this);
-    lastValue.reset();
-    return;
-  }
-  evaluate(expression);
+  evaluateExpression(expression, false);
 }
 
 double ExpressionEvaluator::lookupNumber(const std::string& name, std::size_t slot) const {

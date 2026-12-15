@@ -23,7 +23,7 @@ std::string runProgram(const std::string& source) {
 
 TEST(LocalSlotTests, ParserResolvesOnlyUnambiguousNames) {
   const auto program = Parser{}.parse(Lexer::tokenize(R"(
-function sample(parameter) ->
+function sample(parameter):
   remember local = parameter
   for counter in range(1)
     remember counter = local
@@ -59,14 +59,14 @@ end
 TEST(LocalSlotTests, RecursionAndReusedFramesKeepEachCallsBindings) {
   EXPECT_EQ(runProgram(R"(
 remember total = 90
-function sum(n) ->
+function sum(n):
   remember total = n
   when n > 0
     total += sum(n - 1)
   end
   return total
 end
-function sibling(total) -> total end
+function sibling(total): total end
 print sum(4)
 print sibling(21)
 print sum(1)
@@ -77,7 +77,7 @@ print total
 TEST(LocalSlotTests, InactiveSlotReadsGlobalUntilLocallyAssigned) {
   EXPECT_EQ(runProgram(R"(
 remember value = 40
-function conditional(flag) ->
+function conditional(flag):
   when flag > 0
     remember value = 2
   end
@@ -92,7 +92,7 @@ print value
 TEST(LocalSlotTests, LoopCounterShadowsParameterAndGlobalUpdatesStayDynamic) {
   EXPECT_EQ(runProgram(R"(
 remember calls = 0
-function collect(i) ->
+function collect(i):
   global calls
   remember subtotal = 0
   for i in range(4)
@@ -108,7 +108,7 @@ print calls
 
 TEST(LocalSlotTests, SlottedArraysAndConstantsKeepTheirSemantics) {
   EXPECT_EQ(runProgram(R"(
-function compute(x) ->
+function compute(x):
   const fixed = 3
   remember items[2]
   items[0] = ++x
@@ -118,7 +118,7 @@ end
 print compute(5)
 )"), "9.0\n");
   EXPECT_THROW(runProgram(R"(
-function bad() ->
+function bad():
   const fixed = 3
   fixed += 1
   return fixed
@@ -127,7 +127,7 @@ print bad()
 )"), std::invalid_argument);
   EXPECT_THROW(runProgram(R"(
 const fixed = 3
-function bad() ->
+function bad():
   remember fixed = 4
   return fixed
 end
@@ -138,7 +138,7 @@ print bad()
 TEST(LocalSlotTests, StaleHintDoesNotOverrideAstName) {
   auto program = Parser{}.parse(Lexer::tokenize(R"(
 remember shared = 7
-function sample(local) -> local end
+function sample(local): local end
 print sample(2)
 )"));
   const auto* function = dynamic_cast<const ast::Function*>(program[1].get());

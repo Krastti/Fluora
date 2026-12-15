@@ -66,7 +66,7 @@ TEST(NativeLibraryTests, RejectsIncompatibleVersionAndMissingEntryPoint) {
 
 TEST(NativeImportLoaderTests, RejectsDeclarationConflictBeforeReturningProgram) {
   const std::filesystem::path path(NATIVE_TEST_PLUGIN);
-  const auto source = "using native \"" + path.filename().string() + "\"\nfunction nativeEcho(x) ->\nreturn x\nend";
+  const auto source = "using native \"" + path.filename().string() + "\"\nfunction nativeEcho(x):\nreturn x\nend";
   EXPECT_THROW(fluora::ProgramLoader::load(source, {.baseDirectory = path.parent_path()}), std::runtime_error);
 }
 

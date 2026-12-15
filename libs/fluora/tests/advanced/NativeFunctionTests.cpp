@@ -73,7 +73,7 @@ TEST(NativeFunctionTests, EvaluatesArgumentsOnceFromLeftToRightAndCallsFromLangu
   fluora::NativeFunctionRegistry registry;
   add(registry);
   EXPECT_EQ(run("remember x = 1\nprint nativeAdd(x++, x++)\nprint x\n"
-                "function wrap(a) ->\nreturn nativeAdd(a, 4)\nend\nprint wrap(3)", registry),
+                "function wrap(a):\nreturn nativeAdd(a, 4)\nend\nprint wrap(3)", registry),
             "12.0\n3.0\n34.0\n");
 }
 
@@ -91,7 +91,7 @@ TEST(NativeFunctionTests, ChecksArityBeforeEvaluatingArguments) {
 TEST(NativeFunctionTests, RejectsConflictingFunctionAndStructureDeclarations) {
   fluora::NativeFunctionRegistry registry;
   add(registry);
-  const auto function = parse("function nativeAdd(a, b) ->\nreturn a\nend");
+  const auto function = parse("function nativeAdd(a, b):\nreturn a\nend");
   const auto structure = parse("struct nativeAdd\nfield\nend");
   std::ostringstream output;
   EXPECT_THROW(Interpreter::execute(function, output, registry), std::invalid_argument);
@@ -150,7 +150,7 @@ TEST(NativeFunctionTests, KeepsRegistriesAndLegacyRunsIndependent) {
   std::ostringstream output;
   EXPECT_THROW(Interpreter::execute(parse("print nativeAdd(1, 2)"), output), std::invalid_argument);
   std::istringstream input("hello\n");
-  Interpreter::execute(parse("function twice(x) ->\nreturn x * 2\nend\nprint twice(3)\nprint readLine()"),
+  Interpreter::execute(parse("function twice(x):\nreturn x * 2\nend\nprint twice(3)\nprint readLine()"),
                        input, output, registry);
   EXPECT_EQ(output.str(), "6.0\nhello\n");
 }

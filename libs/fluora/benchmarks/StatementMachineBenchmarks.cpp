@@ -63,7 +63,7 @@ TEST_P(StatementMachineScalingBenchmarks, UniqueFunctionParameters) {
     if (i != 0) source += ',';
     source += "parameter_" + std::to_string(i);
   }
-  source += ") -> 1 end";
+  source += "): 1 end";
   const auto tokens = Lexer::tokenize(source);
   Array<UniquePtr<ast::Statement>> result;
   measure([&] { result = Parser::parse(tokens); }, [&] {
@@ -142,7 +142,7 @@ TEST_P(StatementMachineDepthBenchmarks, MixedBlocksAndOtherwise) {
 
 TEST_P(StatementMachineDepthBenchmarks, ReuseParserAfterUnclosedBlocks) {
   const auto depth = GetParam();
-  std::string source = "function f() ->\n";
+  std::string source = "function f():\n";
   for (std::size_t i = 0; i < depth; ++i) source += "for i in range(1)\n";
   source += "return 1\n";
   const auto tokens = Lexer::tokenize(source);

@@ -14,7 +14,7 @@ TEST(AutomataExecutionControl, ReturnOwnsValueUntilTaken) {
   control.signalReturn(std::string("result"));
   EXPECT_EQ(control.consumeLoopSignal(), ExecutionControl::Kind::Return);
   EXPECT_EQ(control.kind(), ExecutionControl::Kind::Return);
-  EXPECT_EQ(std::get<std::string>(control.takeReturn()), "result");
+  EXPECT_EQ(std::get<std::string>(control.takeReturn().value()), "result");
   EXPECT_EQ(control.kind(), ExecutionControl::Kind::Normal);
 }
 
@@ -40,7 +40,7 @@ TEST(AutomataExecutionControl, RejectsOverwritingSignalsAndMissingReturn) {
     EXPECT_THROW(control.signalContinue(), std::logic_error);
     EXPECT_THROW(control.signalReturn(2.0), std::logic_error);
     EXPECT_EQ(control.kind(), previous);
-    if (signal == 2) EXPECT_EQ(std::get<std::string>(control.takeReturn()), "saved");
+    if (signal == 2) EXPECT_EQ(std::get<std::string>(control.takeReturn().value()), "saved");
     else EXPECT_THROW(control.takeReturn(), std::logic_error);
   }
   ExecutionControl control;

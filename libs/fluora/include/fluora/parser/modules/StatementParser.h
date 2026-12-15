@@ -45,7 +45,7 @@ private:
 
   [[nodiscard]] UniquePtr<ast::Statement> runMachine(bool allowDeclarations);
 
-  [[nodiscard]] UniquePtr<ast::Statement> parseFunctionHeader(bool& hasBody);
+  [[nodiscard]] UniquePtr<ast::Statement> parseFunctionHeader();
   UniquePtr<ast::Statement> parseGlobal();
   UniquePtr<ast::Statement> parseDeclaration();
   UniquePtr<ast::Statement> parseArrayDeclaration(const Token& name, TokenType keyword);

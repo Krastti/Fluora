@@ -102,7 +102,7 @@ TEST_F(AutomataStatementExecutor, ReturnPassesThroughTwoLoopsAndSkipsRemainder) 
                      new ast::Print(number("98")));
   ast::Function function("nested", {}, {}, block(new ast::For("i", number("3"), std::move(outer)),
                                                 new ast::Print(number("97"))));
-  EXPECT_EQ(std::get<double>(executor.executeFunction(function, {})), 7.0);
+  EXPECT_EQ(std::get<double>(executor.executeFunction(function, {}).value()), 7.0);
   EXPECT_TRUE(output.str().empty());
   EXPECT_EQ(context.currentFrame, &context.rootFrame);
 }
@@ -120,7 +120,7 @@ TEST_F(AutomataStatementExecutor, RecursiveAndNestedCallsPreserveCallerControl) 
   start.push_back(number("3"));
   ast::Function wrapper("wrapper", {}, {}, block(new ast::Return(call("recursive", std::move(start)))));
   context.rootFrame.control.signalContinue();
-  EXPECT_EQ(std::get<double>(executor.executeFunction(wrapper, {})), 7.0);
+  EXPECT_EQ(std::get<double>(executor.executeFunction(wrapper, {}).value()), 7.0);
   EXPECT_EQ(context.currentFrame, &context.rootFrame);
   EXPECT_EQ(context.rootFrame.control.kind(), Control::Kind::Continue);
   EXPECT_TRUE(output.str().empty());
@@ -136,7 +136,7 @@ TEST_F(AutomataStatementExecutor, FailureRestoresCallerFrameAndItsSignal) {
   EXPECT_EQ(context.rootFrame.control.kind(), Control::Kind::Break);
   context.rootFrame.control.consumeLoopSignal();
   ast::Function valid("valid", {}, number("4"));
-  EXPECT_EQ(std::get<double>(executor.executeFunction(valid, {})), 4.0);
+  EXPECT_EQ(std::get<double>(executor.executeFunction(valid, {}).value()), 4.0);
 }
 
 TEST_F(AutomataStatementExecutor, RejectsReturnOutsideFunctionAndEscapingLoopSignals) {
@@ -170,8 +170,8 @@ TEST(AutomataParser, AcceptsControlInBothBranchesAndNestedFunctionBlocks) {
   for (const std::string source : {
       "for i in range(2)\nwhen i == 0\nbreak\notherwise\ncontinue\nend\nend",
       "repeat while 1 < 2\nwhen 1 < 2\ncontinue\notherwise\nbreak\nend\nend",
-      "function f() ->\nfor i in range(2)\nwhen i == 0\nglobal x\nreturn 1\notherwise\nglobal y\nreturn 2\nend\nend\nreturn 0\nend",
-      "function f() -> 1 end"}) {
+      "function f():\nfor i in range(2)\nwhen i == 0\nglobal x\nreturn 1\notherwise\nglobal y\nreturn 2\nend\nend\nreturn 0\nend",
+      "function f(): 1 end"}) {
     EXPECT_NO_THROW(Parser::parse(Lexer::tokenize(source))) << source;
   }
 }
@@ -181,8 +181,8 @@ TEST(AutomataParser, RejectsControlOutsideContextAndNestedFunctions) {
       "break", "continue", "return 1", "global x",
       "for i in range(1)\nend\nbreak",
       "repeat while 1 < 2\nend\ncontinue",
-      "function f() ->\nbreak\nend",
-      "function f() ->\nfunction g() -> 1 end\nend"}) {
+      "function f():\nbreak\nend",
+      "function f():\nfunction g(): 1 end\nend"}) {
     EXPECT_THROW(Parser::parse(Lexer::tokenize(source)), std::invalid_argument) << source;
   }
 }

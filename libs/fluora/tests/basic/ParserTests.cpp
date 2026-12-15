@@ -43,11 +43,11 @@ TEST(ParserTests, RequiresClosingParenthesisForCall) {
 }
 
 TEST(ParserTests, AcceptsFunctionEndImmediatelyBeforeEof) {
-  EXPECT_EQ(parse("function f() -> 1 end").size(), 1u);
+  EXPECT_EQ(parse("function f(): 1 end").size(), 1u);
 }
 
 TEST(ParserTests, RejectsRepeatedFunctionParameterNames) {
-  EXPECT_THROW(parse("function f(a, b, a) -> a end"), std::invalid_argument);
+  EXPECT_THROW(parse("function f(a, b, a): a end"), std::invalid_argument);
 }
 
 TEST(ParserTests, PreservesQuotedStringLexemes) {
@@ -180,7 +180,7 @@ TEST(BasicStatementParser, ParsesStatement) {
 }
 
 TEST(BasicStatementParser, ParsesFunction) {
-  const auto tokens = Lexer::tokenize("function f() -> 2 end");
+  const auto tokens = Lexer::tokenize("function f(): 2 end");
   ParseContext context(tokens);
   ExpressionParser expressions(context);
   StatementParser statements(context, expressions);
@@ -224,7 +224,7 @@ TEST(ParserTests, ParsesConstantsInLibraries) {
 
 TEST(ParserTests, ParsesGlobalVariableDeclarationsInLibraries) {
   const auto file = Parser::parseFile(Lexer::tokenize(
-    "const initialSeed = 1\nremember seed = initialSeed\nfunction current() -> seed end"),
+    "const initialSeed = 1\nremember seed = initialSeed\nfunction current(): seed end"),
     Parser::SourceKind::Library);
   ASSERT_EQ(file.statements.size(), 3u);
   const auto* declaration = dynamic_cast<const ast::Remember*>(file.statements[1].get());
@@ -242,7 +242,7 @@ TEST(ParserTests, ParsesGlobalVariableDeclarationsInLibraries) {
 }
 
 TEST(ParserTests, ParsesGlobalInFunctionBlock) {
-  auto program = parse("function increment() ->\nwhen 1 == 1\nglobal counter\nend\nreturn counter\nend");
+  auto program = parse("function increment():\nwhen 1 == 1\nglobal counter\nend\nreturn counter\nend");
   const auto* function = dynamic_cast<const ast::Function*>(program[0].get());
   ASSERT_NE(function, nullptr);
   const auto* branch = dynamic_cast<const ast::When*>(function->body[0].get());
@@ -255,9 +255,9 @@ TEST(ParserTests, ParsesGlobalInFunctionBlock) {
 TEST(ParserTests, RejectsGlobalOutsideFunctionAndMalformedDeclarations) {
   EXPECT_THROW(parse("global counter"), std::invalid_argument);
   EXPECT_THROW(parse("when 1 == 1\nglobal counter\nend"), std::invalid_argument);
-  EXPECT_THROW(parse("function f() ->\nglobal\nreturn 0\nend"), std::invalid_argument);
-  EXPECT_THROW(parse("function f() ->\nglobal x, y\nreturn 0\nend"), std::invalid_argument);
-  EXPECT_THROW(parse("function f() ->\nglobal x = 1\nreturn 0\nend"), std::invalid_argument);
+  EXPECT_THROW(parse("function f():\nglobal\nreturn 0\nend"), std::invalid_argument);
+  EXPECT_THROW(parse("function f():\nglobal x, y\nreturn 0\nend"), std::invalid_argument);
+  EXPECT_THROW(parse("function f():\nglobal x = 1\nreturn 0\nend"), std::invalid_argument);
 }
 
 TEST(ParserTests, DistinguishesVariableDeclarationsFromAssignments) {
@@ -281,7 +281,7 @@ TEST(ParserTests, DistinguishesVariableDeclarationsFromAssignments) {
 }
 
 TEST(ParserTests, PlainAssignmentDoesNotIntroduceALocalSlot) {
-  const auto statements = parse("function f() ->\nvar x = 1\nx = 2\ny = 3\nreturn x\nend");
+  const auto statements = parse("function f():\nvar x = 1\nx = 2\ny = 3\nreturn x\nend");
   const auto* function = dynamic_cast<const ast::Function*>(statements[0].get());
   ASSERT_NE(function, nullptr);
   ASSERT_EQ(function->localSlotNames.size(), 1);
