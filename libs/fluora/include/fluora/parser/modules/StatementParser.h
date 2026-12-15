@@ -53,6 +53,8 @@ private:
   UniquePtr<ast::Statement> parseFieldAssignment(std::size_t position);
   UniquePtr<ast::Statement> parseUpdate();
   [[nodiscard]] UniquePtr<ast::Statement> parsePrint() const;
+  [[nodiscard]] UniquePtr<ast::Statement> parseThrow() const;
+  [[nodiscard]] UniquePtr<ast::Statement> parseTryHeader();
   UniquePtr<ast::Statement> parseWhenHeader();
   UniquePtr<ast::Statement> parseRepeatWhileHeader();
   UniquePtr<ast::Statement> parseForHeader();

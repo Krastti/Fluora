@@ -58,6 +58,10 @@ ExpressionTree ExpressionTree::makeIndex(std::string variable, ExpressionTree&& 
   return tree;
 }
 
+void ExpressionTree::setPosition(const fluora::SourcePosition& position) const noexcept {
+  if (root) root->position = position;
+}
+
 const Expr* ExpressionTree::getRoot() const noexcept {
   return root;
 }

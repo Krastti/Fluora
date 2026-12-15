@@ -1,5 +1,6 @@
 #include "fluora/runtime/interpreter.h"
 #include "fluora/loader/programLoader.h"
+#include "fluora/runtime/runtimeDiagnostic.h"
 
 #include <exception>
 #include <filesystem>
@@ -9,6 +10,24 @@
 #include <stdexcept>
 #include <string>
 #include <system_error>
+
+namespace {
+void printTrace(const fluora::RuntimeDiagnostic& diagnostic) {
+  for (const auto& frame : diagnostic.trace) {
+    std::cerr << "  в " << frame.function;
+    if (!frame.path.empty() || frame.position.line != 0) {
+      std::cerr << " (" << frame.path;
+      if (frame.position.line != 0) {
+        if (!frame.path.empty()) std::cerr << ':';
+        std::cerr << frame.position.line;
+        if (frame.position.column != 0) std::cerr << ':' << frame.position.column;
+      }
+      std::cerr << ')';
+    }
+    std::cerr << '\n';
+  }
+}
+}
 
 int main(int argc, char* argv[]) {
   if (argc != 2) {
@@ -42,6 +61,9 @@ int main(int argc, char* argv[]) {
     // Загрузчик и исполнитель уже добавляют этап к своим сообщениям об ошибках.
     if (!message.starts_with("Ошибка ")) std::cerr << "Ошибка " << stage << ": ";
     std::cerr << message << '\n';
+    if (const auto* diagnostic = dynamic_cast<const fluora::RuntimeDiagnostic*>(&error)) {
+      printTrace(*diagnostic);
+    }
     return 1;
   }
 }

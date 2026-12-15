@@ -7,7 +7,7 @@
 // blocKind - хранит какой блок открыт.
 // effectiveContext - какие управляющие инструкции сейчас разрешены.
 struct ContextFrame {
-  enum class BlockKind { Program, Function, Loop, When };
+  enum class BlockKind { Program, Function, Loop, Try, When };
   enum class EffectiveContext { Program, ProgramLoop, Function, FunctionLoop };
 
   BlockKind blockKind;
@@ -66,6 +66,7 @@ public:
         }
         break;
 
+      case ContextFrame::BlockKind::Try:
       case ContextFrame::BlockKind::When:
         break;
 

@@ -16,6 +16,7 @@ inline constexpr ScriptCase programs[] = {
   {"Compound", "remember x = 2\nx += 3\nx -= 1\nprint x\n", "4.0\n"},
   {"Updates", "remember x = 2\nprint ++x\nprint x++\nprint --x\nprint x--\nx++\n--x\nprint x\n", "3.0\n3.0\n3.0\n3.0\n2.0\n"},
   {"EvaluationOrder", "remember x = 1\nprint x++ + ++x\nx += x++\nprint x\n", "4.0\n6.0\n"},
+  {"TryExcept", "try\nthrow \"error\"\nexcept\nprint 1\nend\n", "1.0\n"},
   {"When", "when 1 < 2\nprint 1\notherwise\nprint 2\nend\nwhen 2 < 1\nprint 3\notherwise\nprint 4\nend\nwhen 2 < 1\nprint 5\nend\n", "1.0\n4.0\n"},
   {"While", "remember x = 0\nwhile x < 4 do\nx++\nwhen x == 2\ncontinue\nend\nwhen x == 4\nbreak\nend\nprint x\nend\nwhile 1 > 2 do\nprint 9\nend\n", "1.0\n3.0\n"},
   {"For", "remember i = 9\nfor i in range(5)\nwhen i == 1\ncontinue\nend\nwhen i == 3\nbreak\nend\nprint i\nend\nprint i\nfor j in range(0)\nprint j\nend\nfor j in range(-2)\nprint j\nend\n", "0.0\n2.0\n9.0\n"},

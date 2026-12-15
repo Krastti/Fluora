@@ -31,6 +31,8 @@ public:
   void visit(const ast::Remember&) override {}
   void visit(const ast::Print&) override {}
   void visit(const ast::Return&) override {}
+  void visit(const ast::TryExcept&) override {}
+  void visit(const ast::Throw&) override {}
   void visit(const ast::When&) override {}
   void visit(const ast::RepeatWhile&) override {}
   void visit(const ast::For&) override {}

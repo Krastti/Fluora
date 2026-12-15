@@ -25,6 +25,8 @@ void mapSources(const ast::Statement& root, const std::string& path, Dict<const 
     const auto* node = statements.top(); statements.pop(); sources.insert(node, path);
     if (const auto* n = dynamic_cast<const ast::Remember*>(node)) tree(n->right);
     else if (const auto* n = dynamic_cast<const ast::Print*>(node)) tree(n->forOutput);
+    else if (const auto* n = dynamic_cast<const ast::TryExcept*>(node)) { block(n->body); block(n->handler); }
+    else if (const auto* n = dynamic_cast<const ast::Throw*>(node)) tree(n->expression);
     else if (const auto* n = dynamic_cast<const ast::Return*>(node)) tree(n->expression);
     else if (const auto* n = dynamic_cast<const ast::UpdateStatement*>(node)) tree(n->expression);
     else if (const auto* n = dynamic_cast<const ast::FieldAssignment*>(node)) { tree(n->target); tree(n->right); }

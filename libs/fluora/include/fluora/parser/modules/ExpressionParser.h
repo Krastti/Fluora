@@ -25,6 +25,7 @@ private:
   ParseContext& context;
 
   [[nodiscard]] ast::ExpressionTree finish(ast::ExpressionTree value, const std::size_t next) const {
+    value.setPosition(context.at(context.position()).position);
     context.moveTo(next);
     return value;
   }

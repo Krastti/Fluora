@@ -5,6 +5,7 @@
 #include "ds/optional/Optional.h"
 #include "fluora/ast/localSlot.h"
 #include "fluora/lexer/tokenType.h"
+#include "fluora/lexer/sourcePosition.h"
 
 #include <cstddef>
 #include <string>
@@ -18,6 +19,7 @@ class ExpressionTree;
 
 // Accept выбирает visit по типу узла. Обход дочерних узлов задаёт сам посетитель.
 struct Expr {
+  fluora::SourcePosition position{};
   Expr() = default;
   Expr(const Expr&) = delete;
   Expr& operator=(const Expr&) = delete;

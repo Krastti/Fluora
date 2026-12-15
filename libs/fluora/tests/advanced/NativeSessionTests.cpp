@@ -179,3 +179,28 @@ TEST(NativeSessionTests, ResumesModuleCleanupWithoutRepeatingFailedFinish) {
   EXPECT_EQ(h.session.finish().size(), 0);
   EXPECT_EQ(finishCalls, 2);
 }
+
+namespace {
+FluoraNativeStatus FLUORA_NATIVE_CALL reportFinishError(void*, const FluoraNativeHost*, FluoraSessionId,
+                                                FluoraCallId, FluoraNativeError*) {
+  return 6;
+}
+}
+
+TEST(NativeSessionTests, PreservesPrimaryTraceWhenCleanupFails) {
+  auto description = plugin();
+  description.finish = reportFinishError;
+  NativePluginDescriptor module(&description, "module");
+  NativeFunctionRegistry registry;
+  add(registry, module);
+  try {
+    run("function f():\nthrow \"primary\"\nend\nf()", registry);
+    FAIL();
+  } catch (const NativeError& error) {
+    EXPECT_NE(std::string(error.what()).find("primary"), std::string::npos);
+    EXPECT_EQ(error.secondaryErrors.size(), 1u);
+    ASSERT_EQ(error.trace.size(), 2u);
+    EXPECT_EQ(error.trace[0].function, "f");
+    EXPECT_EQ(error.trace[0].position.line, 2u);
+  }
+}

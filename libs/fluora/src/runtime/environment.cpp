@@ -1,4 +1,5 @@
 #include "fluora/runtime/environment.h"
+#include "fluora/runtime/runtimeError.h"
 
 #include <cstddef>
 #include <stdexcept>
@@ -19,7 +20,7 @@ const Environment::Value& Environment::lookup(const std::string& name, std::size
     if (binding && binding->kind == CallFrame::BindingKind::Local) return binding->value;
   }
   if (const auto* value = variables.find(name)) return *value;
-  throw std::invalid_argument("Ошибка выполнения: неизвестная переменная: " + name);
+  throw EvaluationError("Ошибка выполнения: неизвестная переменная: " + name);
 }
 
 Environment::Value& Environment::lookupMutable(const std::string& name, std::size_t slot) const {
@@ -49,7 +50,7 @@ void Environment::assign(const std::string& name, Value value, std::size_t slot)
 
 void Environment::assignExisting(const std::string& name, Value value, std::size_t slot) {
   if (!callFrames.empty() && !findLocalValue(name) && !callFrames.top().find(name, slot)) {
-    throw std::invalid_argument("Ошибка выполнения: неизвестная локальная переменная: " + name);
+    throw EvaluationError("Ошибка выполнения: неизвестная локальная переменная: " + name);
   }
   lookupMutable(name, slot) = std::move(value);
 }
@@ -67,7 +68,7 @@ void Environment::requireMutable(const std::string& name, std::size_t slot) cons
   } else if (!constants.containsKey(name)) {
     return;
   }
-  throw std::invalid_argument("Ошибка выполнения: нельзя изменить константу: " + name);
+  throw EvaluationError("Ошибка выполнения: нельзя изменить константу: " + name);
 }
 
 void Environment::bindGlobal(const std::string& name) {
@@ -75,10 +76,10 @@ void Environment::bindGlobal(const std::string& name) {
   auto& frame = callFrames.top();
   const auto* binding = frame.find(name);
   if ((binding && binding->kind == CallFrame::BindingKind::Local) || findLocalValue(name)) {
-    throw std::invalid_argument("Ошибка выполнения: global конфликтует с локальным именем: " + name);
+    throw EvaluationError("Ошибка выполнения: global конфликтует с локальным именем: " + name);
   }
   if (!variables.containsKey(name)) {
-    throw std::invalid_argument("Ошибка выполнения: неизвестная глобальная переменная: " + name);
+    throw EvaluationError("Ошибка выполнения: неизвестная глобальная переменная: " + name);
   }
   frame.prepare(name).kind = CallFrame::BindingKind::Global;
 }
@@ -96,10 +97,10 @@ void Environment::declare(const std::string& name, Value value, std::size_t slot
     auto& frame = callFrames.top();
     const auto* previous = frame.find(name, slot);
     if (previous && previous->kind == CallFrame::BindingKind::Global) {
-      throw std::invalid_argument("Ошибка выполнения: имя уже связано через global: " + name);
+      throw EvaluationError("Ошибка выполнения: имя уже связано через global: " + name);
     }
     if (findLocalValue(name) || previous) {
-      throw std::invalid_argument("Ошибка выполнения: имя уже объявлено: " + name);
+      throw EvaluationError("Ошибка выполнения: имя уже объявлено: " + name);
     }
     auto& binding = frame.prepare(name, slot);
     binding.value = std::move(value);
@@ -108,7 +109,7 @@ void Environment::declare(const std::string& name, Value value, std::size_t slot
     return;
   }
   if (findLocalValue(name) || variables.containsKey(name)) {
-    throw std::invalid_argument("Ошибка выполнения: имя уже объявлено: " + name);
+    throw EvaluationError("Ошибка выполнения: имя уже объявлено: " + name);
   }
   variables.insert(name, std::move(value));
   if (constant) constants.insert(name, true);

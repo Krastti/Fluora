@@ -661,6 +661,21 @@ public:
     if (visitChildren) node.expression.getRoot()->accept(*this);
   }
 
+  void visit(const ast::TryExcept& node) override {
+    lastStatement = &node;
+    events.push_back("try");
+    if (visitChildren) {
+      for (const auto& statement : node.body) statement->accept(*this);
+      for (const auto& statement : node.handler) statement->accept(*this);
+    }
+  }
+
+  void visit(const ast::Throw& node) override {
+    lastStatement = &node;
+    events.push_back("throw");
+    if (visitChildren) node.expression.getRoot()->accept(*this);
+  }
+
   void visit(const ast::When& node) override {
     lastStatement = &node;
     events.push_back("when");

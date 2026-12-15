@@ -73,6 +73,7 @@ UniquePtr<ast::Statement> StatementParser::parseFunctionHeader() {
     // Одиночный вызов выполняется как инструкция. Для возврата его значения нужен return
     if (dynamic_cast<const ast::Call*>(expression.getRoot())) {
       body.push_back(UniquePtr<ast::Statement>(new ast::UpdateStatement(std::move(expression))));
+      body[0]->position = context.at(next).position;
     } else {
       result = std::move(expression);
     }

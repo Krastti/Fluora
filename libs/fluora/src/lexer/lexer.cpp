@@ -3,7 +3,7 @@
 #include "state_machine/StateMachine.h"
 #include <cstddef>
 #include <stdexcept>
-#include <utility>
+#include <string>
 
 namespace {
 using State = LexerState;
@@ -111,8 +111,26 @@ StateMachine<State, Event> makeLexerMachine() {
   return machine;
 }
 
+// Обычные токены и переводы строк внутри комментариев используют один счётчик строк
+struct TokenWriter {
+  Array<Token>& tokens;
+  const std::string& source;
+  std::size_t line = 1;
+  std::size_t lineStart = 0;
+
+  void append(TokenType type, std::size_t start, std::size_t length) {
+    tokens.push_back({.type = type, .lexeme = source.substr(start, length),
+                      .position = {line, start - lineStart + 1, start}});
+    if (type == TokenType::Newline) {
+      ++line;
+      lineStart = start + length;
+    }
+  }
+};
+
 // Текст комментария пропускается, но переводы строк сохраняют границы инструкций
-std::size_t skipBlockComment(const std::string& source, std::size_t position, Array<Token>& tokens) {
+std::size_t skipBlockComment(TokenWriter& writer, std::size_t position) {
+  const auto& source = writer.source;
   position += 3;
   while (position < source.size()) {
     if (source[position] == '*' && source.compare(position, 3, "*//") == 0) {
@@ -120,9 +138,9 @@ std::size_t skipBlockComment(const std::string& source, std::size_t position, Ar
     }
 
     if (source[position] == '\n') {
-      tokens.push_back({.type = TokenType::Newline, .lexeme = "\n"});
+      writer.append(TokenType::Newline, position, 1);
     } else if (source[position] == '\r' && position + 1 < source.size() && source[position + 1] == '\n') {
-      tokens.push_back({.type = TokenType::Newline, .lexeme = "\r\n"});
+      writer.append(TokenType::Newline, position, 2);
       ++position;
     }
     ++position;
@@ -149,6 +167,7 @@ Array<Token> Lexer::tokenize(const std::string& source) {
   static const auto transitions = makeLexerMachine();
   auto machine = transitions.makeCursor();
   Array<Token> tokens;
+  TokenWriter writer{tokens, source};
 
   for (std::size_t position = 0; position < source.size();) {
     if (classify(source[position]) == Event::Space) {
@@ -157,7 +176,7 @@ Array<Token> Lexer::tokenize(const std::string& source) {
     }
 
     if (source[position] == '/' && source.compare(position, 3, "//*") == 0) {
-      position = skipBlockComment(source, position, tokens);
+      position = skipBlockComment(writer, position);
       continue;
     }
 
@@ -209,6 +228,9 @@ Array<Token> Lexer::tokenize(const std::string& source) {
         else if (source.compare(start, length,"in") == 0) type = TokenType::In;
         else if (source.compare(start, length, "range") == 0) type = TokenType::Range;
         else if (source.compare(start, length, "function") == 0) type = TokenType::Function;
+        else if (source.compare(start, length, "try") == 0) type = TokenType::Try;
+        else if (source.compare(start, length, "except") == 0) type = TokenType::Except;
+        else if (source.compare(start, length, "throw") == 0) type = TokenType::Throw;
         else if (source.compare(start, length, "return") == 0) type = TokenType::Return;
         else if (source.compare(start, length, "using") == 0) type = TokenType::Using;
         else if (source.compare(start, length, "native") == 0) type = TokenType::Native;
@@ -245,11 +267,10 @@ Array<Token> Lexer::tokenize(const std::string& source) {
         throw std::logic_error("Неизвестное состояние лексера");
     }
 
-    std::string lexeme = source.substr(start, length);
-    tokens.push_back({.type = type, .lexeme = std::move(lexeme)});
+    writer.append(type, start, length);
   }
 
-  tokens.push_back({.type = TokenType::EndOfFile, .lexeme = ""});
+  writer.append(TokenType::EndOfFile, source.size(), 0);
   return tokens;
 }
 

@@ -8,6 +8,7 @@
 #include "ds/dict/Dict.h"
 #include "fluora/runtime/environment.h"
 #include "fluora/runtime/modules/observer.h"
+#include "fluora/runtime/runtimeDiagnostic.h"
 
 #include <functional>
 #include <iosfwd>
@@ -15,6 +16,7 @@
 #include <string_view>
 
 namespace ast {
+struct Expr;
 struct Function;
 struct StructDeclaration;
 }
@@ -28,6 +30,10 @@ struct ExecutionFrame {
 
   const Kind kind;
   ExecutionControl control;
+  // Кадр вызывающей функции и узлы AST заимствуются на время вызова
+  const ExecutionFrame* caller = nullptr;
+  const ast::Function* function = nullptr;
+  const ast::Expr* activeExpression = nullptr;
 };
 
 class NativeRunSession;
@@ -41,6 +47,8 @@ struct ExecutionContext {
 
   // При раскрутке стека сохраняем исходное исключение, даже если callback завершения тоже бросит
   void leaveFailedCall() const noexcept;
+
+  void captureTrace(RuntimeDiagnostic& error, const void* node, SourcePosition position) const;
 
   // Реестр заимствуется у вызывающего кода только на время запуска
   const NativeFunctionRegistry* nativeFunctions = nullptr;

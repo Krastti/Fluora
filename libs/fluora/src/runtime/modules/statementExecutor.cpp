@@ -5,6 +5,7 @@
 #include "fluora/ast/statements.h"
 #include "fluora/runtime/modules/executionContext.h"
 #include "fluora/runtime/modules/expressionEvaluator.h"
+#include "fluora/runtime/runtimeError.h"
 
 #include <cmath>
 #include <cstddef>
@@ -43,6 +44,10 @@ void StatementExecutor::executeStatement(const ast::Statement& statement) {
   if (context.observer) context.observer->enterStatement(statement);
   try {
     statement.accept(*this);
+  } catch (RuntimeDiagnostic& error) {
+    context.leaveFailedCall();
+    context.captureTrace(error, &statement, statement.position);
+    throw;
   } catch (...) {
     context.leaveFailedCall();
     throw;
@@ -53,6 +58,8 @@ void StatementExecutor::executeStatement(const ast::Statement& statement) {
 Optional<Value> StatementExecutor::executeFunction(const ast::Function& function, const Array<Value>& arguments) {
   return context.environment.withFunctionScope(function.parameters, arguments, &function.localSlotNames, [&]() -> Optional<Value> {
     ExecutionFrame functionFrame{ExecutionFrame::Kind::Function};
+    functionFrame.caller = context.currentFrame;
+    functionFrame.function = &function;
 
     // Охранник восстанавливает указатель до разрушения локального кадра при любом выходе
     const struct RestoreCaller {
@@ -78,12 +85,12 @@ Optional<Value> StatementExecutor::executeFunction(const ast::Function& function
 void StatementExecutor::visit(const ast::StructDeclaration& node) {
   if (context.structures.containsKey(node.name) || context.functions.containsKey(node.name) || isBuiltin(node.name) ||
       (context.nativeFunctions && context.nativeFunctions->find(node.name))) {
-    throw std::invalid_argument("Ошибка выполнения: имя уже занято: " + node.name);
+    throw EvaluationError("Ошибка выполнения: имя уже занято: " + node.name);
   }
   HashTable<std::string_view, bool> seenNames;
   for (const auto & field : node.fields) {
     if (seenNames.contains(field)) {
-      throw std::invalid_argument("Ошибка выполнения: повторное поле: " + field);
+      throw EvaluationError("Ошибка выполнения: повторное поле: " + field);
     }
     seenNames.insert(field, true);
   }
@@ -103,7 +110,7 @@ void StatementExecutor::visit(const ast::FieldAssignment& node) {
 void StatementExecutor::visit(const ast::Function& node) {
   if (context.functions.containsKey(node.name) || context.structures.containsKey(node.name) || isBuiltin(node.name) ||
       (context.nativeFunctions && context.nativeFunctions->find(node.name))) {
-    throw std::invalid_argument("Ошибка выполнения: повторное объявление функции: " + node.name);
+    throw EvaluationError("Ошибка выполнения: повторное объявление функции: " + node.name);
   }
   context.functions.insert(node.name, &node);
 }
@@ -118,9 +125,9 @@ void StatementExecutor::visit(const ast::ArrayDeclaration& node) {
   // До публикации временного массива прежнее значение имени остаётся доступным
   const std::size_t count = node.size.has_value()
     ? arrayPosition(expressions.evaluate(*node.size.value().getRoot())) : node.initializers.size();
-  if (node.initializers.size() > count) throw std::invalid_argument("Ошибка выполнения: избыток элементов массива");
+  if (node.initializers.size() > count) throw EvaluationError("Ошибка выполнения: избыток элементов массива");
   if (count > std::numeric_limits<std::size_t>::max() / sizeof(ScalarValue)) {
-    throw std::invalid_argument("Ошибка выполнения: недопустимая ёмкость массива");
+    throw EvaluationError("Ошибка выполнения: недопустимая ёмкость массива");
   }
 
   ArrayValue value;
@@ -146,8 +153,8 @@ void StatementExecutor::visit(const ast::IndexAssignment& node) {
   const auto index = arrayPosition(expressions.evaluate(*node.index.getRoot()));
   const auto target = [&]() -> ScalarValue& {
     auto* array = std::get_if<ArrayValue>(&context.environment.lookupMutable(node.variable, node.localSlot));
-    if (!array) throw std::invalid_argument("Ошибка выполнения: ожидался массив");
-    if (index >= array->elements.size()) throw std::invalid_argument("Ошибка выполнения: индекс вне массива");
+    if (!array) throw EvaluationError("Ошибка выполнения: ожидался массив");
+    if (index >= array->elements.size()) throw EvaluationError("Ошибка выполнения: индекс вне массива");
     return array->elements[index];
   };
 
@@ -203,7 +210,7 @@ void StatementExecutor::visit(const ast::Print& node) {
   const std::string text = expressions.formatOutput(*expression);
   context.output.write(text.data(), static_cast<std::streamsize>(text.size()));
   context.output.put('\n');
-  if (!context.output) throw std::runtime_error("Ошибка выполнения: не удалось записать результат");
+  if (!context.output) throw InputOutputError("Ошибка выполнения: не удалось записать результат");
 }
 
 void StatementExecutor::visit(const ast::Return& node) {
@@ -217,6 +224,23 @@ void StatementExecutor::visit(const ast::Return& node) {
   Value result = expressions.evaluate(*expression);
   rejectArray(result);
   context.currentFrame->control.signalReturn(std::move(result));
+}
+
+void StatementExecutor::visit(const ast::TryExcept& node) {
+  try {
+    executeStatements(node.body);
+  } catch (const RuntimeError&) {
+    executeStatements(node.handler);
+  }
+}
+
+void StatementExecutor::visit(const ast::Throw& node) {
+  const auto* expression = node.expression.getRoot();
+  if (!expression) throw std::logic_error("Отсутствует выражение throw");
+  const auto value = expressions.evaluate(*expression);
+  const auto* message = std::get_if<std::string>(&value);
+  if (!message) throw EvaluationError("Ошибка выполнения: throw ожидает строку");
+  throw EvaluationError(*message);
 }
 
 void StatementExecutor::visit(const ast::When& node) {
@@ -246,7 +270,7 @@ void StatementExecutor::visit(const ast::For& node) {
   constexpr double maxStop = 0x1p53;
   // isfinite исключает NaN и бесконечности. Сравнение с trunc выявляет дробную часть, abs даёт модуль.
   if (!stop || !std::isfinite(*stop) || std::trunc(*stop) != *stop || std::abs(*stop) > maxStop) {
-    throw std::invalid_argument("Ошибка выполнения: граница range должна быть конечным целым числом от -2^53 до 2^53");
+    throw EvaluationError("Ошибка выполнения: граница range должна быть конечным целым числом от -2^53 до 2^53");
   }
 
   if (*stop <= 0.0) return;

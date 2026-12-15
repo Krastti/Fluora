@@ -85,6 +85,8 @@ UpdateStatement::UpdateStatement(ExpressionTree expression) : expression(std::mo
 
 Print::Print(ExpressionTree forOutput) : forOutput(std::move(forOutput)) {}
 
+Throw::Throw(ExpressionTree expression) : expression(std::move(expression)) {}
+
 Return::Return(ExpressionTree expression) : expression(std::move(expression)) {}
 
 When::When(ExpressionTree condition, Array<UniquePtr<Statement>> thenBranch,
@@ -165,6 +167,14 @@ void Print::accept(StatementVisitor& visitor) const {
 }
 
 void Return::accept(StatementVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
+void Throw::accept(StatementVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
+void TryExcept::accept(StatementVisitor& visitor) const {
   visitor.visit(*this);
 }
 

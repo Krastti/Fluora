@@ -5,6 +5,7 @@
 #include "ds/optional/Optional.h"
 #include "smart_pointers/UniquePtr.h"
 #include "fluora/ast/expressionTree.h"
+#include "fluora/lexer/sourcePosition.h"
 
 #include <cstddef>
 #include <string>
@@ -14,6 +15,7 @@ namespace ast {
 struct StatementVisitor;
 
 struct Statement {
+  fluora::SourcePosition position{};
   virtual ~Statement() = default;
   virtual void accept(StatementVisitor& visitor) const = 0;
 };
@@ -115,6 +117,19 @@ struct Return : Statement {
   ExpressionTree expression;
 
   explicit Return(ExpressionTree expression);
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct TryExcept : Statement {
+  Array<UniquePtr<Statement>> body;
+  Array<UniquePtr<Statement>> handler;
+  void accept(StatementVisitor& visitor) const override;
+};
+
+struct Throw : Statement {
+  ExpressionTree expression;
+
+  explicit Throw(ExpressionTree expression);
   void accept(StatementVisitor& visitor) const override;
 };
 
