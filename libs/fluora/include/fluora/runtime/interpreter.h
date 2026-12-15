@@ -7,7 +7,7 @@
 #include "fluora/runtime/environment.h"
 #include "fluora/runtime/modules/observer.h"
 
-namespace minilang {
+namespace fluora {
 class NativeFunctionRegistry;
 struct PreparedProgram;
 }
@@ -16,11 +16,11 @@ struct PreparedProgram;
 
 class Interpreter {
 public:
-  using Value = minilang::Environment::Value;
-  using Observer = minilang::RuntimeObserver;
+  using Value = fluora::Environment::Value;
+  using Observer = fluora::RuntimeObserver;
 
-  static void execute(const minilang::PreparedProgram& program, std::istream& input, std::ostream& output, Observer* trace = nullptr);
-  static void execute(const minilang::PreparedProgram& program, std::ostream& output, Observer* trace = nullptr);
+  static void execute(const fluora::PreparedProgram& program, std::istream& input, std::ostream& output, Observer* trace = nullptr);
+  static void execute(const fluora::PreparedProgram& program, std::ostream& output, Observer* trace = nullptr);
   Interpreter() = default;
   Interpreter(const Interpreter&) = delete;
   Interpreter& operator=(const Interpreter&) = delete;
@@ -34,13 +34,13 @@ public:
                       std::ostream& output, Observer* trace = nullptr);
   // Реестр и принадлежащие ему функции должны жить до завершения запуска
   static void execute(const Array<UniquePtr<ast::Statement>>& statements, std::ostream& output,
-                      const minilang::NativeFunctionRegistry& nativeFunctions, Observer* trace = nullptr);
+                      const fluora::NativeFunctionRegistry& nativeFunctions, Observer* trace = nullptr);
   static void execute(const Array<UniquePtr<ast::Statement>>& statements, std::istream& input,
-                      std::ostream& output, const minilang::NativeFunctionRegistry& nativeFunctions,
+                      std::ostream& output, const fluora::NativeFunctionRegistry& nativeFunctions,
                       Observer* trace = nullptr);
 private:
   static void run(const Array<UniquePtr<ast::Statement>>& statements, std::istream& input,
-                  std::ostream& output, const minilang::NativeFunctionRegistry& nativeFunctions,
+                  std::ostream& output, const fluora::NativeFunctionRegistry& nativeFunctions,
                   Observer* trace, bool inputAvailable, const Dict<const void*, std::string>* sources);
 };
 

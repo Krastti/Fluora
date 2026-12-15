@@ -15,7 +15,7 @@
 #include <filesystem>
 #include <string>
 
-namespace minilang {
+namespace fluora {
 
 // Задаёт путь основного файла либо базовый каталог для разрешения относительных подключений.
 struct LoadContext {

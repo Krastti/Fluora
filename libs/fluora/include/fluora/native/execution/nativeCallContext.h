@@ -6,7 +6,7 @@
 #include "smart_pointers/UniquePtr.h"
 #include <string>
 
-namespace minilang {
+namespace fluora {
 
 class NativePluginDescriptor;
 class NativeRunSession;

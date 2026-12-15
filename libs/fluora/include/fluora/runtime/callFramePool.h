@@ -10,7 +10,7 @@
 #include <cstddef>
 #include <string>
 
-namespace minilang {
+namespace fluora {
 
 class CallFrame {
 public:

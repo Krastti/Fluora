@@ -4,7 +4,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace minilang {
+namespace fluora {
 
 void Environment::reset() {
   callFrames.reset();

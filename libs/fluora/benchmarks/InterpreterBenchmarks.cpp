@@ -1,7 +1,7 @@
 #include "RuntimeSupport.h"
 #include "ProgramCases.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 class InterpreterBenchmarks : public testing::TestWithParam<ScriptCase> {};
 TEST_P(InterpreterBenchmarks, ExecutePreparedProgram) {
@@ -110,7 +110,7 @@ TEST(ExecutionContextBenchmarks, FailedCallSuppressesObserverException) {
 }
 }
 
-namespace minilang::bench {
+namespace fluora::bench {
 TEST(ObserverBenchmarks, ArrayOutputEvents) {
   const auto ast = Parser::parse(Lexer::tokenize("remember a[] = {1, 2}\nprint a"));
   CountingObserver observer;

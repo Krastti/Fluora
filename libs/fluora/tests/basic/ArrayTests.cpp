@@ -40,13 +40,13 @@ TEST(MiniLangArrayRuntime, EvaluatesInitializersOnceInOrder) {
 }
 
 TEST(MiniLangArrayValue, CopiesIndependentlyAndEscapesStrings) {
-  minilang::ArrayValue a;
+  fluora::ArrayValue a;
   a.elements.push_back(std::string("\n\r\t\"\\\0\177", 7) + "Привет\\n");
-  minilang::Value value = a;
+  fluora::Value value = a;
   a.elements[0] = 1.0;
-  EXPECT_EQ(minilang::ExpressionEvaluator::formatValue(value), "{\"\\n\\r\\t\\\"\\\\\\u0000\\u007FПривет\\\\n\"}");
-  minilang::Value moved = std::move(value);
-  EXPECT_TRUE(std::holds_alternative<minilang::ArrayValue>(moved));
+  EXPECT_EQ(fluora::ExpressionEvaluator::formatValue(value), "{\"\\n\\r\\t\\\"\\\\\\u0000\\u007FПривет\\\\n\"}");
+  fluora::Value moved = std::move(value);
+  EXPECT_TRUE(std::holds_alternative<fluora::ArrayValue>(moved));
 }
 
 TEST(MiniLangArrayParser, OwnsSizeAndIndexTrees) {
@@ -100,9 +100,9 @@ TEST(MiniLangArrayRuntime, ReportsArrayAndElementObserverValues) {
     int numbers = 0;
     void enterStatement(const ast::Statement&) override {}
     void enterExpression(const ast::Expr&) override {}
-    void leaveCall(const minilang::Value* value) override {
+    void leaveCall(const fluora::Value* value) override {
       if (!value) return;
-      if (std::holds_alternative<minilang::ArrayValue>(*value)) ++arrays;
+      if (std::holds_alternative<fluora::ArrayValue>(*value)) ++arrays;
       if (std::holds_alternative<double>(*value)) ++numbers;
     }
   } trace;

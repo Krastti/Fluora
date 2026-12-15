@@ -6,7 +6,7 @@
 #include <stdexcept>
 #include <string>
 
-namespace minilang {
+namespace fluora {
 
 class NativeError : public std::runtime_error {
 private:

@@ -7,7 +7,7 @@
 
 #include <string>
 
-namespace minilang {
+namespace fluora {
 class NativePluginDescriptor;
 
 // Хранит нативные функции и позволяет интерпретатору находить их по имени

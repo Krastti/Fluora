@@ -5,7 +5,7 @@
 #include <string>
 #include <utility>
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 
 TEST(StatementMachineSetupBenchmarks, ConstructParserAndDestroy) {

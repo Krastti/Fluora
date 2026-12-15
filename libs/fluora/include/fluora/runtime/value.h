@@ -10,7 +10,7 @@
 #include <string>
 #include <variant>
 
-namespace minilang {
+namespace fluora {
 
 struct StructInstance;
 

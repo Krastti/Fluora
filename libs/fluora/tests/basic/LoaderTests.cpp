@@ -11,14 +11,14 @@
 
 namespace {
 // Открываем защищённые методы для отдельных проверок загрузчика.
-class LoadStateProbe : public minilang::LoadState {
+class LoadStateProbe : public fluora::LoadState {
 public:
   using LoadState::canonicalFile;
   using LoadState::loadImport;
   using LoadState::read;
 
   bool hasPendingFile() const { return !pending.empty(); }
-  const minilang::FileFrame& pendingFile() const { return pending.top(); }
+  const fluora::FileFrame& pendingFile() const { return pending.top(); }
 };
 
 class BasicLoaderMethods : public testing::Test {

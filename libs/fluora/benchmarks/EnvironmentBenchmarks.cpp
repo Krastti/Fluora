@@ -1,7 +1,7 @@
 #include "BenchmarkSupport.h"
 #include "fluora/runtime/environment.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 TEST(EnvironmentBenchmarks, GlobalReadAndMutableRead) {
   Environment environment;
@@ -107,7 +107,7 @@ TEST(EnvironmentBenchmarks, ScopeAndBindingErrors) {
 }
 }
 
-namespace minilang::bench {
+namespace fluora::bench {
 TEST(EnvironmentBenchmarks, LocalRedeclarationConflict) {
   Environment environment;
   environment.withFunctionScope({}, {}, [&]() -> Value {

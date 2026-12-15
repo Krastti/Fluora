@@ -6,7 +6,7 @@
 #include <type_traits>
 #include <utility>
 
-namespace minilang {
+namespace fluora {
 
 StructValue::StructValue(UniquePtr<StructInstance> instance) : instance(std::move(instance)) {
   if (!this->instance) throw std::invalid_argument("Ожидался экземпляр структуры");

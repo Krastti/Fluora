@@ -1,6 +1,6 @@
 #include "fluora/native/errors/nativeError.h"
 #include <utility>
-namespace minilang {
+namespace fluora {
 
 NativeError::NativeError(const FluoraNativeStatus status, const std::string& message)
   : std::runtime_error("Ошибка native [" + std::to_string(status >= 1 && status <= 9 ? status : 6) + "]: " +

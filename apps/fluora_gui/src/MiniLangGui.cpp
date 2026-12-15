@@ -539,8 +539,8 @@ private:
 };
 
 QString displayValue(const Interpreter::Value& value) {
-  if (std::holds_alternative<minilang::ArrayValue>(value)) {
-    return QString::fromStdString(minilang::ExpressionEvaluator::formatValue(value));
+  if (std::holds_alternative<fluora::ArrayValue>(value)) {
+    return QString::fromStdString(fluora::ExpressionEvaluator::formatValue(value));
   }
   if (const auto* number = std::get_if<double>(&value)) {
     return QString::number(*number, 'g', QLocale::FloatingPointShortest);
@@ -561,7 +561,7 @@ class ExecutionObserver : public Interpreter::Observer {
 public:
   using Report = std::function<void(const CallEvent&)>;
 
-  static void run(const minilang::PreparedProgram& program, std::ostream& output, Report report) {
+  static void run(const fluora::PreparedProgram& program, std::ostream& output, Report report) {
     Interpreter interpreter;
     ExecutionObserver observer(std::move(report));
     observer.report({CallPhase::Program, programNode, {}});
@@ -876,7 +876,7 @@ private:
   QTreeWidget* trace;
   QString sourcePath;
   QString baseDirectory;
-  minilang::PreparedProgram preparedProgram;
+  fluora::PreparedProgram preparedProgram;
   std::unique_ptr<ExecutionTrace> executionTrace;
   std::shared_ptr<StepControl> stepControl;
   std::unique_ptr<QThread> stepWorker;
@@ -979,7 +979,7 @@ private:
 
       stage = "синтаксического анализа";
       errorTab = statements;
-      minilang::LoadContext context;
+      fluora::LoadContext context;
       if (!sourcePath.isEmpty()) {
         context.sourcePath = sourcePath.toStdString();
       } else {
@@ -1000,7 +1000,7 @@ private:
         context.baseDirectory = baseDirectory.toStdString();
       }
       stage = "загрузки программы";
-      preparedProgram = minilang::ProgramLoader::load(sourceText, context);
+      preparedProgram = fluora::ProgramLoader::load(sourceText, context);
       const auto& program = preparedProgram.statements;
       const AstViews views(program, *statements, *expressions, *ast);
       statements->expandAll();

@@ -71,7 +71,7 @@ TEST(BasicExpressionTree, RejectsEmptyOperands) {
 }
 
 TEST(BasicEnvironment, AssignCreatesAndReplacesValue) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.assign("x", 2.0);
   EXPECT_EQ(std::get<double>(environment.lookup("x")), 2.0);
   environment.assign("x", 3.0);
@@ -79,14 +79,14 @@ TEST(BasicEnvironment, AssignCreatesAndReplacesValue) {
 }
 
 TEST(BasicEnvironment, MutableLookupChangesValue) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.assign("x", 2.0);
   environment.lookupMutable("x") = 3.0;
   EXPECT_EQ(std::get<double>(environment.lookup("x")), 3.0);
 }
 
 TEST(BasicEnvironment, ResetRemovesVariables) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.assign("x", 2.0);
   environment.reset();
   EXPECT_THROW(static_cast<void>(environment.lookup("x")), std::invalid_argument);
@@ -94,7 +94,7 @@ TEST(BasicEnvironment, ResetRemovesVariables) {
 }
 
 TEST(BasicEnvironment, LoopVariableExistsOnlyInsideCallback) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.withLoopVariable("i", [&](auto& value) {
     value = 2.0;
     EXPECT_EQ(std::get<double>(environment.lookup("i")), 2.0);
@@ -103,10 +103,10 @@ TEST(BasicEnvironment, LoopVariableExistsOnlyInsideCallback) {
 }
 
 TEST(BasicEnvironment, FunctionScopeBindsParameterAndReturnsValue) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   Array<std::string> parameters;
   parameters.push_back("x");
-  Array<minilang::Value> arguments;
+  Array<fluora::Value> arguments;
   arguments.push_back(2.0);
   auto result = environment.withFunctionScope(parameters, arguments, [&] {
     return environment.lookup("x");
@@ -135,14 +135,14 @@ TEST(BasicParseContext, RejectsInvalidPositionsAndTypes) {
 }
 
 TEST(BasicLoader, LoadsEmptyProgram) {
-  const auto program = minilang::ProgramLoader::load("");
+  const auto program = fluora::ProgramLoader::load("");
   EXPECT_EQ(program.statements.size(), 0u);
   ASSERT_EQ(program.tokens.size(), 1u);
   EXPECT_EQ(program.tokens[0].type, TokenType::EndOfFile);
 }
 
 TEST(BasicLoader, LoadsSinglePrint) {
-  const auto program = minilang::ProgramLoader::load("print 2");
+  const auto program = fluora::ProgramLoader::load("print 2");
   ASSERT_EQ(program.statements.size(), 1u);
   EXPECT_NE(dynamic_cast<const ast::Print*>(program.statements[0].get()), nullptr);
 }
@@ -151,9 +151,9 @@ class BasicRuntime : public testing::Test {
 protected:
   std::istringstream input;
   std::ostringstream output;
-  minilang::ExecutionContext context{input, output, nullptr};
-  minilang::ExpressionEvaluator expressions{context};
-  minilang::StatementExecutor statements{context, expressions};
+  fluora::ExecutionContext context{input, output, nullptr};
+  fluora::ExpressionEvaluator expressions{context};
+  fluora::StatementExecutor statements{context, expressions};
 };
 
 TEST_F(BasicRuntime, EvaluatesLiteral) {
@@ -167,18 +167,18 @@ TEST_F(BasicRuntime, ReadsFieldThroughDerivedIdentifierWithAndWithoutObserver) {
     void accept(ast::ExprVisitor& visitor) const override { target.accept(visitor); }
     ast::Identifier target;
   };
-  struct Observer : minilang::RuntimeObserver {
+  struct Observer : fluora::RuntimeObserver {
     void enterStatement(const ast::Statement&) override {}
     void enterExpression(const ast::Expr&) override {}
-    void leaveCall(const minilang::Value*) override {}
+    void leaveCall(const fluora::Value*) override {}
   } observer;
 
-  minilang::StructValue point(UniquePtr<minilang::StructInstance>(new minilang::StructInstance{}));
+  fluora::StructValue point(UniquePtr<fluora::StructInstance>(new fluora::StructInstance{}));
   point.get().fields.insert("x", 7.0);
   context.environment.assign("point", point);
-  minilang::ExecutionContext observedContext(input, output, &observer);
+  fluora::ExecutionContext observedContext(input, output, &observer);
   observedContext.environment.assign("point", std::move(point));
-  minilang::ExpressionEvaluator observedExpressions(observedContext);
+  fluora::ExpressionEvaluator observedExpressions(observedContext);
 
   const auto field = ast::ExpressionTree::makeField(
     ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new Alias)), "x");
@@ -240,9 +240,9 @@ TEST_F(BasicRuntime, ExecutesFunctionDirectly) {
 }
 
 TEST(BasicEvaluator, AddsNumbersAndFormatsResult) {
-  const auto value = minilang::ExpressionEvaluator::applyNumericOperation(TokenType::Plus, 2, 3);
+  const auto value = fluora::ExpressionEvaluator::applyNumericOperation(TokenType::Plus, 2, 3);
   EXPECT_EQ(std::get<double>(value), 5.0);
-  EXPECT_EQ(minilang::ExpressionEvaluator::formatValue(value), "5.0");
+  EXPECT_EQ(fluora::ExpressionEvaluator::formatValue(value), "5.0");
 }
 
 TEST_F(BasicRuntime, ContextKeepsStreamsAndAllowsMissingObserver) {
@@ -253,7 +253,7 @@ TEST_F(BasicRuntime, ContextKeepsStreamsAndAllowsMissingObserver) {
 }
 
 TEST(BasicStructValue, CopyOwnsIndependentInstance) {
-  minilang::StructValue original(UniquePtr<minilang::StructInstance>(new minilang::StructInstance{}));
+  fluora::StructValue original(UniquePtr<fluora::StructInstance>(new fluora::StructInstance{}));
   original.get().typeName = "Point";
   auto copy = original;
   copy.get().typeName = "Other";
@@ -264,7 +264,7 @@ TEST(BasicStructValue, CopyOwnsIndependentInstance) {
 }
 
 TEST(BasicStructValue, MoveTransfersInstance) {
-  minilang::StructValue original(UniquePtr<minilang::StructInstance>(new minilang::StructInstance{}));
+  fluora::StructValue original(UniquePtr<fluora::StructInstance>(new fluora::StructInstance{}));
   original.get().typeName = "Point";
   auto moved = std::move(original);
   EXPECT_EQ(moved.get().typeName, "Point");
@@ -276,7 +276,7 @@ TEST(BasicStructValue, MoveTransfersInstance) {
 }
 
 TEST(BasicStructValue, RejectsNullInstance) {
-  EXPECT_THROW(minilang::StructValue(UniquePtr<minilang::StructInstance>{}), std::invalid_argument);
+  EXPECT_THROW(fluora::StructValue(UniquePtr<fluora::StructInstance>{}), std::invalid_argument);
 }
 
 TEST_F(BasicRuntime, RejectsNonNumericVariable) {
@@ -290,7 +290,7 @@ TEST_F(BasicRuntime, RejectsLiteralAsAssignmentTarget) {
 }
 
 TEST(BasicEvaluator, RejectsDivisionByZero) {
-  EXPECT_THROW(minilang::ExpressionEvaluator::applyNumericOperation(TokenType::Slash, 2, 0),
+  EXPECT_THROW(fluora::ExpressionEvaluator::applyNumericOperation(TokenType::Slash, 2, 0),
                std::invalid_argument);
 }
 
@@ -300,7 +300,7 @@ TEST(BasicParseContext, RequiresEndOfFile) {
 }
 
 TEST(BasicEnvironment, RemovesLoopScopeAfterException) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   EXPECT_THROW(environment.withLoopVariable("i", [](auto&) {
     throw std::invalid_argument("stop");
   }), std::invalid_argument);
@@ -308,25 +308,25 @@ TEST(BasicEnvironment, RemovesLoopScopeAfterException) {
 }
 
 TEST(BasicEnvironment, RejectsWrongArgumentCount) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   Array<std::string> parameters;
   parameters.push_back("x");
-  const auto run = [] { return minilang::Value{2.0}; };
-  Array<minilang::Value> arguments;
+  const auto run = [] { return fluora::Value{2.0}; };
+  Array<fluora::Value> arguments;
   arguments.push_back(2.0);
   EXPECT_EQ(std::get<double>(environment.withFunctionScope(parameters, arguments, run)), 2.0);
   EXPECT_THROW(environment.withFunctionScope(parameters, {}, run), std::invalid_argument);
 }
 
 TEST(BasicEnvironment, GlobalBindingWritesThroughAndEndsWithCallFrame) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.assign("counter", 1.0);
-  environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+  environment.withFunctionScope({}, {}, [&]() -> fluora::Value {
     environment.bindGlobal("counter");
     environment.bindGlobal("counter");
     environment.assign("counter", 2.0);
     EXPECT_EQ(std::get<double>(environment.lookup("counter")), 2.0);
-    environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+    environment.withFunctionScope({}, {}, [&]() -> fluora::Value {
       environment.assign("counter", 99.0);
       return 0.0;
     });
@@ -334,7 +334,7 @@ TEST(BasicEnvironment, GlobalBindingWritesThroughAndEndsWithCallFrame) {
     return 0.0;
   });
   EXPECT_EQ(std::get<double>(environment.lookup("counter")), 2.0);
-  environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+  environment.withFunctionScope({}, {}, [&]() -> fluora::Value {
     environment.assign("counter", 3.0);
     return 0.0;
   });
@@ -342,18 +342,18 @@ TEST(BasicEnvironment, GlobalBindingWritesThroughAndEndsWithCallFrame) {
 }
 
 TEST(BasicEnvironment, RejectsInvalidGlobalBindingsAndShadowing) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.assign("x", 1.0);
   EXPECT_THROW(environment.bindGlobal("x"), std::invalid_argument);
   Array<std::string> parameters;
   parameters.push_back("x");
-  Array<minilang::Value> arguments;
+  Array<fluora::Value> arguments;
   arguments.push_back(2.0);
-  environment.withFunctionScope(parameters, arguments, [&]() -> minilang::Value {
+  environment.withFunctionScope(parameters, arguments, [&]() -> fluora::Value {
     EXPECT_THROW(environment.bindGlobal("x"), std::invalid_argument);
     return 0.0;
   });
-  environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+  environment.withFunctionScope({}, {}, [&]() -> fluora::Value {
     EXPECT_THROW(environment.bindGlobal("missing"), std::invalid_argument);
     environment.withLoopVariable("x", [&](auto&) {
       EXPECT_THROW(environment.bindGlobal("x"), std::invalid_argument);
@@ -363,7 +363,7 @@ TEST(BasicEnvironment, RejectsInvalidGlobalBindingsAndShadowing) {
     EXPECT_THROW(environment.withLoopVariable("x", [](auto&) {}), std::invalid_argument);
     return 0.0;
   });
-  environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+  environment.withFunctionScope({}, {}, [&]() -> fluora::Value {
     environment.assign("x", 2.0);
     EXPECT_THROW(environment.bindGlobal("x"), std::invalid_argument);
     return 0.0;
@@ -371,10 +371,10 @@ TEST(BasicEnvironment, RejectsInvalidGlobalBindingsAndShadowing) {
 }
 
 TEST(BasicEnvironment, GlobalBindingPreservesConstantsAndUnwindsAfterFailure) {
-  minilang::Environment environment;
+  fluora::Environment environment;
   environment.declareConstant("fixed", 10.0);
   environment.assign("x", 1.0);
-  const auto failInScope = [&]() -> minilang::Value {
+  const auto failInScope = [&]() -> fluora::Value {
     environment.bindGlobal("fixed");
     EXPECT_EQ(std::get<double>(environment.lookup("fixed")), 10.0);
     EXPECT_THROW(environment.assign("fixed", 2.0), std::invalid_argument);
@@ -383,7 +383,7 @@ TEST(BasicEnvironment, GlobalBindingPreservesConstantsAndUnwindsAfterFailure) {
     throw std::invalid_argument("ошибка тела");
   };
   EXPECT_THROW(environment.withFunctionScope({}, {}, failInScope), std::invalid_argument);
-  environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+  environment.withFunctionScope({}, {}, [&]() -> fluora::Value {
     environment.assign("x", 5.0);
     return 0.0;
   });
@@ -393,11 +393,11 @@ TEST(BasicEnvironment, GlobalBindingPreservesConstantsAndUnwindsAfterFailure) {
 TEST(BasicStatementExecutor, ExecutesGlobalBindingThroughVisitor) {
   std::istringstream input;
   std::ostringstream output;
-  minilang::ExecutionContext context{input, output, nullptr};
-  minilang::ExpressionEvaluator expressions(context);
-  minilang::StatementExecutor statements(context, expressions);
+  fluora::ExecutionContext context{input, output, nullptr};
+  fluora::ExpressionEvaluator expressions(context);
+  fluora::StatementExecutor statements(context, expressions);
   context.environment.assign("x", 1.0);
-  context.environment.withFunctionScope({}, {}, [&]() -> minilang::Value {
+  context.environment.withFunctionScope({}, {}, [&]() -> fluora::Value {
     Array<UniquePtr<ast::Statement>> body;
     body.push_back(UniquePtr<ast::Statement>(new ast::Global("x")));
     body.push_back(UniquePtr<ast::Statement>(new ast::Remember("x", number("4"))));

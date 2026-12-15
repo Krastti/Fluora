@@ -5,7 +5,7 @@
 #include <limits>
 #include <utility>
 
-namespace minilang {
+namespace fluora {
 namespace {
 
 uint64_t requiredCapability(const Value& value) {

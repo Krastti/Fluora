@@ -7,7 +7,7 @@
 #include <utility>
 #include <variant>
 
-namespace minilang {
+namespace fluora {
 
 class ExecutionControl {
 public:

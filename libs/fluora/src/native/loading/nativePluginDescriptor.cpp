@@ -7,7 +7,7 @@
 #include <initializer_list>
 #include <utility>
 
-namespace minilang {
+namespace fluora {
 namespace {
 constexpr uint32_t supportedVersion = 2;
 constexpr std::size_t maxNameLength = 255;

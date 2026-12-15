@@ -11,7 +11,7 @@
 #include <system_error>
 #include <utility>
 
-namespace minilang {
+namespace fluora {
 namespace fs = std::filesystem;
 namespace {
 // Итеративный обход сохраняет источник каждого узла без изменения AST

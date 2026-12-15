@@ -16,12 +16,12 @@
 #include <variant>
 
 namespace {
-class AddFunction : public minilang::NativeFunction {
+class AddFunction : public fluora::NativeFunction {
 public:
   explicit AddFunction(std::string functionName = "nativeAdd") : functionName(std::move(functionName)) {}
   std::string name() const override { return functionName; }
   std::size_t arity() const override { return 2; }
-  minilang::Value invoke(const Array<minilang::Value>& arguments) const override {
+  fluora::Value invoke(const Array<fluora::Value>& arguments) const override {
     if (arguments.size() != arity() || !std::holds_alternative<double>(arguments[0]) ||
         !std::holds_alternative<double>(arguments[1])) {
       throw std::invalid_argument("Ожидались два числа");
@@ -37,19 +37,19 @@ auto parse(const std::string& source) {
   return parser.parse(Lexer::tokenize(source));
 }
 
-std::string run(const std::string& source, const minilang::NativeFunctionRegistry& registry) {
+std::string run(const std::string& source, const fluora::NativeFunctionRegistry& registry) {
   std::ostringstream output;
   Interpreter::execute(parse(source), output, registry);
   return output.str();
 }
 
-void add(minilang::NativeFunctionRegistry& registry, const std::string& name = "nativeAdd") {
-  registry.add(UniquePtr<minilang::NativeFunction>(new AddFunction(name)));
+void add(fluora::NativeFunctionRegistry& registry, const std::string& name = "nativeAdd") {
+  registry.add(UniquePtr<fluora::NativeFunction>(new AddFunction(name)));
 }
 }
 
 TEST(NativeFunctionRegistryTests, FindsOwnedFunctionAndReportsMissingName) {
-  minilang::NativeFunctionRegistry registry;
+  fluora::NativeFunctionRegistry registry;
   add(registry);
   const auto* function = registry.find("nativeAdd");
   ASSERT_NE(function, nullptr);
@@ -58,8 +58,8 @@ TEST(NativeFunctionRegistryTests, FindsOwnedFunctionAndReportsMissingName) {
 }
 
 TEST(NativeFunctionRegistryTests, RejectsNullEmptyDuplicateAndBuiltinNames) {
-  minilang::NativeFunctionRegistry registry;
-  EXPECT_THROW(registry.add(UniquePtr<minilang::NativeFunction>{}), std::invalid_argument);
+  fluora::NativeFunctionRegistry registry;
+  EXPECT_THROW(registry.add(UniquePtr<fluora::NativeFunction>{}), std::invalid_argument);
   EXPECT_THROW(add(registry, ""), std::invalid_argument);
   add(registry);
   EXPECT_THROW(add(registry), std::invalid_argument);
@@ -70,7 +70,7 @@ TEST(NativeFunctionRegistryTests, RejectsNullEmptyDuplicateAndBuiltinNames) {
 }
 
 TEST(NativeFunctionTests, EvaluatesArgumentsOnceFromLeftToRightAndCallsFromLanguageFunction) {
-  minilang::NativeFunctionRegistry registry;
+  fluora::NativeFunctionRegistry registry;
   add(registry);
   EXPECT_EQ(run("remember x = 1\nprint nativeAdd(x++, x++)\nprint x\n"
                 "function wrap(a) ->\nreturn nativeAdd(a, 4)\nend\nprint wrap(3)", registry),
@@ -78,7 +78,7 @@ TEST(NativeFunctionTests, EvaluatesArgumentsOnceFromLeftToRightAndCallsFromLangu
 }
 
 TEST(NativeFunctionTests, ChecksArityBeforeEvaluatingArguments) {
-  minilang::NativeFunctionRegistry registry;
+  fluora::NativeFunctionRegistry registry;
   add(registry);
   try {
     run("print nativeAdd(unknown)", registry);
@@ -89,7 +89,7 @@ TEST(NativeFunctionTests, ChecksArityBeforeEvaluatingArguments) {
 }
 
 TEST(NativeFunctionTests, RejectsConflictingFunctionAndStructureDeclarations) {
-  minilang::NativeFunctionRegistry registry;
+  fluora::NativeFunctionRegistry registry;
   add(registry);
   const auto function = parse("function nativeAdd(a, b) ->\nreturn a\nend");
   const auto structure = parse("struct nativeAdd\nfield\nend");
@@ -99,7 +99,7 @@ TEST(NativeFunctionTests, RejectsConflictingFunctionAndStructureDeclarations) {
 }
 
 TEST(NativeFunctionTests, PropagatesNativeErrorsAndAllowsAnotherRun) {
-  minilang::NativeFunctionRegistry registry;
+  fluora::NativeFunctionRegistry registry;
   add(registry);
   EXPECT_THROW(run("print nativeAdd(1, \"text\")", registry), std::invalid_argument);
   EXPECT_EQ(run("print nativeAdd(2, 3)", registry), "23.0\n");
@@ -107,16 +107,16 @@ TEST(NativeFunctionTests, PropagatesNativeErrorsAndAllowsAnotherRun) {
 }
 
 TEST(NativeFunctionTests, NativeErrorOwnsCallPathAfterEvaluatingArgumentFromAnotherFile) {
-  struct FailingFunction : minilang::NativeFunction {
+  struct FailingFunction : fluora::NativeFunction {
     std::string name() const override { return "nativeFail"; }
     std::size_t arity() const override { return 1; }
-    minilang::Value invoke(const Array<minilang::Value>&) const override {
-      throw minilang::NativeError(FLUORA_NATIVE_ARGUMENT, "ошибка аргумента");
+    fluora::Value invoke(const Array<fluora::Value>&) const override {
+      throw fluora::NativeError(FLUORA_NATIVE_ARGUMENT, "ошибка аргумента");
     }
   };
 
   const std::string callerPath = "lib/caller-with-a-long-file-name.flu";
-  const minilang::NativeError original(FLUORA_NATIVE_ARGUMENT, "ошибка аргумента");
+  const fluora::NativeError original(FLUORA_NATIVE_ARGUMENT, "ошибка аргумента");
   try {
     Array<ast::ExpressionTree> arguments;
     arguments.push_back(ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new ast::NumberLiteral("7"))));
@@ -124,28 +124,28 @@ TEST(NativeFunctionTests, NativeErrorOwnsCallPathAfterEvaluatingArgumentFromAnot
     Dict<const void*, std::string> sources;
     sources.insert(&call, callerPath);
     sources.insert(call.arguments[0].getRoot(), "lib/leaf.flu");
-    minilang::NativeFunctionRegistry registry;
-    registry.add(UniquePtr<minilang::NativeFunction>(new FailingFunction));
+    fluora::NativeFunctionRegistry registry;
+    registry.add(UniquePtr<fluora::NativeFunction>(new FailingFunction));
     std::istringstream input;
     std::ostringstream output;
-    minilang::ExecutionContext context(input, output, nullptr);
+    fluora::ExecutionContext context(input, output, nullptr);
     context.sources = &sources;
     context.nativeFunctions = &registry;
-    minilang::ExpressionEvaluator expressions(context);
+    fluora::ExpressionEvaluator expressions(context);
     expressions.evaluate(call);
     FAIL() << "Ожидалась ошибка native-функции";
-  } catch (const minilang::NativeError& error) {
-    const minilang::NativeError expected(FLUORA_NATIVE_ARGUMENT, callerPath + ": " + original.what());
+  } catch (const fluora::NativeError& error) {
+    const fluora::NativeError expected(FLUORA_NATIVE_ARGUMENT, callerPath + ": " + original.what());
     EXPECT_EQ(error.originalStatus, FLUORA_NATIVE_ARGUMENT);
     EXPECT_STREQ(error.what(), expected.what());
   }
 }
 
 TEST(NativeFunctionTests, KeepsRegistriesAndLegacyRunsIndependent) {
-  minilang::NativeFunctionRegistry registry;
+  fluora::NativeFunctionRegistry registry;
   add(registry);
   EXPECT_EQ(run("remember x = 9\nprint nativeAdd(x, 1)", registry), "91.0\n");
-  minilang::NativeFunctionRegistry empty;
+  fluora::NativeFunctionRegistry empty;
   EXPECT_THROW(run("print nativeAdd(1, 2)", empty), std::invalid_argument);
   std::ostringstream output;
   EXPECT_THROW(Interpreter::execute(parse("print nativeAdd(1, 2)"), output), std::invalid_argument);

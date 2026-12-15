@@ -226,7 +226,7 @@ flowchart TD
 #include <iostream>
 
 int main() {
-  const auto program = minilang::ProgramLoader::load(
+  const auto program = fluora::ProgramLoader::load(
       "using native \"./native_math.so\"\nprint nativeSquare(3)",
       {.baseDirectory = "/path/to/plugins"});
   Interpreter::execute(program, std::cin, std::cout);

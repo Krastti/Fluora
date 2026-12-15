@@ -1,7 +1,7 @@
 #include "BenchmarkSupport.h"
 #include "fluora/loader/programLoader.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 TEST(LoaderBenchmarks, EditorTextWithoutImports) {
   PreparedProgram result;
@@ -101,7 +101,7 @@ TEST(LoaderBenchmarks, ReadsChangedLibraryOnEveryLoad) {
 }
 }
 
-namespace minilang::bench {
+namespace fluora::bench {
 TEST(LoaderBenchmarks, SymbolicLinkAliasLoadedOnce) {
   TemporaryDirectory files;
   const auto original = files.write("original.flu", "const x = 1");

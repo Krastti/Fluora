@@ -15,7 +15,7 @@
 #include <dlfcn.h>
 #endif
 
-namespace minilang {
+namespace fluora {
 NativeLibrary::NativeLibrary(const std::filesystem::path& path) {
   if (!path.is_absolute() || path.string().find('\0') != std::string::npos) {
     throw std::invalid_argument("Ожидался абсолютный путь native-библиотеки без нулевых байтов");

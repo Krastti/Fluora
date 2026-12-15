@@ -18,7 +18,7 @@
 #include <utility>
 #include <variant>
 
-namespace minilang {
+namespace fluora {
 
 namespace {
 using ControlKind = ExecutionControl::Kind;

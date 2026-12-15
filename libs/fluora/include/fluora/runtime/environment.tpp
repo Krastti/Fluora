@@ -3,7 +3,7 @@
 #include <stdexcept>
 #include <utility>
 
-namespace minilang {
+namespace fluora {
 
 // Run выводится из вызываемого объекта, например лямбды, которая выполняет цикл.
 template<typename Run>

@@ -11,12 +11,12 @@
 #include <string>
 #include <variant>
 
-namespace minilang {
+namespace fluora {
 
 // Окружение
 class Environment {
 public:
-  using Value = minilang::Value;
+  using Value = fluora::Value;
   using Variables = Dict<std::string, Value>;
 
   Environment() = default;

@@ -39,9 +39,9 @@ TEST(MiniLangArrayFailure, RejectsInvalidPrograms) {
 TEST(MiniLangArrayFailure, RejectsUnsafeNumericConversions) {
   for (const double n : {-1.0, 0.5, std::numeric_limits<double>::infinity(),
       std::ldexp(1.0, std::numeric_limits<std::size_t>::digits)}) {
-    EXPECT_THROW(minilang::arrayPosition(minilang::Value{n}), std::invalid_argument);
+    EXPECT_THROW(fluora::arrayPosition(fluora::Value{n}), std::invalid_argument);
   }
-  EXPECT_THROW(minilang::arrayPosition(minilang::Value{true}), std::invalid_argument);
+  EXPECT_THROW(fluora::arrayPosition(fluora::Value{true}), std::invalid_argument);
 }
 
 TEST(MiniLangArrayFailure, RevalidatesTargetAfterRightHandSide) {
@@ -90,12 +90,12 @@ TEST(MiniLangArrayFailure, ReleasesPartialArrayOnElementError) {
 }
 
 TEST(MiniLangArrayFailure, FailedStringCopyKeepsOriginalElement) {
-  minilang::Value value = std::string(100, 'a');
+  fluora::Value value = std::string(100, 'a');
   bool failed = false;
   {
     test::RejectAllocations guard;
     try {
-      (void)minilang::toScalar(value);
+      (void)fluora::toScalar(value);
     } catch (const std::bad_alloc&) {
       failed = true;
     }
@@ -133,9 +133,9 @@ TEST(MiniLangArrayFailure, ChecksConstantBeforeSizeEffects) {
 TEST(MiniLangArrayFailure, KeepsPreviousValueAndInitializerEffectsOnFailure) {
   std::istringstream input;
   std::ostringstream output;
-  minilang::ExecutionContext context(input, output, nullptr);
-  minilang::ExpressionEvaluator expressions(context);
-  minilang::StatementExecutor statements(context, expressions);
+  fluora::ExecutionContext context(input, output, nullptr);
+  fluora::ExpressionEvaluator expressions(context);
+  fluora::StatementExecutor statements(context, expressions);
   context.environment.assign("a", 42.0);
   auto program = Parser::parse(Lexer::tokenize("remember n = 0\nremember a[] = {n++, 1 / 0}"));
   EXPECT_THROW(statements.executeStatements(program), std::invalid_argument);

@@ -1,6 +1,6 @@
 #include "RuntimeSupport.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 TEST(ExpressionIoBenchmarks, ReadLineAndReadNumberWithStreamRewind) {
   for (const auto& item : {ScriptCase{"ReadLine", "readLine()", "hello", "hello\n"},
@@ -54,7 +54,7 @@ TEST(ExpressionIoBenchmarks, WriteHasNoValueAndEmbeddedNulPath) {
 }
 }
 
-namespace minilang::bench {
+namespace fluora::bench {
 TEST(ExpressionIoBenchmarks, BinaryAndEmptyPayloads) {
   TemporaryDirectory files;
   Runtime runtime;

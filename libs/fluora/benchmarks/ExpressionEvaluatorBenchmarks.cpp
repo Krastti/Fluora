@@ -3,7 +3,7 @@
 #include <cmath>
 #include <limits>
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 inline constexpr ScriptCase expressions[] = {
   {"Number", "12.5", "12.5"}, {"Negative", "-2", "-2.0"},

@@ -2,7 +2,7 @@
 #define FLUORA_NATIVE_VALUE_STORE_H
 #include "fluora/native/execution/nativeCallContext.h"
 #include "fluora/runtime/value.h"
-namespace minilang {
+namespace fluora {
 
 // Хранит значения под числовыми ID и проверяет, какой библиотеке и вызову они доступны
 class NativeValueStore {

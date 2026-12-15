@@ -16,7 +16,7 @@ struct Expr;
 class ExpressionTree;
 }
 
-namespace minilang {
+namespace fluora {
 
 struct ExecutionContext;
 

@@ -1,6 +1,6 @@
 #include "RuntimeSupport.h"
 
-namespace minilang::bench {
+namespace fluora::bench {
 namespace {
 TEST(ExpressionInvalidAstBenchmarks, MalformedLiteralAndCallArguments) {
   Runtime runtime;

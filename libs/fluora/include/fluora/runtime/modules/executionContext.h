@@ -18,7 +18,7 @@ struct Function;
 struct StructDeclaration;
 }
 
-namespace minilang {
+namespace fluora {
 
 struct ExecutionFrame {
   enum class Kind { Program, Function };

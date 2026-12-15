@@ -15,7 +15,7 @@
 namespace {
 using Statements = Array<UniquePtr<ast::Statement>>;
 using Tree = ast::ExpressionTree;
-using Control = minilang::ExecutionControl;
+using Control = fluora::ExecutionControl;
 
 template<typename... Nodes>
 Statements block(Nodes*... nodes) {
@@ -50,19 +50,19 @@ class AutomataStatementExecutor : public testing::Test {
 protected:
   std::istringstream input;
   std::ostringstream output;
-  minilang::ExecutionContext context{input, output, nullptr};
-  minilang::ExpressionEvaluator expressions{context};
-  minilang::StatementExecutor executor{context, expressions};
+  fluora::ExecutionContext context{input, output, nullptr};
+  fluora::ExpressionEvaluator expressions{context};
+  fluora::StatementExecutor executor{context, expressions};
 
   void SetUp() override {
-    context.executeFunction = [this](const ast::Function& function, const Array<minilang::Value>& arguments) {
+    context.executeFunction = [this](const ast::Function& function, const Array<fluora::Value>& arguments) {
       return executor.executeFunction(function, arguments);
     };
   }
 };
 
-static_assert(!std::is_copy_constructible_v<minilang::ExecutionContext>);
-static_assert(!std::is_move_constructible_v<minilang::ExecutionContext>);
+static_assert(!std::is_copy_constructible_v<fluora::ExecutionContext>);
+static_assert(!std::is_move_constructible_v<fluora::ExecutionContext>);
 }
 
 TEST_F(AutomataStatementExecutor, NestedLoopsConsumeTheirOwnConditionalSignal) {

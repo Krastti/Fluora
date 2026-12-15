@@ -3,7 +3,7 @@
 
 #include <stdexcept>
 
-namespace minilang {
+namespace fluora {
 
 enum class FileLoadState { Unvisited, Loading, Loaded };
 enum class FileLoadEvent { Discover, Finish };

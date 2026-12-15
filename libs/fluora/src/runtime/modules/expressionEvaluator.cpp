@@ -23,7 +23,7 @@
 #include <utility>
 #include <variant>
 
-namespace minilang {
+namespace fluora {
 
 namespace {
 double numericAccumulatorOperand(const Value& operand) {
@@ -35,13 +35,13 @@ double numericAccumulatorOperand(const Value& operand) {
 template<typename Object>
 auto& lookupField(Object& object, const std::string& field,
                    const bool allowUninitialized = false) {
-  auto* structure = std::get_if<minilang::StructValue>(&object);
+  auto* structure = std::get_if<fluora::StructValue>(&object);
   if (!structure) throw std::invalid_argument("Ошибка выполнения: поле доступно только у структуры");
   auto& fields = structure->get().fields;
   auto* found = fields.find(field);
   if (!found) throw std::invalid_argument("Ошибка выполнения: неизвестное поле: " + field);
   auto& value = *found;
-  if (!allowUninitialized && std::holds_alternative<minilang::UninitializedField>(value)) {
+  if (!allowUninitialized && std::holds_alternative<fluora::UninitializedField>(value)) {
     throw std::invalid_argument("Ошибка выполнения: поле не инициализировано: " + field);
   }
   return value;

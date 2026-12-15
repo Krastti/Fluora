@@ -5,7 +5,7 @@
 
 #include <string>
 
-namespace minilang {
+namespace fluora {
 
 class ProgramLoader : protected LoadState {
 public:
