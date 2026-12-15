@@ -13,6 +13,7 @@ public:
 
   ast::ExpressionTree parseOperand() const;
   ast::ExpressionTree parsePrimary();
+  Array<ast::ExpressionTree> parseAdditionalIndices();
   ast::ExpressionTree parsePostfix();
   ast::ExpressionTree parseUnary();
   ast::ExpressionTree parseMultiplication();

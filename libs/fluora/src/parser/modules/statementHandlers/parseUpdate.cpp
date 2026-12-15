@@ -23,14 +23,16 @@ UniquePtr<ast::Statement> StatementParser::parseUpdate() {
       auto index = expressions.parseEquality();
 
       readStatementToken(context.position(), "Ожидалась ]");
-      readStatementToken(context.position() + 1, "Ожидался =");
-
-      context.moveTo(context.position() + 2);
+      context.moveTo(context.position() + 1);
+      auto additionalIndices = expressions.parseAdditionalIndices();
+      readStatementToken(context.position(), "Ожидался =");
+      context.moveTo(context.position() + 1);
 
       auto right = expressions.parseEquality();
 
       return finish(UniquePtr<ast::Statement>(
-        new ast::IndexAssignment(context.at(position).lexeme, std::move(index), std::move(right))), context.position());
+        new ast::IndexAssignment(context.at(position).lexeme, std::move(index), std::move(right),
+                                 std::move(additionalIndices))), context.position());
     }
 
     const TokenType operation = context.at(position + 1).type;

@@ -33,6 +33,9 @@ public:
   // Только последнее поле пути присваивания может оставаться неинициализированным
   Value& resolveTarget(const ast::Expr& expression, bool allowUninitialized = false);
 
+  ArrayElement evaluateInitializer(const ast::ExpressionTree& tree);
+  void assignElement(const ast::IndexAssignment& node);
+
   static Value applyNumericOperation(TokenType operation, double left, double right);
   static std::string formatValue(const Value& value);
   std::string formatOutput(const ast::Expr& expression);
@@ -45,8 +48,8 @@ private:
   // Инструкция может отбросить результат вызова, но его аргументам по-прежнему нужны значения
   Optional<Value> evaluateExpression(const ast::Expr& expression, bool requireValue);
 
-  const Value& lookupIdentifier(const ast::Identifier& node) const;
-  const ScalarValue& lookupArrayElement(const ast::IndexAccess& node, std::size_t index) const;
+  [[nodiscard]] const Value& lookupIdentifier(const ast::Identifier& node) const;
+  void visit(const ast::ArrayInitializer& node) override;
   // Читает цепочку полей по ссылкам без промежуточных копий, результат другого выражения сохраняет в owner
   // Возвращённая ссылка действует до изменения окружения или уничтожения owner
   const Value& evaluateObject(const ast::Expr& expression, Value& owner);

@@ -70,6 +70,17 @@ ast::ExpressionTree ExpressionParser::parsePrimary() {
   return parseOperand();
 }
 
+Array<ast::ExpressionTree> ExpressionParser::parseAdditionalIndices() {
+  Array<ast::ExpressionTree> indices;
+  while (context.at(context.position()).type == TokenType::LeftBracket) {
+    context.moveTo(context.position() + 1);
+    indices.push_back(parseEquality());
+    context.requireToken(context.position(), TokenType::RightBracket, "Ожидалась ]");
+    context.moveTo(context.position() + 1);
+  }
+  return indices;
+}
+
 ast::ExpressionTree ExpressionParser::parsePostfix() {
   const auto& tokens = context.tokens();
   const std::size_t position = context.position();
@@ -82,7 +93,7 @@ ast::ExpressionTree ExpressionParser::parsePostfix() {
     auto index = parseEquality();
     context.requireToken(context.position(), TokenType::RightBracket, "Ожидалась ]");
     context.moveTo(context.position() + 1);
-    result = ast::ExpressionTree::makeIndex(variable, std::move(index));
+    result = ast::ExpressionTree::makeIndex(variable, std::move(index), parseAdditionalIndices());
     result.setPosition(context.at(position).position);
   }
   while (context.position() < tokens.size() && context.at(context.position()).type == TokenType::Dot) {

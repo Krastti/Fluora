@@ -76,7 +76,11 @@ Optional<Value> StatementExecutor::executeFunction(const ast::Function& function
       throw std::invalid_argument("Ошибка выполнения: управление циклом вне цикла функции: " + function.name);
     }
 
-    if (const auto* result = function.result.getRoot()) return Optional<Value>(expressions.evaluate(*result));
+    if (const auto* result = function.result.getRoot()) {
+      auto value = expressions.evaluate(*result);
+      rejectArray(value);
+      return Optional<Value>(std::move(value));
+    }
 
     return {};
   });
@@ -126,7 +130,7 @@ void StatementExecutor::visit(const ast::ArrayDeclaration& node) {
   const std::size_t count = node.size.has_value()
     ? arrayPosition(expressions.evaluate(*node.size.value().getRoot())) : node.initializers.size();
   if (node.initializers.size() > count) throw EvaluationError("Ошибка выполнения: избыток элементов массива");
-  if (count > std::numeric_limits<std::size_t>::max() / sizeof(ScalarValue)) {
+  if (count > std::numeric_limits<std::size_t>::max() / sizeof(ArrayElement)) {
     throw EvaluationError("Ошибка выполнения: недопустимая ёмкость массива");
   }
 
@@ -134,7 +138,7 @@ void StatementExecutor::visit(const ast::ArrayDeclaration& node) {
   try {
     for (std::size_t i = 0; i < count; ++i) {
       value.elements.push_back(i < node.initializers.size()
-        ? toScalar(expressions.evaluate(*node.initializers[i].getRoot())) : ScalarValue{0.0});
+        ? expressions.evaluateInitializer(node.initializers[i]) : ArrayElement{0.0});
     }
   } catch (const std::bad_alloc&) {
     throw std::runtime_error("Ошибка выполнения: недостаточно памяти для массива");
@@ -149,19 +153,7 @@ void StatementExecutor::visit(const ast::ArrayDeclaration& node) {
 }
 
 void StatementExecutor::visit(const ast::IndexAssignment& node) {
-  (void)context.environment.lookupMutable(node.variable, node.localSlot);
-  const auto index = arrayPosition(expressions.evaluate(*node.index.getRoot()));
-  const auto target = [&]() -> ScalarValue& {
-    auto* array = std::get_if<ArrayValue>(&context.environment.lookupMutable(node.variable, node.localSlot));
-    if (!array) throw EvaluationError("Ошибка выполнения: ожидался массив");
-    if (index >= array->elements.size()) throw EvaluationError("Ошибка выполнения: индекс вне массива");
-    return array->elements[index];
-  };
-
-  target();
-  ScalarValue value = toScalar(expressions.evaluate(*node.right.getRoot()));
-  // Повторный поиск защищает от замены имени при вычислении правой части
-  target() = std::move(value);
+  expressions.assignElement(node);
 }
 
 void StatementExecutor::visit(const ast::Remember& node) {

@@ -72,9 +72,11 @@ struct IndexAssignment : Statement {
   std::string variable;
   mutable std::size_t localSlot = noLocalSlot;
   ExpressionTree index;
+  Array<ExpressionTree> additionalIndices;
   ExpressionTree right;
 
-  IndexAssignment(std::string variable, ExpressionTree index, ExpressionTree right);
+  IndexAssignment(std::string variable, ExpressionTree index, ExpressionTree right,
+                  Array<ExpressionTree> additionalIndices = {});
   void accept(StatementVisitor& visitor) const override;
 };
 

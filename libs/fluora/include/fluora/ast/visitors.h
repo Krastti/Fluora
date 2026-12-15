@@ -5,6 +5,7 @@ namespace ast {
 
 struct ArrayDeclaration;
 struct IndexAssignment;
+struct ArrayInitializer;
 struct IndexAccess;
 struct FieldAccess;
 struct StructDeclaration;
@@ -32,6 +33,7 @@ struct ContinueStatement;
 struct ExprVisitor {
   virtual ~ExprVisitor() = default;
 
+  virtual void visit(const ArrayInitializer& node);
   virtual void visit(const IndexAccess& node) = 0;
   virtual void visit(const FieldAccess& node) = 0;
   virtual void visit(const NumberLiteral& node) = 0;

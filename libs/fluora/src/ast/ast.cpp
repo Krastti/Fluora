@@ -113,8 +113,23 @@ ArrayDeclaration::ArrayDeclaration(std::string variable, Optional<ExpressionTree
     : variable(std::move(variable)), size(std::move(size)), initializers(std::move(initializers)),
       isDeclaration(isDeclaration) {}
 
-IndexAssignment::IndexAssignment(std::string variable, ExpressionTree index, ExpressionTree right)
-    : variable(std::move(variable)), index(std::move(index)), right(std::move(right)) {}
+IndexAssignment::IndexAssignment(std::string variable, ExpressionTree index, ExpressionTree right,
+                                 Array<ExpressionTree> additionalIndices)
+    : variable(std::move(variable)), index(std::move(index)), additionalIndices(std::move(additionalIndices)),
+      right(std::move(right)) {}
+
+ArrayInitializer::ArrayInitializer(Array<ExpressionTree> elements) : elements(std::move(elements)) {}
+ArrayInitializer::~ArrayInitializer() = default;
+
+void ArrayInitializer::accept(ExprVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
+void ExprVisitor::visit(const ArrayInitializer& node) {
+  for (const auto& element : node.elements) element.getRoot()->accept(*this);
+}
+
+IndexAccess::~IndexAccess() = default;
 
 IndexAccess::IndexAccess(std::string variable) : variable(std::move(variable)) {}
 

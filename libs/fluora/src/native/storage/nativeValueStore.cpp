@@ -50,8 +50,11 @@ uint64_t NativeValueStore::measure(const Value& value, uint32_t depth) const {
       throw NativeError(FLUORA_NATIVE_ARGUMENT, "предел массива");
     }
     for (const auto& item : array->elements) {
+      if (std::holds_alternative<ArrayValue>(item)) {
+        throw NativeError(FLUORA_NATIVE_ARGUMENT, "native ABI поддерживает только плоские массивы");
+      }
       add(sizeof(FluoraValueId));
-      add(measure(fromScalar(item), depth + 1));
+      add(measure(elementValue(item), depth + 1));
     }
   } else if (const auto* structure = std::get_if<StructValue>(&value)) {
     const auto& instance = structure->get();

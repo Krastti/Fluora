@@ -50,6 +50,14 @@ Value fromScalar(const ScalarValue& value) {
   return std::visit([](const auto& scalar) -> Value { return scalar; }, value);
 }
 
+ArrayElement scalarElement(const Value& value) {
+  return std::visit([](auto&& scalar) -> ArrayElement { return std::move(scalar); }, toScalar(value));
+}
+
+Value elementValue(const ArrayElement& element) {
+  return std::visit([](const auto& item) -> Value { return item; }, element);
+}
+
 void rejectArray(const Value& value) {
   if (std::holds_alternative<ArrayValue>(value)) {
     throw EvaluationError("Ошибка выполнения: операция над целым массивом запрещена");
@@ -66,6 +74,6 @@ std::size_t arrayPosition(const Value& value) {
   return static_cast<std::size_t>(*number);
 }
 
-static_assert(std::is_nothrow_move_assignable_v<ScalarValue>);
+static_assert(std::is_nothrow_move_assignable_v<ArrayElement>);
 
 }
