@@ -12,8 +12,8 @@
 #include <system_error>
 
 namespace {
-void printTrace(const fluora::RuntimeDiagnostic& diagnostic) {
-  for (const auto& frame : diagnostic.trace) {
+void printTrace(const Array<fluora::TraceFrame>& trace) {
+  for (const auto& frame : trace) {
     std::cerr << "  в " << frame.function;
     if (!frame.path.empty() || frame.position.line != 0) {
       std::cerr << " (" << frame.path;
@@ -62,7 +62,11 @@ int main(int argc, char* argv[]) {
     if (!message.starts_with("Ошибка ")) std::cerr << "Ошибка " << stage << ": ";
     std::cerr << message << '\n';
     if (const auto* diagnostic = dynamic_cast<const fluora::RuntimeDiagnostic*>(&error)) {
-      printTrace(*diagnostic);
+      printTrace(diagnostic->trace);
+      for (const auto& cause : diagnostic->causes) {
+        std::cerr << "\nПричина: " << cause.message << '\n';
+        printTrace(cause.trace);
+      }
     }
     return 1;
   }

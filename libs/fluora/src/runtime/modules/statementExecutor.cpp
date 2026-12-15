@@ -229,8 +229,13 @@ void StatementExecutor::visit(const ast::Return& node) {
 void StatementExecutor::visit(const ast::TryExcept& node) {
   try {
     executeStatements(node.body);
-  } catch (const RuntimeError&) {
-    executeStatements(node.handler);
+  } catch (RuntimeError& original) {
+    try {
+      executeStatements(node.handler);
+    } catch (RuntimeDiagnostic& error) {
+      error.appendCause(original.what(), original);
+      throw;
+    }
   }
 }
 

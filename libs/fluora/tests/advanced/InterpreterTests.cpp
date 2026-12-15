@@ -2,6 +2,7 @@
 
 #include "fluora/runtime/environment.h"
 #include "fluora/runtime/interpreter.h"
+#include "fluora/runtime/runtimeError.h"
 #include "fluora/runtime/modules/observer.h"
 #include "fluora/lexer/lexer.h"
 #include "fluora/parser/parser.h"
@@ -1482,6 +1483,49 @@ TEST(InterpreterTests, KeepsRecursiveThrowFramesAndStartsFreshOnNextError) {
       EXPECT_NE(std::string(error.what()).find(std::string(source) == "throw 42"
         ? "throw ожидает строку" : "деление на ноль"), std::string::npos);
     }
+  }
+}
+
+TEST(InterpreterTests, HandlerKeepsOriginalCallStack) {
+  try {
+    runProgram("function divide():\n  throw \"zero\"\nend\n"
+               "try\n  divide()\nexcept\n  throw \"failed\"\nend");
+    FAIL();
+  } catch (const fluora::RuntimeError& error) {
+    EXPECT_STREQ(error.what(), "failed");
+    ASSERT_EQ(error.trace.size(), 1u);
+    EXPECT_EQ(error.trace[0].position.line, 7u);
+    ASSERT_EQ(error.causes.size(), 1u);
+    const auto& cause = error.causes[0];
+    EXPECT_EQ(cause.message, "zero");
+    ASSERT_EQ(cause.trace.size(), 2u);
+    EXPECT_EQ(cause.trace[0].function, "divide");
+    EXPECT_EQ(cause.trace[0].position.line, 2u);
+    EXPECT_EQ(cause.trace[0].position.column, 3u);
+    EXPECT_EQ(cause.trace[1].function, "<программа>");
+    EXPECT_EQ(cause.trace[1].position.line, 5u);
+  }
+}
+
+TEST(InterpreterTests, NestedHandlersKeepNearestCauseFirst) {
+  try {
+    runProgram("try\nthrow \"first\"\nexcept\ntry\nthrow \"second\"\nexcept\nprint 1 / 0\nend\nend");
+    FAIL();
+  } catch (const fluora::RuntimeError& error) {
+    EXPECT_NE(std::string(error.what()).find("деление на ноль"), std::string::npos);
+    ASSERT_EQ(error.causes.size(), 2u);
+    EXPECT_EQ(error.causes[0].message, "second");
+    EXPECT_EQ(error.causes[1].message, "first");
+  }
+}
+
+TEST(InterpreterTests, CompletedHandlerDoesNotAffectNextError) {
+  try {
+    runProgram("try\nthrow \"handled\"\nexcept\nprint 1\nend\nthrow \"next\"");
+    FAIL();
+  } catch (const fluora::RuntimeError& error) {
+    EXPECT_STREQ(error.what(), "next");
+    EXPECT_EQ(error.causes.size(), 0u);
   }
 }
 

@@ -194,7 +194,7 @@ TEST(NativeSessionTests, PreservesPrimaryTraceWhenCleanupFails) {
   NativeFunctionRegistry registry;
   add(registry, module);
   try {
-    run("function f():\nthrow \"primary\"\nend\nf()", registry);
+    run("function f():\nthrow \"primary\"\nend\ntry\nthrow \"original\"\nexcept\nf()\nend", registry);
     FAIL();
   } catch (const NativeError& error) {
     EXPECT_NE(std::string(error.what()).find("primary"), std::string::npos);
@@ -202,5 +202,9 @@ TEST(NativeSessionTests, PreservesPrimaryTraceWhenCleanupFails) {
     ASSERT_EQ(error.trace.size(), 2u);
     EXPECT_EQ(error.trace[0].function, "f");
     EXPECT_EQ(error.trace[0].position.line, 2u);
+    ASSERT_EQ(error.causes.size(), 1u);
+    EXPECT_EQ(error.causes[0].message, "original");
+    ASSERT_EQ(error.causes[0].trace.size(), 1u);
+    EXPECT_EQ(error.causes[0].trace[0].position.line, 5u);
   }
 }
