@@ -8,7 +8,7 @@
 namespace {
 using State = StatementState;
 using Event = StatementEvent;
-enum class BlockKind { When, Repeat, For, Function };
+enum class BlockKind { When, While, For, Function };
 
 // Кадр владеет незавершённым блоком и восстанавливает контекст при выходе
 struct BlockFrame {
@@ -22,7 +22,7 @@ struct BlockFrame {
       case BlockKind::When: return ContextFrame::BlockKind::When;
       case BlockKind::Function: return ContextFrame::BlockKind::Function;
       case BlockKind::For:
-      case BlockKind::Repeat: return ContextFrame::BlockKind::Loop;
+      case BlockKind::While: return ContextFrame::BlockKind::Loop;
     }
     throw std::logic_error("Неизвестный вид блока");
   }
@@ -39,7 +39,7 @@ struct BlockFrame {
       }
       case BlockKind::Function: return dynamic_cast<ast::Function&>(*statement).body;
       case BlockKind::For: return dynamic_cast<ast::For&>(*statement).body;
-      case BlockKind::Repeat: return dynamic_cast<ast::RepeatWhile&>(*statement).body;
+      case BlockKind::While: return dynamic_cast<ast::RepeatWhile&>(*statement).body;
     }
     throw std::logic_error("Неизвестный вид блока");
   }
@@ -60,7 +60,7 @@ struct BlockFrame {
       case BlockKind::When: return "when";
       case BlockKind::Function: return "function";
       case BlockKind::For: return "for";
-      case BlockKind::Repeat: return "repeat while";
+      case BlockKind::While: return "while";
     }
     throw std::logic_error("Неизвестный вид блока");
   }
@@ -69,7 +69,7 @@ struct BlockFrame {
 struct ParsedStatement {
   UniquePtr<ast::Statement> statement;
   bool opensBlock = false;
-  BlockKind blockKind = BlockKind::Repeat;
+  BlockKind blockKind = BlockKind::While;
 };
 
 void validateStatementContext(TokenType type, bool allowDeclarations, const Stack<BlockFrame>& frames) {
@@ -104,7 +104,9 @@ Event classifyStatement(const TokenType type) {
     case TokenType::Break:
     case TokenType::Continue: return Event::LoopControl;
     case TokenType::When: return Event::When;
-    case TokenType::Repeat: return Event::Repeat;
+    case TokenType::While: return Event::While;
+    case TokenType::Repeat:
+      throw std::invalid_argument("Вместо repeat while используйте while <условие> do <тело> end");
     case TokenType::For: return Event::For;
     case TokenType::Function: return Event::Function;
     case TokenType::Struct: return Event::Struct;
@@ -133,7 +135,7 @@ StatementParser::Machine StatementParser::makeStatementMachine() {
   addAction(State::Return, Event::Return);
   addAction(State::LoopControl, Event::LoopControl);
   addAction(State::When, Event::When);
-  addAction(State::Repeat, Event::Repeat);
+  addAction(State::While, Event::While);
   addAction(State::For, Event::For);
   addAction(State::Function, Event::Function);
   addAction(State::Struct, Event::Struct);
@@ -203,7 +205,7 @@ UniquePtr<ast::Statement> StatementParser::runMachine(const bool allowDeclaratio
       case State::LoopControl: return {.statement = parseLoopControl()};
       case State::Struct: return {.statement = parseStructDeclaration()};
       case State::When: return {.statement = parseWhenHeader(), .opensBlock = true, .blockKind = BlockKind::When};
-      case State::Repeat: return {.statement = parseRepeatWhileHeader(), .opensBlock = true, .blockKind = BlockKind::Repeat};
+      case State::While: return {.statement = parseRepeatWhileHeader(), .opensBlock = true, .blockKind = BlockKind::While};
       case State::For: return {.statement = parseForHeader(), .opensBlock = true, .blockKind = BlockKind::For};
       case State::Function: return {.statement = parseFunctionHeader(), .opensBlock = true, .blockKind = BlockKind::Function};
       default:

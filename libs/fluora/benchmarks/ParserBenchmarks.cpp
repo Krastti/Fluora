@@ -39,7 +39,7 @@ TEST_P(ParserErrorBenchmarks, RejectsInvalidGrammar) {
 }
 INSTANTIATE_TEST_SUITE_P(Errors, ParserErrorBenchmarks, testing::Values(
   ErrorCase{"MissingWhenCondition", "when\nend", "условие"},
-  ErrorCase{"MissingWhileCondition", "repeat while\nend", "условие"},
+  ErrorCase{"MissingWhileCondition", "while do\nend", "условие"},
   ErrorCase{"NestedImport", "when 1 < 2\nusing \"a.flu\"\nend", "using"},
   ErrorCase{"NestedStruct", "when 1 < 2\nstruct P\nx\nend\nend", "верхнем уровне"},
   ErrorCase{"OtherwiseOutside", "otherwise", "otherwise"},
@@ -65,7 +65,7 @@ INSTANTIATE_TEST_SUITE_P(Errors, ParserErrorBenchmarks, testing::Values(
   ErrorCase{"MissingWhenEnd", "when 1 < 2\nprint 1", ""},
   ErrorCase{"MissingForIn", "for i range(1)\nend", ""},
   ErrorCase{"MissingForRange", "for i in f(1)\nend", ""},
-  ErrorCase{"MissingWhile", "repeat 1 < 2\nend", ""},
+  ErrorCase{"MissingDo", "while 1 < 2\nend", "do"},
   ErrorCase{"BreakOutside", "break", ""},
   ErrorCase{"ContinueOutside", "continue", ""},
   ErrorCase{"ReturnOutside", "return 1", ""},

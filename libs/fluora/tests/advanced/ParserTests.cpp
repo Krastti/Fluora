@@ -312,7 +312,7 @@ TEST(ParserTests, ParsesEmptyWhenBranchesAndEndBeforeEof) {
 
 TEST(ParserTests, ParsesWhenInsideRepeatWhile) {
   const auto program = parse(
-      "repeat while n < 3\n"
+      "while n < 3 do\n"
       "  when n == 1\n"
       "    print 1\n"
       "  otherwise\n"
@@ -342,12 +342,12 @@ TEST(ParserTests, ParsesWhenInsideRepeatWhile) {
 TEST(ParserTests, ParsesRepeatWhileInsideWhen) {
   const auto program = parse(
       "when flag\n"
-      "  repeat while n < 3\n"
+      "  while n < 3 do\n"
       "    remember n = n + 1\n"
       "  end\n"
       "  print n\n"
       "otherwise\n"
-      "  repeat while other\n"
+      "  while other do\n"
       "\n"
       "  end\n"
       "end");
@@ -390,15 +390,15 @@ TEST(ParserTests, RejectsMalformedForRangeHeadersAndBlocks) {
   }
 }
 
-TEST(ParserTests, RejectsMalformedRepeatWhileWithBlockDiagnostics) {
+TEST(ParserTests, RejectsMalformedWhileWithBlockDiagnostics) {
   const std::pair<const char*, const char*> cases[] = {
-    {"repeat", "Ожидался while после repeat"},
-    {"repeat n < 3\nend", "Ожидался while после repeat"},
-    {"repeat while\nend", "Ожидалось условие после repeat while"},
-    {"repeat while flag end", "Ожидался перевод строки после условия repeat while"},
-    {"repeat while flag\nprint 1", "Ожидался end для блока repeat while"},
-    {"repeat while flag\nend print 1", "Ожидался перевод строки или конец файла"},
-    {"when flag\nrepeat while other\notherwise\nend", "Неожиданный otherwise в блоке repeat while"}
+    {"while do\nend", "Ожидалось условие после while"},
+    {"while\nend", "Ожидалось условие после while"},
+    {"while flag\nend", "Ожидался do после условия while"},
+    {"while flag do\nprint 1", "Ожидался end для блока while"},
+    {"while flag do\nend print 1", "Ожидался перевод строки или конец файла"},
+    {"while flag do print 1 print 2\nend", "Ожидался перевод строки после инструкции в блоке"},
+    {"when flag\nwhile other do\notherwise\nend", "Неожиданный otherwise в блоке while"}
   };
   for (const auto& [source, message] : cases) {
     try {
@@ -832,7 +832,7 @@ TEST(ParserTests, RejectsInvalidImportArgumentsAndExtraTokens) {
 TEST(ParserTests, RejectsImportsAfterStatementsAndInsideBlocks) {
   for (const char* source : {"print 1\nusing \"a\"", "function f(): 1 end\nusing \"a\"",
                              "when 1 == 1\nusing \"a\"\nend",
-                             "repeat while 1 == 2\nusing \"a\"\nend",
+                             "while 1 == 2 do\nusing \"a\"\nend",
                              "for i in range(1)\nusing \"a\"\nend",
                              "function f():\nusing \"a\"\nreturn 1\nend"}) {
     EXPECT_THROW(Parser::parseFile(Lexer::tokenize(source)), std::invalid_argument) << source;
@@ -841,7 +841,7 @@ TEST(ParserTests, RejectsImportsAfterStatementsAndInsideBlocks) {
 
 TEST(ParserTests, RejectsTopLevelInstructionsInLibraries) {
   for (const char* source : {"print 1", "global x", "x++", "x += 1",
-                             "when 1 == 1\nend", "repeat while 1 == 2\nend",
+                             "when 1 == 1\nend", "while 1 == 2 do\nend",
                              "for i in range(1)\nend", "function f(): 1 end\nprint 1"}) {
     EXPECT_THROW(Parser::parseFile(Lexer::tokenize(source), Parser::SourceKind::Library),
                  std::invalid_argument) << source;

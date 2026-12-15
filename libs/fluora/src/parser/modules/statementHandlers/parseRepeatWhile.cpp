@@ -6,16 +6,15 @@
 
 UniquePtr<ast::Statement> StatementParser::parseRepeatWhileHeader() {
   const std::size_t position = context.position();
-  readStatementToken(position + 1, "Ожидался while после repeat");
-
-  const TokenType firstConditionToken = context.at(position + 2).type;
-  if (firstConditionToken == TokenType::Newline || firstConditionToken == TokenType::EndOfFile) {
-    throw std::invalid_argument("Ожидалось условие после repeat while");
+  const TokenType firstConditionToken = context.at(position + 1).type;
+  if (firstConditionToken == TokenType::Do || firstConditionToken == TokenType::End ||
+      firstConditionToken == TokenType::Newline || firstConditionToken == TokenType::EndOfFile) {
+    throw std::invalid_argument("Ожидалось условие после while");
   }
 
-  context.moveTo(position + 2);
+  context.moveTo(position + 1);
   auto condition = expressions.parseEquality();
-  readStatementToken(context.position(), "Ожидался перевод строки после условия repeat while");
+  readStatementToken(context.position(), "Ожидался do после условия while");
 
   context.moveTo(context.position() + 1);
   return UniquePtr<ast::Statement>(

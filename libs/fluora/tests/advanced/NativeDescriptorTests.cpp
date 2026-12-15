@@ -65,7 +65,7 @@ TEST(NativeDescriptorTests, AcceptsIdentifierCharactersAndMaximumNameLength) {
 }
 
 TEST(NativeDescriptorTests, RejectsInvalidIdentifiersAndKeywords) {
-  for (const std::string name : {"", "2echo", "echo-name", "var", "native", "break", "continue"}) {
+  for (const std::string name : {"", "2echo", "echo-name", "var", "native", "do", "break", "continue"}) {
     EXPECT_FALSE(NativePluginDescriptor::validName(name)) << name;
   }
   EXPECT_FALSE(NativePluginDescriptor::validName(std::string(256, 'a')));

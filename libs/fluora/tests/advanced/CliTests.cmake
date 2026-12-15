@@ -39,7 +39,7 @@ file(WRITE "${TEST_WORK_DIR}/syntax.flu" "print 1\nprint (")
 file(WRITE "${TEST_WORK_DIR}/runtime.flu" "print 1\nprint missing\nprint 2")
 file(WRITE "${TEST_WORK_DIR}/control-flow.flu"
   "remember n = 0\n"
-  "repeat while n < 3\n"
+  "while n < 3 do\n"
   "  when n == 1\n"
   "    print \"середина\"\n"
   "  otherwise\n"
@@ -49,11 +49,11 @@ file(WRITE "${TEST_WORK_DIR}/control-flow.flu"
   "end\n"
   "print n")
 file(WRITE "${TEST_WORK_DIR}/unclosed-block.flu"
-  "print 1\nwhen 1 < 2\n  repeat while 1 > 2\n  end")
+  "print 1\nwhen 1 < 2\n  while 1 > 2 do\n  end")
 file(WRITE "${TEST_WORK_DIR}/when-condition.flu"
   "when 1\nprint 2\nend")
 file(WRITE "${TEST_WORK_DIR}/repeat-condition.flu"
-  "print 1\nrepeat while \"text\"\nprint 2\nend\nprint 3")
+  "print 1\nwhile \"text\" do\nprint 2\nend\nprint 3")
 file(WRITE "${TEST_WORK_DIR}/functions.flu"
   "function add(a, b): a + b end\n"
   "function twice(x): return add(x, x) end\n"
@@ -84,7 +84,7 @@ check_cli(unclosed_block 1 "" "Ожидался end для блока when"
   "${TEST_WORK_DIR}/unclosed-block.flu")
 check_cli(when_condition_type 1 "" "Ошибка выполнения: условие when должно быть логическим"
   "${TEST_WORK_DIR}/when-condition.flu")
-check_cli(repeat_condition_type 1 "1.0\n" "Ошибка выполнения: условие repeat while должно быть логическим"
+check_cli(repeat_condition_type 1 "1.0\n" "Ошибка выполнения: условие while должно быть логическим"
   "${TEST_WORK_DIR}/repeat-condition.flu")
 check_cli(functions 0 "20.0\n" "" "${TEST_WORK_DIR}/functions.flu")
 check_cli(factorial 0 "120.0\n" "" "${TEST_WORK_DIR}/factorial.flu")

@@ -40,7 +40,7 @@ Tree call(const char* function, Array<Tree> arguments = {}) {
   return Tree::makeLeaf(UniquePtr<ast::Expr>(new ast::Call(function, std::move(arguments))));
 }
 
-// Оба вида цикла получают одинаковое тело; счётчик repeat меняется самим телом
+// Оба вида цикла получают одинаковое тело; счётчик while меняется самим телом
 ast::Statement* loop(bool useFor, const char* counter, Statements body) {
   if (useFor) return new ast::For(std::string(counter) + "Index", number("3"), std::move(body));
   return new ast::RepeatWhile(less(name(counter), number("3")), std::move(body));
@@ -169,7 +169,7 @@ TEST_F(AutomataStatementExecutor, DoesNotEnterBlockWithPendingSignal) {
 TEST(AutomataParser, AcceptsControlInBothBranchesAndNestedFunctionBlocks) {
   for (const std::string source : {
       "for i in range(2)\nwhen i == 0\nbreak\notherwise\ncontinue\nend\nend",
-      "repeat while 1 < 2\nwhen 1 < 2\ncontinue\notherwise\nbreak\nend\nend",
+      "while 1 < 2 do\nwhen 1 < 2\ncontinue\notherwise\nbreak\nend\nend",
       "function f():\nfor i in range(2)\nwhen i == 0\nglobal x\nreturn 1\notherwise\nglobal y\nreturn 2\nend\nend\nreturn 0\nend",
       "function f(): 1 end"}) {
     EXPECT_NO_THROW(Parser::parse(Lexer::tokenize(source))) << source;
@@ -180,7 +180,7 @@ TEST(AutomataParser, RejectsControlOutsideContextAndNestedFunctions) {
   for (const std::string source : {
       "break", "continue", "return 1", "global x",
       "for i in range(1)\nend\nbreak",
-      "repeat while 1 < 2\nend\ncontinue",
+      "while 1 < 2 do\nend\ncontinue",
       "function f():\nbreak\nend",
       "function f():\nfunction g(): 1 end\nend"}) {
     EXPECT_THROW(Parser::parse(Lexer::tokenize(source)), std::invalid_argument) << source;

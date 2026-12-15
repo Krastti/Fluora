@@ -115,7 +115,7 @@ TEST(InterpreterTests, ReturnsFromRepeatBeforeRecheckingCondition) {
       "function probe(x):\nprint x\nreturn x < 3\nend\n"
       "function first():\n"
       "  remember i = 0\n"
-      "  repeat while probe(i++)\n"
+      "  while probe(i++) do\n"
       "    when i == 1\nreturn 7\nend\n"
       "  end\n"
       "  return 99\nend\n"
@@ -850,7 +850,7 @@ TEST(InterpreterTests, NestedBlocksShareVariablesAndRepeatWhileChecksEachIterati
   EXPECT_EQ(runProgram(
       "remember n = 0\n"
       "when n == 0\n"
-      "  repeat while n < 3\n"
+      "  while n < 3 do\n"
       "    when n == 1\n"
       "      remember label = \"середина\"\n"
       "    otherwise\n"
@@ -869,9 +869,10 @@ TEST(InterpreterTests, SkippedBlocksDoNotCreateVariables) {
 }
 
 TEST(InterpreterTests, RequiresBooleanConditionsInWhenAndRepeatWhile) {
-  for (const auto* instruction : {"when", "repeat while"}) {
+  for (const auto* instruction : {"when", "while"}) {
     for (const auto* condition : {"1", "\"text\""}) {
-      const std::string source = std::string(instruction) + " " + condition + "\nprint 1\nend";
+      const std::string source = std::string(instruction) + " " + condition +
+                                 (std::string(instruction) == "while" ? " do" : "") + "\nprint 1\nend";
       Interpreter interpreter;
       std::ostringstream output;
       try {
@@ -891,7 +892,7 @@ TEST(InterpreterTests, RepeatWhileStopsOnAnErrorInANestedBranch) {
   std::ostringstream output;
   EXPECT_THROW(interpreter.execute(parseProgram(
       "remember n = 0\n"
-      "repeat while n < 2\n"
+      "while n < 2 do\n"
       "  print n\n"
       "  remember n = n + 1\n"
       "  when n == 1\n"

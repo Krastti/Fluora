@@ -35,8 +35,13 @@ TEST(InterpreterTests, EvaluatesDecimalLiteralsInExpressions) {
             "5.25\n-1.5\ntrue\n");
 }
 
+TEST(InterpreterTests, WhileAcceptsBodyOnSameOrNextLineAfterDo) {
+  EXPECT_EQ(runProgram("var i = 3\nwhile i > 0 do i--\nend\nprint i"), "0.0\n");
+  EXPECT_EQ(runProgram("var i = 3\nwhile i > 0 do\nprint i\ni--\nend"), "3.0\n2.0\n1.0\n");
+}
+
 TEST(InterpreterTests, RepeatWhileSkipsTheBodyWhenInitiallyFalse) {
-  EXPECT_EQ(runProgram("repeat while 1 > 2\nprint missing\nend\nprint 3"), "3.0\n");
+  EXPECT_EQ(runProgram("while 1 > 2 do\nprint missing\nend\nprint 3"), "3.0\n");
 }
 
 TEST(InterpreterTests, PrintsStringsWithoutQuotesAndPreservesContents) {
@@ -102,7 +107,7 @@ TEST(BasicInterpreter, SelectsOtherwise) {
 }
 
 TEST(BasicInterpreter, Repeats) {
-  EXPECT_EQ(runProgram("remember x = 0\nrepeat while x < 1\nremember x = x + 1\nend\nprint x"), "1.0\n");
+  EXPECT_EQ(runProgram("remember x = 0\nwhile x < 1 do\nremember x = x + 1\nend\nprint x"), "1.0\n");
 }
 
 TEST(BasicInterpreter, RunsFor) {
