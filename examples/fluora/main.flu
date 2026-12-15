@@ -1,8 +1,7 @@
-using "math.flu"
-
 // Это комментарий
-print square(2)
 
-var name = "String"
+function printHello():
+    print "Hello"
+end
 
-print name
+printHello()

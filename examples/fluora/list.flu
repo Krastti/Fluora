@@ -13,17 +13,17 @@ struct ListResult
   value = 0
 end
 
-function listIsEmpty(items) ->
+function listIsEmpty(items):
   return items.size == 0
 end
 
-function listPushFront(items, value) ->
+function listPushFront(items, value):
   items.head = ListNode(value, items.head)
   items.size = items.size + 1
   return items
 end
 
-function listAppendNode(node, count, value) ->
+function listAppendNode(node, count, value):
   when count == 0
     return ListNode(value)
   end
@@ -31,13 +31,13 @@ function listAppendNode(node, count, value) ->
   return node
 end
 
-function listPushBack(items, value) ->
+function listPushBack(items, value):
   items.head = listAppendNode(items.head, items.size, value)
   items.size = items.size + 1
   return items
 end
 
-function listGet(items, index) ->
+function listGet(items, index):
   when index < 0
     return ListResult()
   end
@@ -55,7 +55,7 @@ function listGet(items, index) ->
   return ListResult(1 == 1, node.value)
 end
 
-function listRemoveNode(node, index) ->
+function listRemoveNode(node, index):
   when index == 0
     return node.next
   end
@@ -63,7 +63,7 @@ function listRemoveNode(node, index) ->
   return node
 end
 
-function listRemoveAt(items, index) ->
+function listRemoveAt(items, index):
   var result = listGet(items, index)
   when result.found
     items.head = listRemoveNode(items.head, index)
@@ -72,7 +72,7 @@ function listRemoveAt(items, index) ->
   return items
 end
 
-function listPrint(items) ->
+function listPrint(items):
   var node = items.head
   for i in range(items.size)
     print node.value
@@ -81,6 +81,6 @@ function listPrint(items) ->
   return items.size
 end
 
-function listClear(items) ->
+function listClear(items):
   return List()
 end

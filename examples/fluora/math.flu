@@ -1,8 +1,6 @@
-function square(x) ->
-    return x * x
-end
+function square(x): x * x end
 
-function abs(n) ->
+function abs(n):
     var result = n
     when n < 0
         result = 0 - n
@@ -10,7 +8,7 @@ function abs(n) ->
     return result
 end
 
-function sqrt(x) ->
+function sqrt(x):
     var result = x
     when result == 0
         result = 0

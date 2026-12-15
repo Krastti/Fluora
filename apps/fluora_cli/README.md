@@ -23,7 +23,7 @@ cmake --build --preset cli
 .\build\cli\Interpreter\FluoraCpp.exe examples/fluora/main.flu
 ```
 
-Пример читает одну строку и выводит её обратно. Передайте путь к своей программе вместо `examples/fluora/main.flu`. Для MSVC используйте Developer PowerShell или терминал с настроенным окружением Visual Studio; для MinGW компилятор должен быть доступен через `PATH`.
+Пример вызывает функцию `printHello()` и выводит `Hello`. Передайте путь к своей программе вместо `examples/fluora/main.flu`. Для MSVC используйте Developer PowerShell или терминал с настроенным окружением Visual Studio; для MinGW компилятор должен быть доступен через `PATH`.
 
 ## Обновление команды `fluora`
 

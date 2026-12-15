@@ -4,12 +4,12 @@ const randomModulus = 4294967296
 
 var seed = 1
 
-function random() ->
+function random():
     global seed
     seed = (seed * randomMultiplier + randomIncrement) % randomModulus
     return seed
 end
 
-function randomRange(min, max) ->
+function randomRange(min, max):
     return min + random() % (max - min + 1)
 end
