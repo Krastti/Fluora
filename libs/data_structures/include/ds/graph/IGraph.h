@@ -11,6 +11,7 @@ struct Pair {
 };
 
 // TODO Переписать хранение ребер по-человечески.
+// TODO Использовать вместо Pair структуру Edge
 
 template<typename Vertex, typename Weight>
 class IGraph {
