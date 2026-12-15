@@ -75,7 +75,7 @@ TEST(InterpreterTests, ExecutesSpecificationExample) {
 
 TEST(InterpreterTests, ReturnsFromWhenWithoutExecutingFollowingStatements) {
   EXPECT_EQ(runProgram(
-      "function abs(x) ->\n"
+      "function abs(x):\n"
       "  when x < 0\n"
       "    return 0 - x\n"
       "    print \"unreachable\"\n"
@@ -89,7 +89,7 @@ TEST(InterpreterTests, ReturnsFromWhenWithoutExecutingFollowingStatements) {
 
 TEST(InterpreterTests, ReturnsFromNestedBranchesWithoutFinalReturn) {
   EXPECT_EQ(runProgram(
-      "function choose(x) ->\n"
+      "function choose(x):\n"
       "  when x < 0\n"
       "    when x < 0 - 10\nreturn 1\notherwise\nreturn 2\nend\n"
       "    print \"unreachable\"\n"
@@ -101,7 +101,7 @@ TEST(InterpreterTests, ReturnsFromNestedBranchesWithoutFinalReturn) {
 
 TEST(InterpreterTests, ReturnsFromForBeforeNextIteration) {
   EXPECT_EQ(runProgram(
-      "function first() ->\n"
+      "function first():\n"
       "  for i in range(3)\n"
       "    print i\n"
       "    when i == 0\nreturn i\nend\n"
@@ -112,8 +112,8 @@ TEST(InterpreterTests, ReturnsFromForBeforeNextIteration) {
 
 TEST(InterpreterTests, ReturnsFromRepeatBeforeRecheckingCondition) {
   EXPECT_EQ(runProgram(
-      "function probe(x) ->\nprint x\nreturn x < 3\nend\n"
-      "function first() ->\n"
+      "function probe(x):\nprint x\nreturn x < 3\nend\n"
+      "function first():\n"
       "  remember i = 0\n"
       "  repeat while probe(i++)\n"
       "    when i == 1\nreturn 7\nend\n"
@@ -124,7 +124,7 @@ TEST(InterpreterTests, ReturnsFromRepeatBeforeRecheckingCondition) {
 
 TEST(InterpreterTests, EvaluatesConditionalReturnExpressionOnce) {
   EXPECT_EQ(runProgram(
-      "function first() ->\n"
+      "function first():\n"
       "  remember n = 0\n"
       "  when n == 0\nreturn ++n\nend\n"
       "  return 99\nend\n"
@@ -133,21 +133,59 @@ TEST(InterpreterTests, EvaluatesConditionalReturnExpressionOnce) {
 
 TEST(InterpreterTests, PreservesAllValueTypesThroughConditionalReturn) {
   EXPECT_EQ(runProgram(
-      "function identity(value) ->\nwhen 1 < 2\nreturn value\nend\nend\n"
+      "function identity(value):\nwhen 1 < 2\nreturn value\nend\nend\n"
       "print identity(2)\nprint identity(\"ready\")\nprint identity(2 < 3)"),
       "2.0\nready\ntrue\n");
 }
 
 TEST(InterpreterTests, IsolatesNestedAndRecursiveEarlyReturns) {
   EXPECT_EQ(runProgram(
-      "function sum(n) ->\n"
+      "function sum(n):\n"
       "  when n <= 0\nreturn 0\nend\n"
       "  return sum(n - 1) + n\nend\n"
-      "function outer(n) ->\n"
+      "function outer(n):\n"
       "  remember total = sum(n)\n"
       "  print \"continued\"\n"
       "  return total + 1\nend\n"
       "print outer(4)"), "continued\n11.0\n");
+}
+
+TEST(InterpreterTests, FinishesFunctionsWithAndWithoutEmptyReturn) {
+  EXPECT_EQ(runProgram(
+      "var value = 7\n"
+      "function report(value): print(value) end\n"
+      "function show(value):\n"
+      "  var local = value\n"
+      "  print(local)\n"
+      "  return\n"
+      "end\n"
+      "print \"start\"\nreport(1)\nshow(2)\nprint value\nvar local = 3\nprint local"),
+      "start\n1.0\n2.0\n7.0\n3.0\n");
+}
+
+TEST(InterpreterTests, DistinguishesStandaloneCallsFromReturnedCalls) {
+  EXPECT_EQ(runProgram(
+      "function square(x): x * x end\n"
+      "function show(x): print(square(x)) end\n"
+      "function report(x): show(x) end\n"
+      "function result(x): return square(x) end\n"
+      "report(3)\nprint result(4)"), "9.0\n16.0\n");
+  EXPECT_THROW(runProgram("function f(): 1 end\nfunction g(): f() end\nprint g()"), std::invalid_argument);
+}
+
+TEST(InterpreterTests, RejectsMissingValueOnlyAfterExecutingTheCallOnce) {
+  for (const char* body : {"print(1) end", "\nprint(1)\nreturn\nend"}) {
+    const auto program = parseProgram(std::string("function report(): ") + body + "\nvar x = report()");
+    std::ostringstream output;
+    try {
+      Interpreter{}.execute(program, output);
+      FAIL() << body;
+    } catch (const std::invalid_argument& error) {
+      EXPECT_NE(std::string(error.what()).find("не вернула значение: report"), std::string::npos);
+    }
+    EXPECT_EQ(output.str(), "1.0\n");
+  }
+  EXPECT_THROW(runProgram("function f(): return end\nfunction g(x): x end\ng(f())"), std::invalid_argument);
 }
 
 TEST(InterpreterTests, KeepsLegacyFunctionResultUnlessBodyReturnsExplicitly) {
@@ -156,7 +194,7 @@ TEST(InterpreterTests, KeepsLegacyFunctionResultUnlessBodyReturnsExplicitly) {
   };
   Array<UniquePtr<ast::Statement>> body;
   body.push_back(UniquePtr<ast::Statement>(new ast::Print(number("2"))));
-  auto program = parseProgram("function legacy() -> 3 end\nprint legacy()");
+  auto program = parseProgram("function legacy(): 3 end\nprint legacy()");
   program[0] = UniquePtr<ast::Statement>(
       new ast::Function("legacy", {}, number("3"), std::move(body)));
   Interpreter interpreter;
@@ -174,9 +212,9 @@ TEST(InterpreterTests, ReportsReturnFailuresAndRestoresNextExecution) {
     const char* source;
     const char* message;
   } cases[] = {
-    {"function missing(x) ->\nwhen x < 0\nreturn x\nend\nend\nprint missing(1)",
-     "функция завершилась без return: missing"},
-    {"function broken() ->\nprint 7\nreturn 1 / 0\nreturn 2\nend\nprint broken()",
+    {"function missing(x):\nwhen x < 0\nreturn x\nend\nend\nprint missing(1)",
+     "функция не вернула значение: missing"},
+    {"function broken():\nprint 7\nreturn 1 / 0\nreturn 2\nend\nprint broken()",
      "деление на ноль"}
   };
   for (const auto& [source, message] : cases) {
@@ -191,7 +229,7 @@ TEST(InterpreterTests, ReportsReturnFailuresAndRestoresNextExecution) {
     }
     const auto before = output.str();
     EXPECT_EQ(before, std::string(message) == "деление на ноль" ? "7.0\n" : "");
-    interpreter.execute(parseProgram("function good() ->\nreturn 3\nend\nprint good()"), output);
+    interpreter.execute(parseProgram("function good():\nreturn 3\nend\nprint good()"), output);
     EXPECT_EQ(output.str(), before + "3.0\n");
   }
 }
@@ -204,7 +242,7 @@ TEST(InterpreterTests, RejectsInvalidReturnNodesInManuallyBuiltAst) {
       ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new ast::NumberLiteral("1"))))));
   EXPECT_THROW(interpreter.execute(outside, output), std::invalid_argument);
 
-  auto program = parseProgram("function invalid() ->\nreturn 1\nend\nprint invalid()");
+  auto program = parseProgram("function invalid():\nreturn 1\nend\nprint invalid()");
   auto* function = dynamic_cast<ast::Function*>(program[0].get());
   ASSERT_NE(function, nullptr);
   function->body[0] = UniquePtr<ast::Statement>(new ast::Return({}));
@@ -311,9 +349,9 @@ TEST(EnvironmentTests, LimitsFunctionDepthAndUnwindsAllFrames) {
 
 TEST(InterpreterTests, EvaluatesFunctionCallsInExpressionsAndPreservesValueTypes) {
   EXPECT_EQ(runProgram(
-      "function subtract(a, b) -> a - b end\n"
-      "function identity(value) -> value end\n"
-      "function message() -> \"ready\" end\n"
+      "function subtract(a, b): a - b end\n"
+      "function identity(value): value end\n"
+      "function message(): \"ready\" end\n"
       "print subtract(identity(7), 3) * 2\n"
       "print identity(message())\n"
       "print identity(2 < 3)"), "8.0\nready\ntrue\n");
@@ -321,11 +359,11 @@ TEST(InterpreterTests, EvaluatesFunctionCallsInExpressionsAndPreservesValueTypes
 
 TEST(InterpreterTests, DiscardsOnlyStandaloneCallResultsAndKeepsSideEffects) {
   EXPECT_EQ(runProgram(
-      "function report(value) ->\n"
+      "function report(value):\n"
       "  print value\n"
       "  return value * 2\n"
       "end\n"
-      "function run(x) ->\n"
+      "function run(x):\n"
       "  report(x + 1)\n"
       "  return 0\n"
       "end\n"
@@ -335,8 +373,8 @@ TEST(InterpreterTests, DiscardsOnlyStandaloneCallResultsAndKeepsSideEffects) {
 
 TEST(InterpreterTests, ResolvesFunctionBodiesOnCallWithIsolatedParameters) {
   EXPECT_EQ(runProgram(
-      "function outer(x) -> read() + x end\n"
-      "function read() -> x end\n"
+      "function outer(x): read() + x end\n"
+      "function read(): x end\n"
       "remember x = 9\n"
       "print outer(2)\n"
       "print x"), "11.0\n9.0\n");
@@ -344,7 +382,7 @@ TEST(InterpreterTests, ResolvesFunctionBodiesOnCallWithIsolatedParameters) {
 
 TEST(InterpreterTests, EvaluatesRecursiveFactorialWithLocalVariables) {
   EXPECT_EQ(runProgram(
-      "function factorial(n) ->\n"
+      "function factorial(n):\n"
       "  remember result = 1\n"
       "  when n > 1\n"
       "    remember result = n * factorial(n - 1)\n"
@@ -359,7 +397,7 @@ TEST(InterpreterTests, EvaluatesRecursiveFactorialWithLocalVariables) {
 TEST(InterpreterTests, KeepsMultilineFunctionAssignmentsLocal) {
   EXPECT_EQ(runProgram(
       "remember result = 99\n"
-      "function increment(x) ->\n"
+      "function increment(x):\n"
       "  remember result = x + 1\n"
       "  return result\n"
       "end\n"
@@ -375,7 +413,7 @@ TEST(InterpreterTests, SkipsFunctionReturnAfterBodyErrorAndCanRunAgain) {
   Interpreter interpreter;
   std::ostringstream output;
   const auto program = parseProgram(
-      "function f(x) ->\n"
+      "function f(x):\n"
       "  print x\n"
       "  remember local = 5\n"
       "  print 1 / 0\n"
@@ -389,12 +427,12 @@ TEST(InterpreterTests, SkipsFunctionReturnAfterBodyErrorAndCanRunAgain) {
 
 TEST(InterpreterTests, EvaluatesCallArgumentsInCallerLoopScope) {
   EXPECT_EQ(runProgram(
-      "function identity(x) -> x end\n"
+      "function identity(x): x end\n"
       "for i in range(2)\n"
       "  print identity(i)\n"
       "end"), "0.0\n1.0\n");
   EXPECT_THROW(runProgram(
-      "function read() -> i end\n"
+      "function read(): i end\n"
       "for i in range(1)\n"
       "  print read()\n"
       "end"), std::invalid_argument);
@@ -406,13 +444,13 @@ TEST(InterpreterTests, ReportsFunctionErrorsAndEvaluatesArgumentsLeftToRight) {
     const char* expected;
   } cases[] = {
     {"missing()", "неизвестная функция: missing"},
-    {"function id(x) -> x end\nid()", "неверное число аргументов: id"},
-    {"print later(1 / 0)\nfunction later(x) -> x end", "неизвестная функция: later"},
-    {"function id(x) -> x end\nprint id(1 / 0, 2)", "неверное число аргументов: id"},
-    {"function id(x) -> x end\nprint id()", "неверное число аргументов: id"},
-    {"function f() -> 1 end\nfunction f() -> 2 end", "повторное объявление функции: f"},
-    {"function f(x, y) -> x end\nprint f(leftMissing, rightMissing)", "неизвестная переменная: leftMissing"},
-    {"function f() -> f() end\nprint f()", "превышена глубина вызовов функций"}
+    {"function id(x): x end\nid()", "неверное число аргументов: id"},
+    {"print later(1 / 0)\nfunction later(x): x end", "неизвестная функция: later"},
+    {"function id(x): x end\nprint id(1 / 0, 2)", "неверное число аргументов: id"},
+    {"function id(x): x end\nprint id()", "неверное число аргументов: id"},
+    {"function f(): 1 end\nfunction f(): 2 end", "повторное объявление функции: f"},
+    {"function f(x, y): x end\nprint f(leftMissing, rightMissing)", "неизвестная переменная: leftMissing"},
+    {"function f(): return f() end\nprint f()", "превышена глубина вызовов функций"}
   };
   for (const auto& [source, expected] : cases) {
     try {
@@ -427,13 +465,13 @@ TEST(InterpreterTests, ReportsFunctionErrorsAndEvaluatesArgumentsLeftToRight) {
 TEST(InterpreterTests, ClearsFunctionDeclarationsAfterSuccessAndFailure) {
   Interpreter interpreter;
   std::ostringstream output;
-  interpreter.execute(parseProgram("function f() -> 1 end"), output);
+  interpreter.execute(parseProgram("function f(): 1 end"), output);
   EXPECT_THROW(interpreter.execute(parseProgram("print f()"), output), std::invalid_argument);
 
   EXPECT_THROW(interpreter.execute(parseProgram(
-      "function f(x) -> x / 0 end\nprint f(2)"), output), std::invalid_argument);
+      "function f(x): x / 0 end\nprint f(2)"), output), std::invalid_argument);
   EXPECT_THROW(interpreter.execute(parseProgram("print f()"), output), std::invalid_argument);
-  interpreter.execute(parseProgram("function f(x) -> x end\nprint f(7)"), output);
+  interpreter.execute(parseProgram("function f(x): x end\nprint f(7)"), output);
   EXPECT_EQ(output.str(), "7.0\n");
 }
 
@@ -544,7 +582,7 @@ TEST(InterpreterTests, AccumulatorPreservesIndexedProductErrorsAndTheirOrder) {
 TEST(InterpreterTests, UsesExistingFunctionScopeRulesForNumericUpdates) {
   EXPECT_EQ(runProgram(
       "remember x = 4.5\n"
-      "function update() ->\n"
+      "function update():\n"
       "  x += 0.5\n"
       "  return --x\n"
       "end\n"
@@ -712,7 +750,7 @@ TEST(InterpreterTests, BalancesObserverEventsAndCleansScopesAfterEarlyReturn) {
   std::ostringstream output;
   interpreter.execute(parseProgram(
       "remember i = 42\n"
-      "function first() ->\n"
+      "function first():\n"
       "  remember local = 9\n"
       "  for i in range(2)\n"
       "    when i == 0\nreturn i + local\nend\n"
@@ -1013,14 +1051,14 @@ TEST(InterpreterTests, EvaluatesSignedNumbersAndBinaryArithmetic) {
 
 TEST(InterpreterTests, PreservesUpdatesAlongsideSignedLiterals) {
   EXPECT_EQ(runProgram("remember x = -2\nprint x++\nprint x\nprint ++x\nprint --x\n"
-                       "function identity(n) -> n end\nprint identity(-3)"),
+                       "function identity(n): n end\nprint identity(-3)"),
             "-2.0\n-1.0\n0.0\n-1.0\n-3.0\n");
 }
 
 
 
 TEST(InterpreterTests, AcceptsNegativeFunctionArgumentsAndLoopBounds) {
-  EXPECT_EQ(runProgram("function identity(x) -> x end\nprint identity(-3.5)\n"
+  EXPECT_EQ(runProgram("function identity(x): x end\nprint identity(-3.5)\n"
                        "for i in range(-3)\nprint 123\nend\nprint identity(-2)"),
             "-3.5\n-2.0\n");
 }
@@ -1037,7 +1075,7 @@ TEST(InterpreterTests, ConcatenatesStringsWithEveryValueType) {
 
 TEST(InterpreterTests, ConcatenationPreservesGroupingAndEvaluationOrder) {
   EXPECT_EQ(runProgram(
-      "function identity(x) -> x end\n"
+      "function identity(x): x end\n"
       "print \"x\" + 1 + 2\nprint 1 + 2 + \"x\"\n"
       "print \"x\" + (1 + 2)\nprint \"x\" + 2 * 3\n"
       "print identity(\"x\") + identity(0.25)\n"
@@ -1231,7 +1269,7 @@ TEST(InterpreterTests, DeepCopiesNestedStructAssignmentsAndSelfAssignment) {
 TEST(InterpreterTests, PassesAndReturnsStructsByValue) {
   EXPECT_EQ(runProgram(
       "struct Point\nx\nend\n"
-      "function changed(p) ->\nremember p.x = 7\nreturn p\nend\n"
+      "function changed(p):\nremember p.x = 7\nreturn p\nend\n"
       "remember p = Point(1)\nremember q = changed(p)\nprint p.x\nprint q.x\n"
       "print changed(p).x"), "1.0\n7.0\n7.0\n");
 }
@@ -1246,7 +1284,7 @@ TEST(InterpreterTests, EvaluatesConstructorArgumentsOnceInOrder) {
 TEST(InterpreterTests, ResolvesFieldTargetAfterRhsChangesItsObject) {
   EXPECT_EQ(runProgram(
       "struct Box\nitem\nend\nremember p = Box(Box(1))\n"
-      "function change() ->\nremember p.item = Box(5)\nreturn 9\nend\n"
+      "function change():\nremember p.item = Box(5)\nreturn 9\nend\n"
       "remember p.item.item = change()\nprint p.item.item"), "9.0\n");
 }
 
@@ -1263,9 +1301,9 @@ TEST(InterpreterTests, ReportsInvalidStructOperationsExplicitly) {
 
 TEST(InterpreterTests, RejectsConflictingStructDeclarations) {
   for (const char* source : {"struct P\nend\nstruct P\nend",
-      "struct P\nend\nfunction P() ->\nreturn 1\nend",
-      "function P() ->\nreturn 1\nend\nstruct P\nend",
-      "struct readNumber\nend", "function readNumber() ->\nreturn 1\nend"}) {
+      "struct P\nend\nfunction P():\nreturn 1\nend",
+      "function P():\nreturn 1\nend\nstruct P\nend",
+      "struct readNumber\nend", "function readNumber():\nreturn 1\nend"}) {
     EXPECT_THROW(runProgram(source), std::invalid_argument) << source;
   }
   auto program = parseProgram("struct P\nx\nend");
@@ -1282,13 +1320,13 @@ TEST(InterpreterTests, ClearsStructRegistryAndFunctionScopesAfterRunsAndErrors) 
   std::ostringstream output;
   const auto good = parseProgram(
       "struct P\nx\nend\n"
-      "function make(x) -> P(x) end\n"
+      "function make(x): return P(x) end\n"
       "print make(1 + 2).x");
   interpreter.execute(good, output);
   interpreter.execute(good, output);
   EXPECT_EQ(output.str(), "3.0\n3.0\n");
   EXPECT_THROW(interpreter.execute(parseProgram("remember p = P(1)"), output), std::invalid_argument);
-  const auto bad = parseProgram("struct P\nx\nend\nfunction bad(p) ->\nreturn p.missing\nend\nprint bad(P(1))");
+  const auto bad = parseProgram("struct P\nx\nend\nfunction bad(p):\nreturn p.missing\nend\nprint bad(P(1))");
   EXPECT_THROW(interpreter.execute(bad, output), std::invalid_argument);
   EXPECT_THROW(interpreter.execute(parseProgram("print bad(1)"), output), std::invalid_argument);
   EXPECT_THROW(interpreter.execute(parseProgram("print make(1)"), output), std::invalid_argument);
@@ -1378,7 +1416,7 @@ TEST(InterpreterTests, RejectsUninitializedReadsAndIntermediateAssignmentPaths) 
 
 TEST(InterpreterTests, PreservesUninitializedFieldsInIndependentCopiesAndFunctionArguments) {
   const std::string program =
-      "struct Box\nitem\nend\nfunction changed(b) ->\nremember b.item = 7\nreturn b\nend\n"
+      "struct Box\nitem\nend\nfunction changed(b):\nremember b.item = 7\nreturn b\nend\n"
       "remember a = Box()\nremember b = a\nremember b.item = 9\n"
       "remember c = changed(a)\nprint b.item\nprint c.item\n";
   EXPECT_EQ(runProgram(program), "9.0\n7.0\n");
@@ -1388,7 +1426,7 @@ TEST(InterpreterTests, PreservesUninitializedFieldsInIndependentCopiesAndFunctio
 TEST(InterpreterTests, ReadsFieldsFromConstantsNestedObjectsAndTemporaries) {
   EXPECT_EQ(runProgram(
       "struct P\nx\nend\nstruct Q\np\nend\nconst q = Q(P(7))\n"
-      "function make() -> Q(P(9)) end\n"
+      "function make(): return Q(P(9)) end\n"
       "print q.p.x\nprint P(3).x\nprint make().p.x\n"
       "remember copy = q.p\nremember copy.x = 11\nprint q.p.x\nprint copy.x"),
       "7.0\n3.0\n9.0\n7.0\n11.0\n");

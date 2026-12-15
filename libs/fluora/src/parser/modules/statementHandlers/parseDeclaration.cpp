@@ -42,7 +42,9 @@ UniquePtr<ast::Statement> StatementParser::parseArrayDeclaration(const Token& na
   readStatementToken(context.position(), "Ожидалась ]");
   if (size.has_value() && context.at(context.position() + 1).type != TokenType::Equals) {
     context.moveTo(context.position() + 1);
-    requireStatementEnd();
+    if (!context.machine().inFunctionBody() || context.at(context.position()).type != TokenType::End) {
+      requireStatementEnd();
+    }
     return finish(UniquePtr<ast::Statement>(
       new ast::ArrayDeclaration(name.lexeme, std::move(size), {}, keyword == TokenType::Var)), context.position());
   }

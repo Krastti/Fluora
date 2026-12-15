@@ -42,6 +42,9 @@ private:
   // ExprVisitor возвращает void, поэтому результат посещения храним отдельно
   Optional<Value> lastValue;
 
+  // Инструкция может отбросить результат вызова, но его аргументам по-прежнему нужны значения
+  Optional<Value> evaluateExpression(const ast::Expr& expression, bool requireValue);
+
   const Value& lookupIdentifier(const ast::Identifier& node) const;
   const ScalarValue& lookupArrayElement(const ast::IndexAccess& node, std::size_t index) const;
   // Читает цепочку полей по ссылкам без промежуточных копий, результат другого выражения сохраняет в owner

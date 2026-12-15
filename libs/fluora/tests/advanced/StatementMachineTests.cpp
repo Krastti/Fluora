@@ -11,7 +11,7 @@
 
 TEST(StatementMachine, BuildsNestedBlocksAndKeepsOtherwiseWithNearestWhen) {
   const auto program = Parser::parse(Lexer::tokenize(
-    "function f(n) ->\n"
+    "function f(n):\n"
     "for i in range(n)\n"
     "when i > 0\n"
     "repeat while i < n\ncontinue\nend\n"
@@ -78,9 +78,9 @@ TEST(StatementMachine, ParsesDeepMixedBlocksWithoutRecursiveBlockCalls) {
 
 TEST(StatementMachine, RestoresFunctionAndLoopContextsAfterHeaderOrBodyFailure) {
   for (const std::string source : {
-      "function f() ->\nfor i in range(1)\nwhen 1 < 2\notherwise\notherwise\n",
-      "function f() ->\nrepeat while 1 < 2\nwhen\n",
-      "function f() ->\nrepeat while 1 < 2\nprint 1\n"}) {
+      "function f():\nfor i in range(1)\nwhen 1 < 2\notherwise\notherwise\n",
+      "function f():\nrepeat while 1 < 2\nwhen\n",
+      "function f():\nrepeat while 1 < 2\nprint 1\n"}) {
     SCOPED_TRACE(source);
     const auto tokens = Lexer::tokenize(source);
     ParseContext context(tokens);
@@ -118,7 +118,7 @@ TEST(StatementMachine, RequiresSeparatorsAndRejectsMismatchedBranches) {
       "when 1 < 2\notherwise\notherwise\nend",
       "when 1 < 2\nrepeat while 1 < 2\notherwise\nend\nend",
       "repeat while 1 < 2\nend print 1",
-      "when 1 < 2\nfunction f() -> 1 end\nend"}) {
+      "when 1 < 2\nfunction f(): 1 end\nend"}) {
     EXPECT_THROW(Parser::parse(Lexer::tokenize(source)), std::invalid_argument) << source;
   }
   EXPECT_NO_THROW(Parser::parse(Lexer::tokenize("when 1 < 2\notherwise\nend")));
@@ -130,7 +130,7 @@ TEST(StatementMachine, AcceptsTokenTransitionsAcrossDeclarationAndHeaderVariants
       "remember a[2]\nremember b[] = {}\nremember c[] = {1,2}\nremember d[2] = 3\na[0] = 4",
       "remember object.first.second = 1",
       "struct Point\n\nx\ny = 2\nz = 1 + 3\nend",
-      "function f(a,b,c) -> a + b + c end\nfunction g() ->\nglobal x\nreturn 1\nend",
+      "function f(a,b,c): a + b + c end\nfunction g():\nglobal x\nreturn 1\nend",
       "when 1 < 2\notherwise\nrepeat while 1 < 2\nfor i in range(2)\nbreak\nend\nend\nend"}) {
     EXPECT_NO_THROW(Parser::parse(Lexer::tokenize(source))) << source;
   }
@@ -154,10 +154,10 @@ TEST(StatementMachine, PreservesMessagesForInvalidSyntaxTransitions) {
       DiagnosticCase{"for i range(1)\nend", "Ожидалось in после имени переменной"},
       DiagnosticCase{"repeat 1 < 2\nend", "Ожидался while после repeat"},
       DiagnosticCase{"when 1 < 2", "Ожидался перевод строки после условия when"},
-      DiagnosticCase{"function f(a,) -> 1 end", "Ожидалось имя параметра функции"},
-      DiagnosticCase{"function f(a b) -> 1 end", "Ожидалась закрывающая скобка после списка параметров"},
-      DiagnosticCase{"function f() 1 end", "Ожидалась стрелка -> после списка параметров"},
-      DiagnosticCase{"function f() -> 1", "Ожидался end после выражения функции"},
+      DiagnosticCase{"function f(a,): 1 end", "Ожидалось имя параметра функции"},
+      DiagnosticCase{"function f(a b): 1 end", "Ожидалась закрывающая скобка после списка параметров"},
+      DiagnosticCase{"function f() 1 end", "Ожидалось двоеточие после списка параметров"},
+      DiagnosticCase{"function f(): 1", "Ожидался end после выражения функции"},
       DiagnosticCase{"struct P x\nend", "Ожидался перевод строки после имени структуры"},
       DiagnosticCase{"struct P\nx y\nend", "Ожидался перевод строки после имени поля"}}) {
     SCOPED_TRACE(test.source);
@@ -171,7 +171,7 @@ TEST(StatementMachine, PreservesMessagesForInvalidSyntaxTransitions) {
 }
 
 TEST(StatementMachine, ResetsSyntaxPhaseBeforeNextInstructionAfterFailure) {
-  const auto tokens = Lexer::tokenize("function f(x,) -> 1 end\nprint 9");
+  const auto tokens = Lexer::tokenize("function f(x,): 1 end\nprint 9");
   ParseContext context(tokens);
   ExpressionParser expressions(context);
   StatementParser statements(context, expressions);

@@ -11,15 +11,15 @@ enum class StatementState {
   WhenReady, RepeatCondition, RepeatReady,
   ForIn, ForRange, ForLeftParen, ForArgument, ForNewline, ForReady,
   FunctionLeftParen, FunctionParameters, FunctionParameter, FunctionAfterParameter,
-  FunctionArrow, FunctionResult, FunctionInlineEnd, FunctionReady,
+  FunctionColon, FunctionReady,
   StructNewline, StructFields, StructFieldEnd, StructFieldValue, StructReady
 };
 
 enum class StatementEvent {
   Declaration, Update, Print, Global, Return, LoopControl, When, Repeat,
-  For, Function, Struct, Otherwise, Close, Newline, Completed, Opened,
+  For, Function, Struct, Otherwise, Close, FunctionEnd, Newline, Completed, Opened,
   ConstantDeclaration, Name, Equals, LeftBracket, RightBracket,
   LeftBrace, RightBrace, Dot,
-  LeftParen, RightParen, Comma, While, In, Range, Arrow, PlusEquals, MinusEquals,
+  LeftParen, RightParen, Comma, While, In, Range, Colon, PlusEquals, MinusEquals,
   ExpressionParsed, InvalidToken
 };

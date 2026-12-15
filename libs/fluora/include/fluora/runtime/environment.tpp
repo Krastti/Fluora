@@ -37,7 +37,7 @@ Environment::Value Environment::withFunctionScope(
 }
 
 template<typename Run>
-Environment::Value Environment::withFunctionScope(
+auto Environment::withFunctionScope(
     const Array<std::string>& parameters, const Array<Value>& arguments,
     const Array<std::string>* slotNames, Run&& run) {
   if (parameters.size() != arguments.size()) {

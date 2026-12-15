@@ -43,7 +43,9 @@ Value callback(NativeCallContext& frame, const std::string& name, const Array<Va
   ast::Call node(name, {});
   if (context.observer) context.observer->enterExpression(node);
   try {
-    Value value = context.executeFunction(**found, args);
+    auto result = context.executeFunction(**found, args);
+    if (!result.has_value()) throw NativeError(7, "функция не вернула значение");
+    Value value = std::move(result.value());
     if (context.observer) context.observer->leaveCall(&value);
     return value;
   } catch (const std::exception& e) { context.leaveFailedCall(); throw NativeError(7, name + ": " + e.what()); }

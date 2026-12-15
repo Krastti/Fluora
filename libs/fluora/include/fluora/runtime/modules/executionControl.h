@@ -1,6 +1,7 @@
 #ifndef DATASTRUCTURES_EXECUTION_CONTROL_H
 #define DATASTRUCTURES_EXECUTION_CONTROL_H
 
+#include "ds/optional/Optional.h"
 #include "fluora/runtime/value.h"
 
 #include <stdexcept>
@@ -33,6 +34,11 @@ public:
     signal.emplace<Continue>();
   }
 
+  void signalReturn() {
+    requireNormal();
+    signal.emplace<Return>();
+  }
+
   void signalReturn(Value value) {
     requireNormal();
     signal.emplace<Return>(std::move(value));
@@ -46,9 +52,9 @@ public:
   }
 
   // Значение извлекается на границе функции; ошибка перемещения прерывает выполнение кадра
-  Value takeReturn() {
+  Optional<Value> takeReturn() {
     if (kind() != Kind::Return) throw std::logic_error("Ошибка управления: отсутствует return");
-    Value result = std::move(std::get<Return>(signal).value);
+    auto result = std::move(std::get<Return>(signal).value);
     signal.emplace<Normal>();
     return result;
   }
@@ -58,7 +64,8 @@ private:
   struct Break {};
   struct Continue {};
   struct Return {
-    Value value;
+    Optional<Value> value;
+    Return() = default;
     explicit Return(Value value) : value(std::move(value)) {}
   };
 

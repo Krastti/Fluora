@@ -84,7 +84,7 @@ TEST(MiniLangArrayRuntime, ResetsEnvironmentAndAllowsScalarReplacement) {
 
 TEST(MiniLangArrayRuntime, UsesLocalAndGlobalScopes) {
   EXPECT_EQ(run("remember a[] = {1}\n"
-                "function f() ->\n"
+                "function f():\n"
                 "global a\n"
                 "a[0] = 8\n"
                 "remember b[] = 2\n"
@@ -181,7 +181,7 @@ TEST(MiniLangArrayRuntime, ValidatesSizeWithoutInitializer) {
 }
 
 TEST(MiniLangArrayRuntime, AllowsDeclarationWithoutInitializerInsideBlock) {
-  EXPECT_EQ(run("function f() ->\n"
+  EXPECT_EQ(run("function f():\n"
                 "remember a[2]\n"
                 "return a[1]\n"
                 "end\n"

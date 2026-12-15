@@ -233,10 +233,10 @@ TEST_F(BasicRuntime, ExecutesSinglePrint) {
 }
 
 TEST_F(BasicRuntime, ExecutesFunctionDirectly) {
-  const auto program = Parser::parse(Lexer::tokenize("function f() -> 2 end"));
+  const auto program = Parser::parse(Lexer::tokenize("function f(): 2 end"));
   const auto* function = dynamic_cast<const ast::Function*>(program[0].get());
   ASSERT_NE(function, nullptr);
-  EXPECT_EQ(std::get<double>(statements.executeFunction(*function, {})), 2.0);
+  EXPECT_EQ(std::get<double>(statements.executeFunction(*function, {}).value()), 2.0);
 }
 
 TEST(BasicEvaluator, AddsNumbersAndFormatsResult) {

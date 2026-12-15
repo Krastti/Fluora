@@ -142,6 +142,7 @@ StatementParser::Machine StatementParser::makeStatementMachine() {
   transitions.addTransition(State::Otherwise, State::Body, Event::Newline);
   transitions.addTransition(State::Body, State::Body, Event::Newline);
   transitions.addTransition(State::Separator, State::Body, Event::Newline);
+  transitions.addTransition(State::Separator, State::Close, Event::FunctionEnd);
   configureTokenTransitions(transitions);
   return transitions;
 }
@@ -170,6 +171,10 @@ UniquePtr<ast::Statement> StatementParser::runMachine(const bool allowDeclaratio
     const TokenType type = context.at(context.position()).type;
     if (state != State::Start && type == TokenType::EndOfFile) {
       throw std::invalid_argument(std::string("Ожидался end для блока ") + frames.top().blockName());
+    }
+    if (state == State::Separator && type == TokenType::End && frames.top().kind == BlockKind::Function) {
+      advanceStatement(Event::FunctionEnd);
+      return true;
     }
     if (state == State::Separator) {
       readStatementToken(context.position(), "Ожидался перевод строки после инструкции в блоке");
@@ -200,11 +205,7 @@ UniquePtr<ast::Statement> StatementParser::runMachine(const bool allowDeclaratio
       case State::When: return {.statement = parseWhenHeader(), .opensBlock = true, .blockKind = BlockKind::When};
       case State::Repeat: return {.statement = parseRepeatWhileHeader(), .opensBlock = true, .blockKind = BlockKind::Repeat};
       case State::For: return {.statement = parseForHeader(), .opensBlock = true, .blockKind = BlockKind::For};
-      case State::Function: {
-        bool hasBody = false;
-        auto statement = parseFunctionHeader(hasBody);
-        return {.statement = std::move(statement), .opensBlock = hasBody, .blockKind = BlockKind::Function};
-      }
+      case State::Function: return {.statement = parseFunctionHeader(), .opensBlock = true, .blockKind = BlockKind::Function};
       default:
         throw std::logic_error("Неизвестное действие автомата инструкций");
     }

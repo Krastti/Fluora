@@ -1,5 +1,6 @@
 #include "fluora/parser/modules/StatementParser.h"
 #include "ds/hash_table/HashTable.h"
+#include "fluora/ast/expressions.h"
 
 #include <cstddef>
 #include <stdexcept>
@@ -11,8 +12,32 @@ UniquePtr<ast::Statement> StatementParser::parseFunction() {
   return runMachine(true);
 }
 
-// Блочная функция возвращается с пустым телом, которое заполнит общий драйвер
-UniquePtr<ast::Statement> StatementParser::parseFunctionHeader(bool& hasBody) {
+namespace {
+// После двоеточия выражение можно записать без return только на той же строке
+bool startsResult(const ParseContext& context, const std::size_t position) {
+  switch (context.at(position).type) {
+    case TokenType::Identifier:
+      // Присваивание полю или элементу массива тоже начинается с имени
+      for (std::size_t i = position + 1; i < context.tokens().size(); ++i) {
+        const auto type = context.at(i).type;
+        if (type == TokenType::Newline) return false;
+        if (type == TokenType::End) return true;
+        if (type == TokenType::Equals || type == TokenType::PlusEquals || type == TokenType::MinusEquals) return false;
+      }
+      return true;
+    case TokenType::Increment:
+    case TokenType::Decrement:
+    case TokenType::Number:
+    case TokenType::String:
+    case TokenType::Minus:
+    case TokenType::LeftParen:
+      return true;
+    default: return false;
+  }
+}
+}
+
+UniquePtr<ast::Statement> StatementParser::parseFunctionHeader() {
   const auto& tokens = context.tokens();
   const std::size_t position = context.position();
   const Token& name = readStatementToken(position + 1, "Ожидалось имя функции после function");
@@ -36,21 +61,22 @@ UniquePtr<ast::Statement> StatementParser::parseFunctionHeader(bool& hasBody) {
     }
   }
   readStatementToken(next, "Ожидалась закрывающая скобка после списка параметров");
-  readStatementToken(next + 1, "Ожидалась стрелка -> после списка параметров");
+  readStatementToken(next + 1, "Ожидалось двоеточие после списка параметров");
 
   next += 2;
-  if (next < tokens.size() && context.at(next).type == TokenType::Newline) {
-    readStatementToken(next, "Ожидался перевод строки после заголовка функции");
-    context.moveTo(next + 1);
-    hasBody = true;
-    return UniquePtr<ast::Statement>(
-      new ast::Function(name.lexeme, std::move(parameters), {}, {}));
-  }
-
   context.moveTo(next);
-  auto result = expressions.parseEquality();
-  advanceStatement(StatementEvent::ExpressionParsed);
-  readStatementToken(context.position(), "Ожидался end после выражения функции");
-  return finish(UniquePtr<ast::Statement>(
-      new ast::Function(name.lexeme, std::move(parameters), std::move(result))), context.position() + 1);
+  ast::ExpressionTree result;
+  Array<UniquePtr<ast::Statement>> body;
+  if (startsResult(context, next)) {
+    auto expression = expressions.parseEquality();
+    context.requireToken(context.position(), TokenType::End, "Ожидался end после выражения функции");
+    // Одиночный вызов выполняется как инструкция. Для возврата его значения нужен return
+    if (dynamic_cast<const ast::Call*>(expression.getRoot())) {
+      body.push_back(UniquePtr<ast::Statement>(new ast::UpdateStatement(std::move(expression))));
+    } else {
+      result = std::move(expression);
+    }
+  }
+  return UniquePtr<ast::Statement>(
+    new ast::Function(name.lexeme, std::move(parameters), std::move(result), std::move(body)));
 }

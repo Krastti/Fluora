@@ -33,7 +33,7 @@ TEST_P(StatementErrorBenchmarks, PreparedAstWithFreshContext) {
 INSTANTIATE_TEST_SUITE_P(Errors, StatementErrorBenchmarks, testing::ValuesIn(runtimeErrors), errorName);
 
 TEST(StatementControlBenchmarks, DirectFunctionRestoresCallerState) {
-  const auto ast = Parser::parse(Lexer::tokenize("function f(x) -> x + 1 end"));
+  const auto ast = Parser::parse(Lexer::tokenize("function f(x): x + 1 end"));
   const auto* function = dynamic_cast<const ast::Function*>(ast[0].get());
   ASSERT_NE(function, nullptr);
   Runtime runtime;
@@ -43,7 +43,7 @@ TEST(StatementControlBenchmarks, DirectFunctionRestoresCallerState) {
   Array<Value> arguments;
   arguments.push_back(2.0);
   Value result;
-  measure([&] { result = runtime.statements.executeFunction(*function, arguments); }, [&] {
+  measure([&] { result = runtime.statements.executeFunction(*function, arguments).value(); }, [&] {
     ASSERT_EQ(std::get<double>(result), 3.0);
     ASSERT_EQ(runtime.context.currentFrame, &caller);
     ASSERT_EQ(caller.control.kind(), ExecutionControl::Kind::Continue);

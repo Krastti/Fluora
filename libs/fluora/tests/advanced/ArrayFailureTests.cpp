@@ -50,7 +50,7 @@ TEST(MiniLangArrayFailure, RevalidatesTargetAfterRightHandSide) {
     Interpreter interpreter;
     std::ostringstream output;
     const std::string source = std::string("remember a[] = {1,2}\n"
-                                           "function change() ->\n"
+                                           "function change():\n"
                                            "global a\n") + replacement + "\nreturn 9\nend\na[1] = change()\nprint a";
     if (std::string(replacement) == "remember a[] = {4,5}") {
       interpreter.execute(parser.parse(Lexer::tokenize(source)), output);
@@ -66,7 +66,7 @@ TEST(MiniLangArrayFailure, RejectsExcessBeforeInitializerEffects) {
   Interpreter interpreter;
   std::ostringstream output;
   EXPECT_THROW(interpreter.execute(parser.parse(Lexer::tokenize(
-    "function effect() ->\nprint 99\nreturn 1\nend\nremember a[0] = effect()")), output), std::invalid_argument);
+    "function effect():\nprint 99\nreturn 1\nend\nremember a[0] = effect()")), output), std::invalid_argument);
   EXPECT_EQ(output.str(), "");
 }
 
@@ -106,8 +106,8 @@ TEST(MiniLangArrayFailure, FailedStringCopyKeepsOriginalElement) {
 
 TEST(MiniLangArrayFailure, RejectsWholeArraysAcrossLanguageBoundaries) {
   for (const auto* suffix : {"const b = a", "print \"x\" + a", "print a == a",
-      "when a\nprint 1\nend", "function f(x) -> x\nprint f(a)",
-      "function f() -> a\nprint f()", "function f() ->\nreturn a\nend\nprint f()",
+      "when a\nprint 1\nend", "function f(x): x end\nprint f(a)",
+      "function f(): a end\nprint f()", "function f():\nreturn a\nend\nprint f()",
       "struct S ->\nx\nend\nremember s = S(a)",
       "remember b[] = {a}", "a[0] += 1", "print a[0][0]"}) {
     SCOPED_TRACE(suffix);
@@ -122,7 +122,7 @@ TEST(MiniLangArrayFailure, ChecksConstantBeforeSizeEffects) {
   std::ostringstream output;
   EXPECT_THROW(Interpreter::execute(Parser::parse(Lexer::tokenize(
     "const a = 1\n"
-    "function size() ->\n"
+    "function size():\n"
     "print 99\n"
     "return 2\n"
     "end\n"
@@ -148,7 +148,7 @@ TEST(MiniLangArrayFailure, ResolvesCurrentArrayAfterIndexEffects) {
     for (const auto* operation : {"print a[index()]", "a[index()] = 9"}) {
       std::ostringstream output;
       const std::string source = std::string("remember a[] = {1,2}\n"
-                                             "function index() ->\n"
+                                             "function index():\n"
                                              "global a\n") + replacement + "\nprint 7\nreturn 1\nend\n" + operation;
       auto program = Parser::parse(Lexer::tokenize(source));
       if (std::string(replacement) == "remember a[] = {4,5}") {

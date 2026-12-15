@@ -123,13 +123,17 @@ TEST(ParserTests, RejectsMalformedCallArgumentLists) {
 }
 
 TEST(ParserTests, ParsesParameterlessFunctionDeclarationAndFollowingStatement) {
-  const auto program = parse("function f() -> g() end\nprint f()");
+  const auto program = parse("function f(): g() end\nprint f()");
   ASSERT_EQ(program.size(), 2u);
   const auto* function = dynamic_cast<const ast::Function*>(program[0].get());
   ASSERT_NE(function, nullptr);
   EXPECT_EQ(function->name, "f");
   EXPECT_EQ(function->parameters.size(), 0u);
-  const auto* call = dynamic_cast<const ast::Call*>(function->result.getRoot());
+  EXPECT_EQ(function->result.getRoot(), nullptr);
+  ASSERT_EQ(function->body.size(), 1u);
+  const auto* statement = dynamic_cast<const ast::UpdateStatement*>(function->body[0].get());
+  ASSERT_NE(statement, nullptr);
+  const auto* call = dynamic_cast<const ast::Call*>(statement->expression.getRoot());
   ASSERT_NE(call, nullptr);
   EXPECT_EQ(call->name, "g");
   EXPECT_NE(dynamic_cast<const ast::Print*>(program[1].get()), nullptr);
@@ -139,7 +143,7 @@ TEST(ParserTests, ParsesParameterlessFunctionDeclarationAndFollowingStatement) {
 
 TEST(ParserTests, StoresFinalReturnAsMultilineFunctionStatement) {
   const auto program = parse(
-      "function f(x) ->\r\n"
+      "function f(x):\r\n"
       "  remember y = x + 1\r\n"
       "  when y > 1\r\n"
       "    remember y = y * 2\r\n"
@@ -163,7 +167,7 @@ TEST(ParserTests, StoresFinalReturnAsMultilineFunctionStatement) {
 
 TEST(ParserTests, ParsesReturnInsideWhenAndFollowingReturn) {
   const auto program = parse(
-      "function abs(x) ->\n"
+      "function abs(x):\n"
       "when x < 0\nreturn 0 - x\nend\nreturn x\nend");
   ASSERT_EQ(program.size(), 1u);
   const auto* function = dynamic_cast<const ast::Function*>(program[0].get());
@@ -181,7 +185,7 @@ TEST(ParserTests, ParsesReturnInsideWhenAndFollowingReturn) {
 
 TEST(ParserTests, ParsesNestedReturningBranchesWithoutFinalReturn) {
   const auto program = parse(
-      "function choose(x) ->\n"
+      "function choose(x):\n"
       "when x < 0\n"
       "  when x < 0 - 10\nreturn 1\notherwise\nreturn 2\nend\n"
       "otherwise\nreturn 3\nend\nend\nprint choose(1)");
@@ -208,17 +212,18 @@ TEST(ParserTests, RejectsMalformedOrOutOfFunctionReturn) {
   for (const char* source : {
       "return 1",
       "when 1 > 2\nreturn 1\nend",
-      "function f() ->\nreturn\nend",
-      "function f() ->\nwhen 1 > 2\nreturn\nend\nreturn 1\nend",
-      "function f() ->\nreturn 1\nprint (\nend",
-      "function f() ->\nreturn 1 end",
-      "function f() ->\nreturn 1\n"}) {
+      "return",
+      "function f():\nreturn\nprint 1\nend",
+      "function f():\nwhen 1 > 2\nreturn\nend\nreturn 1\nend",
+      "function f():\nreturn 1\nprint (\nend",
+      "function f():\nreturn 1 print 2 end",
+      "function f():\nreturn 1\n"}) {
     EXPECT_THROW(parse(source), std::invalid_argument) << source;
   }
 }
 
 TEST(ParserTests, ParsesFunctionParametersInDeclarationOrder) {
-  const auto program = parse("function add(a, b) -> a + b end\nfunction same(b, a) -> a end");
+  const auto program = parse("function add(a, b): a + b end\nfunction same(b, a): a end");
   ASSERT_EQ(program.size(), 2u);
   const auto* function = dynamic_cast<const ast::Function*>(program[0].get());
   ASSERT_NE(function, nullptr);
@@ -233,7 +238,7 @@ TEST(ParserTests, ParsesFunctionParametersInDeclarationOrder) {
 
 TEST(ParserTests, ReportsRepeatedFunctionParameterName) {
   try {
-    parse("function f(a, b, a) -> a end");
+    parse("function f(a, b, a): a end");
     FAIL() << "Ожидалась ошибка повторного имени параметра";
   } catch (const std::invalid_argument& error) {
     EXPECT_STREQ(error.what(), "Повторяющееся имя параметра: a");
@@ -241,23 +246,23 @@ TEST(ParserTests, ReportsRepeatedFunctionParameterName) {
 }
 
 TEST(ParserTests, RejectsMalformedFunctionParameterLists) {
-  for (const char* source : {"function f(,a) -> a end", "function f(a,) -> a end",
-                             "function f(a,,b) -> a end", "function f(a b) -> a end",
-                             "function f(a + 1) -> a end", "function f(1) -> 1 end",
-                             "function f(print) -> 1 end"}) {
+  for (const char* source : {"function f(,a): a end", "function f(a,): a end",
+                             "function f(a,,b): a end", "function f(a b): a end",
+                             "function f(a + 1): a end", "function f(1): 1 end",
+                             "function f(print): 1 end"}) {
     EXPECT_THROW(parse(source), std::invalid_argument) << source;
   }
 }
 
 TEST(ParserTests, RejectsMalformedFunctionDeclarations) {
-  for (const char* source : {"function () -> 1 end", "function f( -> 1 end", "function f() 1 end",
-                             "function f() -> end", "function f() -> 1", "function f() -> 1 end print 2"}) {
+  for (const char* source : {"function (): 1 end", "function f(: 1 end", "function f() 1 end",
+                             "function f() -> 1 end", "function f() ->\nreturn 1\nend", "function f(): 1", "function f(): 1 end print 2"}) {
     EXPECT_THROW(parse(source), std::invalid_argument) << source;
   }
 }
 
 TEST(ParserTests, RejectsNestedFunctionDeclaration) {
-  EXPECT_THROW(parse("when 1 == 1\nfunction f() -> 1 end\nend"), std::invalid_argument);
+  EXPECT_THROW(parse("when 1 == 1\nfunction f(): 1 end\nend"), std::invalid_argument);
 }
 
 TEST(ParserTests, ParsesNestedWhenAndKeepsEachBranchAtItsOwnLevel) {
@@ -800,7 +805,7 @@ TEST(ParserTests, ParsesImportsAtEndOfFileInBothSourceKinds) {
 
 TEST(ParserTests, ParsesFilesWithoutImportsInBothSourceKinds) {
   for (const auto kind : {Parser::SourceKind::Main, Parser::SourceKind::Library}) {
-    for (const char* source : {"", "\n\r\n", "function f() -> 1 end\n"}) {
+    for (const char* source : {"", "\n\r\n", "function f(): 1 end\n"}) {
       const auto file = Parser::parseFile(Lexer::tokenize(source), kind);
       EXPECT_EQ(file.imports.size(), 0u);
       EXPECT_EQ(file.statements.size(), source[0] == 'f' ? 1u : 0u);
@@ -810,7 +815,7 @@ TEST(ParserTests, ParsesFilesWithoutImportsInBothSourceKinds) {
 
 TEST(ParserTests, ParsesLibraryImportsAndFunctionBodies) {
   const auto file = Parser::parseFile(Lexer::tokenize(
-    "using \"constants.flu\"\nfunction square(x) ->\n"
+    "using \"constants.flu\"\nfunction square(x):\n"
     "remember result = x * x\nprint result\nreturn result\nend"), Parser::SourceKind::Library);
   ASSERT_EQ(file.imports.size(), 1u);
   ASSERT_EQ(file.statements.size(), 1u);
@@ -825,11 +830,11 @@ TEST(ParserTests, RejectsInvalidImportArgumentsAndExtraTokens) {
 }
 
 TEST(ParserTests, RejectsImportsAfterStatementsAndInsideBlocks) {
-  for (const char* source : {"print 1\nusing \"a\"", "function f() -> 1 end\nusing \"a\"",
+  for (const char* source : {"print 1\nusing \"a\"", "function f(): 1 end\nusing \"a\"",
                              "when 1 == 1\nusing \"a\"\nend",
                              "repeat while 1 == 2\nusing \"a\"\nend",
                              "for i in range(1)\nusing \"a\"\nend",
-                             "function f() ->\nusing \"a\"\nreturn 1\nend"}) {
+                             "function f():\nusing \"a\"\nreturn 1\nend"}) {
     EXPECT_THROW(Parser::parseFile(Lexer::tokenize(source)), std::invalid_argument) << source;
   }
 }
@@ -837,7 +842,7 @@ TEST(ParserTests, RejectsImportsAfterStatementsAndInsideBlocks) {
 TEST(ParserTests, RejectsTopLevelInstructionsInLibraries) {
   for (const char* source : {"print 1", "global x", "x++", "x += 1",
                              "when 1 == 1\nend", "repeat while 1 == 2\nend",
-                             "for i in range(1)\nend", "function f() -> 1 end\nprint 1"}) {
+                             "for i in range(1)\nend", "function f(): 1 end\nprint 1"}) {
     EXPECT_THROW(Parser::parseFile(Lexer::tokenize(source), Parser::SourceKind::Library),
                  std::invalid_argument) << source;
   }

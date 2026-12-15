@@ -19,7 +19,7 @@ TEST_P(ParserBenchmarks, PreparedTokens) {
 INSTANTIATE_TEST_SUITE_P(Language, ParserBenchmarks, testing::ValuesIn(programs), caseName);
 
 TEST(ParserFacadeBenchmarks, MainAndLibraryImports) {
-  const auto tokens = Lexer::tokenize("using \"one.flu\"\nusing \"two.flu\"\nconst x = 1\nfunction f() -> x end\n");
+  const auto tokens = Lexer::tokenize("using \"one.flu\"\nusing \"two.flu\"\nconst x = 1\nfunction f(): x end\n");
   Parser::ParsedFile file;
   for (const auto kind : {Parser::SourceKind::Main, Parser::SourceKind::Library}) {
     measure([&] { file = Parser::parseFile(tokens, kind); }, [&] {
@@ -69,10 +69,10 @@ INSTANTIATE_TEST_SUITE_P(Errors, ParserErrorBenchmarks, testing::Values(
   ErrorCase{"BreakOutside", "break", ""},
   ErrorCase{"ContinueOutside", "continue", ""},
   ErrorCase{"ReturnOutside", "return 1", ""},
-  ErrorCase{"ReturnEmpty", "function f() ->\nreturn\nend", ""},
+  ErrorCase{"ReturnBeforeStatement", "function f():\nreturn\nprint 1\nend", ""},
   ErrorCase{"GlobalOutside", "global x", ""},
-  ErrorCase{"NestedFunction", "function f() ->\nfunction g() -> 1 end\nend", ""},
-  ErrorCase{"DuplicateParameter", "function f(x,x) -> x end", ""},
+  ErrorCase{"NestedFunction", "function f():\nfunction g(): 1 end\nend", ""},
+  ErrorCase{"DuplicateParameter", "function f(x,x): x end", ""},
   ErrorCase{"MissingArrow", "function f() 1 end", ""},
   ErrorCase{"DuplicateField", "struct P\nx\nx\nend", ""},
   ErrorCase{"StructArrayField", "struct P\nx[2]\nend", ""},

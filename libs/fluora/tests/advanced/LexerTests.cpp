@@ -29,11 +29,12 @@ TEST(LexerTests, RecognizesEveryOperatorAndParenthesis) {
 }
 
 TEST(LexerTests, RecognizesArrowOnlyWithAdjacentSymbols) {
-  const auto tokens = Lexer::tokenize("a->b - > >= -");
+  const auto tokens = Lexer::tokenize("a->b: - > >= -");
   const Token expected[] = {
     {TokenType::Identifier, "a"},
     {TokenType::Arrow, "->"},
     {TokenType::Identifier, "b"},
+    {TokenType::Colon, ":"},
     {TokenType::Minus, "-"},
     {TokenType::Greater, ">"},
     {TokenType::GreaterEqual, ">="},

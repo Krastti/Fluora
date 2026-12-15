@@ -1,6 +1,7 @@
 #ifndef DATASTRUCTURES_EXECUTION_CONTEXT_H
 #define DATASTRUCTURES_EXECUTION_CONTEXT_H
 
+#include "ds/optional/Optional.h"
 #include "ds/array/Array.h"
 #include "fluora/native/functions/nativeFunctionRegistry.h"
 #include "fluora/runtime/modules/executionControl.h"
@@ -64,7 +65,7 @@ struct ExecutionContext {
   RuntimeObserver* const observer;
 
   // Фасад связывает вызов функции из выражения с исполнением её тела
-  std::function<Value(const ast::Function&, const Array<Value>&)> executeFunction;
+  std::function<Optional<Value>(const ast::Function&, const Array<Value>&)> executeFunction;
 };
 
 }

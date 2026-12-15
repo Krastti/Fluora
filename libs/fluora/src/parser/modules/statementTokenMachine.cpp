@@ -21,7 +21,7 @@ Event classifySyntaxToken(const TokenType type) {
     case TokenType::While: return Event::While;
     case TokenType::In: return Event::In;
     case TokenType::Range: return Event::Range;
-    case TokenType::Arrow: return Event::Arrow;
+    case TokenType::Colon: return Event::Colon;
     case TokenType::PlusEquals: return Event::PlusEquals;
     case TokenType::MinusEquals: return Event::MinusEquals;
     case TokenType::Newline: return Event::Newline;
@@ -92,14 +92,11 @@ void StatementParser::configureTokenTransitions(Machine& transitions) {
   add(State::Function, State::FunctionLeftParen, Event::Name);
   add(State::FunctionLeftParen, State::FunctionParameters, Event::LeftParen);
   add(State::FunctionParameters, State::FunctionAfterParameter, Event::Name);
-  add(State::FunctionParameters, State::FunctionArrow, Event::RightParen);
+  add(State::FunctionParameters, State::FunctionColon, Event::RightParen);
   add(State::FunctionAfterParameter, State::FunctionParameter, Event::Comma);
   add(State::FunctionParameter, State::FunctionAfterParameter, Event::Name);
-  add(State::FunctionAfterParameter, State::FunctionArrow, Event::RightParen);
-  add(State::FunctionArrow, State::FunctionResult, Event::Arrow);
-  add(State::FunctionResult, State::FunctionReady, Event::Newline);
-  add(State::FunctionResult, State::FunctionInlineEnd, Event::ExpressionParsed);
-  add(State::FunctionInlineEnd, State::FunctionReady, Event::Close);
+  add(State::FunctionAfterParameter, State::FunctionColon, Event::RightParen);
+  add(State::FunctionColon, State::FunctionReady, Event::Colon);
 
   add(State::Struct, State::StructNewline, Event::Name);
   add(State::StructNewline, State::StructFields, Event::Newline);
@@ -113,7 +110,7 @@ void StatementParser::configureTokenTransitions(Machine& transitions) {
   for (const State ready : {State::DeclarationValue, State::DeclarationReady,
       State::ArrayAfterSize, State::ArrayInitializer, State::Update, State::UpdateTail,
       State::UpdateValue, State::Print, State::GlobalReady, State::Return,
-      State::LoopControl, State::FunctionReady, State::StructReady, State::Close}) {
+      State::LoopControl, State::StructReady, State::Close}) {
     add(ready, State::Separator, Event::Completed);
   }
   for (const State ready : {State::WhenReady, State::RepeatReady,

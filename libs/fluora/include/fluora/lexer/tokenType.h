@@ -46,6 +46,7 @@ enum class TokenType {
 
   Function,
   Arrow,
+  Colon,
   Comma,
   Return,
   Increment,

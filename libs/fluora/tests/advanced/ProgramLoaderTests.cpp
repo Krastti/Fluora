@@ -78,8 +78,8 @@ TEST_F(ProgramLoaderTests, LoadsOrdinaryAndEmptyProgramsWithoutContext) {
 }
 
 TEST_F(ProgramLoaderTests, LoadsNestedLibrariesRelativeToTheirFiles) {
-  write("lib/constants.flu", "function factor() -> 2 end");
-  write("lib/math.flu", "using \"constants.flu\"\r\nfunction square(x) -> x * x * factor() end");
+  write("lib/constants.flu", "function factor(): 2 end");
+  write("lib/math.flu", "using \"constants.flu\"\r\nfunction square(x): x * x * factor() end");
   const auto program = load("using \"lib/math.flu\"\nprint square(5)");
   ASSERT_EQ(program.statements.size(), 3u);
   const auto* first = dynamic_cast<const ast::Function*>(program.statements[0].get());
@@ -92,14 +92,14 @@ TEST_F(ProgramLoaderTests, LoadsNestedLibrariesRelativeToTheirFiles) {
 
 TEST_F(ProgramLoaderTests, UsesSuppliedMainTextAndSourceDirectory) {
   write("main.flu", "print 0");
-  write("math.flu", "function square(x) -> x * x end");
+  write("math.flu", "function square(x): x * x end");
   const auto program = ProgramLoader::load("using \"math.flu\"\nprint square(5)",
                                           LoadContext{.sourcePath = directory / "main.flu"});
   EXPECT_EQ(execute(program), "25.0\n");
 }
 
 TEST_F(ProgramLoaderTests, AcceptsAbsoluteImportsWithoutContext) {
-  write("math.flu", "function square(x) -> x * x end");
+  write("math.flu", "function square(x): x * x end");
   const auto program = ProgramLoader::load("using \"" + (directory / "math.flu").string() +
                                           "\"\nprint square(4)");
   EXPECT_EQ(execute(program), "16.0\n");
@@ -112,9 +112,9 @@ TEST_F(ProgramLoaderTests, RequiresContextForRelativeImports) {
 }
 
 TEST_F(ProgramLoaderTests, PreservesDirectiveOrderAndSkipsSharedDependencies) {
-  write("common.flu", "function common() -> 1 end");
-  write("a.flu", "using \"common.flu\"\nfunction a() -> common() end");
-  write("b.flu", "using \"common.flu\"\nfunction b() -> common() + 1 end");
+  write("common.flu", "function common(): 1 end");
+  write("a.flu", "using \"common.flu\"\nfunction a(): return common() end");
+  write("b.flu", "using \"common.flu\"\nfunction b(): common() + 1 end");
   const auto program = load("using \"a.flu\"\nusing \"b.flu\"\nprint a() + b()");
   ASSERT_EQ(program.statements.size(), 4u);
   const char* names[] = {"common", "a", "b"};
@@ -127,7 +127,7 @@ TEST_F(ProgramLoaderTests, PreservesDirectiveOrderAndSkipsSharedDependencies) {
 }
 
 TEST_F(ProgramLoaderTests, CanonicalizesAlternatePathsAndSymbolicLinks) {
-  write("lib/my math.flu", "function square(x) -> x * x end");
+  write("lib/my math.flu", "function square(x): x * x end");
   std::error_code error;
   fs::create_symlink(directory / "lib/my math.flu", directory / "alias.flu", error);
   if (error) GTEST_SKIP() << error.message();
@@ -170,7 +170,7 @@ TEST_F(ProgramLoaderTests, ReportsMissingFilesAndDirectoriesWithImportChain) {
 }
 
 TEST_F(ProgramLoaderTests, ReportsUnreadableLibrary) {
-  write("private.flu", "function f() -> 1 end");
+  write("private.flu", "function f(): 1 end");
   const auto path = directory / "private.flu";
   fs::permissions(path, fs::perms::none);
   std::ifstream probe(path);
@@ -189,7 +189,7 @@ TEST_F(ProgramLoaderTests, RejectsNullBytesInPaths) {
 
 TEST_F(ProgramLoaderTests, ReportsLexicalAndSyntaxErrorsInLibraries) {
   write("a.flu", "using \"b.flu\"");
-  write("b.flu", "function f() -> 1. end");
+  write("b.flu", "function f(): 1. end");
   auto message = errorFor("using \"a.flu\"");
   EXPECT_NE(message.find("Ошибка лексического анализа"), std::string::npos);
   EXPECT_NE(message.find((directory / "b.flu").string()), std::string::npos);
@@ -201,26 +201,26 @@ TEST_F(ProgramLoaderTests, ReportsLexicalAndSyntaxErrorsInLibraries) {
 }
 
 TEST_F(ProgramLoaderTests, KeepsDuplicateDeclarationsForRuntimeValidation) {
-  write("a.flu", "function f() -> 1 end");
-  write("b.flu", "function f() -> 2 end");
+  write("a.flu", "function f(): 1 end");
+  write("b.flu", "function f(): 2 end");
   const auto program = load("using \"a.flu\"\nusing \"b.flu\"\nprint f()");
   EXPECT_THROW(execute(program), std::invalid_argument);
 }
 
 TEST_F(ProgramLoaderTests, ReloadsFilesAfterSuccessAndFailure) {
-  write("a.flu", "function f() -> 1 end");
+  write("a.flu", "function f(): 1 end");
   auto first = load("using \"a.flu\"\nprint f()");
-  write("a.flu", "function f() -> 2 end");
+  write("a.flu", "function f(): 2 end");
   EXPECT_EQ(execute(first), "1.0\n");
   EXPECT_EQ(execute(load("using \"a.flu\"\nprint f()")), "2.0\n");
-  write("a.flu", "function f() -> end");
+  write("a.flu", "function f(): return + end");
   EXPECT_THROW(load("using \"a.flu\""), std::runtime_error);
-  write("a.flu", "function f() -> 3 end");
+  write("a.flu", "function f(): 3 end");
   EXPECT_EQ(execute(load("using \"a.flu\"\nprint f()")), "3.0\n");
 }
 
 TEST_F(ProgramLoaderTests, ReloadsChangedTransitiveImportWithSameSizeAndTimestamp) {
-  write("lib/wrapper.flu", "using \"leaf.flu\"\nfunction answer() -> value end");
+  write("lib/wrapper.flu", "using \"leaf.flu\"\nfunction answer(): value end");
   write("lib/leaf.flu", "const value = 1");
   const auto leaf = directory / "lib" / "leaf.flu";
   const auto originalTimestamp = fs::last_write_time(leaf);
@@ -245,8 +245,8 @@ TEST_F(ProgramLoaderTests, ReloadsChangedTransitiveImportWithSameSizeAndTimestam
 }
 
 TEST_F(ProgramLoaderTests, ReleasesPartialProgramAndLoadedFilesOnFailure) {
-  write("good.flu", "function square(x) -> x * x end");
-  write("bad.flu", "function f() -> 1 end\nfunction broken() -> end");
+  write("good.flu", "function square(x): x * x end");
+  write("bad.flu", "function f(): 1 end\nfunction broken(): return + end");
   const std::string source = "using \"good.flu\"\nusing \"bad.flu\"\nprint 1";
   // Общие таблицы лексера и парсера живут дольше одной загрузки.
   (void)load("");
@@ -262,7 +262,7 @@ TEST_F(ProgramLoaderTests, ReleasesPartialProgramAndLoadedFilesOnFailure) {
 }
 
 TEST_F(ProgramLoaderTests, ReleasesPreparedProgramAfterSuccess) {
-  write("a.flu", "function f() -> 1 end");
+  write("a.flu", "function f(): 1 end");
   const std::string source = "using \"a.flu\"\nprint f()";
   // Общие таблицы лексера и парсера живут дольше одной загрузки.
   (void)load("");
@@ -278,7 +278,7 @@ TEST_F(ProgramLoaderTests, LoadsEmptyLibrariesAndLongDependencyChains) {
   write("empty.flu", "\n\r\n");
   EXPECT_EQ(load("using \"empty.flu\"").statements.size(), 0u);
   for (int i = 0; i < 150; ++i) {
-    const auto source = i == 149 ? "function f() -> 7 end" :
+    const auto source = i == 149 ? "function f(): 7 end" :
       "using \"" + std::to_string(i + 1) + ".flu\"";
     write(std::to_string(i) + ".flu", source);
   }

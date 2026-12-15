@@ -50,8 +50,8 @@ void StatementExecutor::executeStatement(const ast::Statement& statement) {
   if (context.observer) context.observer->leaveCall(nullptr);
 }
 
-Value StatementExecutor::executeFunction(const ast::Function& function, const Array<Value>& arguments) {
-  return context.environment.withFunctionScope(function.parameters, arguments, &function.localSlotNames, [&]() -> Value {
+Optional<Value> StatementExecutor::executeFunction(const ast::Function& function, const Array<Value>& arguments) {
+  return context.environment.withFunctionScope(function.parameters, arguments, &function.localSlotNames, [&]() -> Optional<Value> {
     ExecutionFrame functionFrame{ExecutionFrame::Kind::Function};
 
     // Охранник восстанавливает указатель до разрушения локального кадра при любом выходе
@@ -69,9 +69,9 @@ Value StatementExecutor::executeFunction(const ast::Function& function, const Ar
       throw std::invalid_argument("Ошибка выполнения: управление циклом вне цикла функции: " + function.name);
     }
 
-    if (const auto* result = function.result.getRoot()) return expressions.evaluate(*result);
+    if (const auto* result = function.result.getRoot()) return Optional<Value>(expressions.evaluate(*result));
 
-    throw std::invalid_argument("Ошибка выполнения: функция завершилась без return: " + function.name);
+    return {};
   });
 }
 
@@ -209,7 +209,10 @@ void StatementExecutor::visit(const ast::Print& node) {
 void StatementExecutor::visit(const ast::Return& node) {
   if (context.currentFrame->kind != ExecutionFrame::Kind::Function) throw std::invalid_argument("Ошибка выполнения: return вне вызова функции");
   const auto* expression = node.expression.getRoot();
-  if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует выражение return");
+  if (!expression) {
+    context.currentFrame->control.signalReturn();
+    return;
+  }
   // Вычисление может вызвать другую функцию, поэтому записываем результат после его завершения
   Value result = expressions.evaluate(*expression);
   rejectArray(result);

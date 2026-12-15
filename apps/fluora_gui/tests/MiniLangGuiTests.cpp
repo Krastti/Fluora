@@ -113,7 +113,7 @@ protected:
 };
 
 TEST_F(MiniLangGuiTests, OpenFileUsesItsDirectoryAndEditedText) {
-  write("math.flu", "function square(x) -> x * x end");
+  write("math.flu", "function square(x): x * x end");
   write("main.flu", "using \"math.flu\"\nprint square(5)");
   MiniLangWindow window;
   open(window);
@@ -123,14 +123,14 @@ TEST_F(MiniLangGuiTests, OpenFileUsesItsDirectoryAndEditedText) {
   editor(window)->setPlainText("using \"math.flu\"\nprint square(6)");
   click(window, "Запустить");
   EXPECT_EQ(output(window)->toPlainText(), "36.0\n");
-  write("math.flu", "function square(x) -> x * x + 1 end");
+  write("math.flu", "function square(x): x * x + 1 end");
   click(window, "Запустить");
   EXPECT_EQ(output(window)->toPlainText(), "37.0\n");
   screenshot(window, "fluora-using");
 }
 
 TEST_F(MiniLangGuiTests, UnsavedTextChoosesAndRemembersBaseDirectory) {
-  write("math.flu", "function square(x) -> x * x end");
+  write("math.flu", "function square(x): x * x end");
   MiniLangWindow window;
   editor(window)->setPlainText("using \"math.flu\"\nprint square(5)");
   dialogAction([&] { click(window, "Запустить"); }, directory.path());
@@ -151,7 +151,7 @@ TEST_F(MiniLangGuiTests, CancelDirectoryChoiceCancelsNormalAndSteppedRuns) {
 }
 
 TEST_F(MiniLangGuiTests, AbsoluteImportsWorkWithoutDirectoryChoice) {
-  write("math.flu", "function square(x) -> x * x end");
+  write("math.flu", "function square(x): x * x end");
   MiniLangWindow window;
   editor(window)->setPlainText("using \"" + directory.filePath("math.flu") + "\"\nprint square(5)");
   click(window, "Запустить");
@@ -181,7 +181,7 @@ TEST_F(MiniLangGuiTests, DependencyFailurePreservesTokensAndPreventsExecution) {
 
 TEST_F(MiniLangGuiTests, StepsIntoLibraryFunctionAndKeepsAstAfterCompletion) {
   write("main.flu", "using \"math.flu\"\nprint square(5)");
-  write("math.flu", "function square(x) -> x * x end");
+  write("math.flu", "function square(x): x * x end");
   MiniLangWindow window;
   open(window);
   click(window, "Пошагово");
@@ -234,7 +234,7 @@ TEST_F(MiniLangGuiTests, DisplaysAndStepsThroughSignedNumberLiterals) {
 
 TEST_F(MiniLangGuiTests, StopAndCloseWhileSteppingReleaseWorker) {
   write("main.flu", "using \"math.flu\"\nprint square(5)");
-  write("math.flu", "function square(x) -> x * x end");
+  write("math.flu", "function square(x): x * x end");
   MiniLangWindow window;
   open(window);
   click(window, "Пошагово");

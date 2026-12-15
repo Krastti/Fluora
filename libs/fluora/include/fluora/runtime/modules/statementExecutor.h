@@ -2,6 +2,7 @@
 #ifndef DATASTRUCTURES_STATEMENT_EXECUTOR_H
 #define DATASTRUCTURES_STATEMENT_EXECUTOR_H
 
+#include "ds/optional/Optional.h"
 #include "ds/array/Array.h"
 #include "smart_pointers/UniquePtr.h"
 #include "fluora/ast/visitors.h"
@@ -21,7 +22,7 @@ public:
   StatementExecutor(ExecutionContext& context, ExpressionEvaluator& expressions);
 
   void executeStatements(const Array<UniquePtr<ast::Statement>>& statements);
-  Value executeFunction(const ast::Function& function, const Array<Value>& arguments);
+  Optional<Value> executeFunction(const ast::Function& function, const Array<Value>& arguments);
 
 private:
   ExecutionContext& context;

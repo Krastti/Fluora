@@ -54,7 +54,7 @@ public:
   Value withFunctionScope(const Array<std::string>& parameters, const Array<Value>& arguments, Run&& run);
 
   template<typename Run>
-  Value withFunctionScope(const Array<std::string>& parameters, const Array<Value>& arguments,
+  auto withFunctionScope(const Array<std::string>& parameters, const Array<Value>& arguments,
                           const Array<std::string>* slotNames, Run&& run);
 
 private:
