@@ -319,6 +319,20 @@ TEST(InterpreterTests, EvaluatesFunctionCallsInExpressionsAndPreservesValueTypes
       "print identity(2 < 3)"), "8.0\nready\ntrue\n");
 }
 
+TEST(InterpreterTests, DiscardsOnlyStandaloneCallResultsAndKeepsSideEffects) {
+  EXPECT_EQ(runProgram(
+      "function report(value) ->\n"
+      "  print value\n"
+      "  return value * 2\n"
+      "end\n"
+      "function run(x) ->\n"
+      "  report(x + 1)\n"
+      "  return 0\n"
+      "end\n"
+      "run(4)\n"
+      "print report(3)"), "5.0\n3.0\n6.0\n");
+}
+
 TEST(InterpreterTests, ResolvesFunctionBodiesOnCallWithIsolatedParameters) {
   EXPECT_EQ(runProgram(
       "function outer(x) -> read() + x end\n"
@@ -391,6 +405,8 @@ TEST(InterpreterTests, ReportsFunctionErrorsAndEvaluatesArgumentsLeftToRight) {
     const char* source;
     const char* expected;
   } cases[] = {
+    {"missing()", "неизвестная функция: missing"},
+    {"function id(x) -> x end\nid()", "неверное число аргументов: id"},
     {"print later(1 / 0)\nfunction later(x) -> x end", "неизвестная функция: later"},
     {"function id(x) -> x end\nprint id(1 / 0, 2)", "неверное число аргументов: id"},
     {"function id(x) -> x end\nprint id()", "неверное число аргументов: id"},

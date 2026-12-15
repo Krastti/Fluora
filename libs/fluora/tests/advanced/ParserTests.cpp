@@ -103,6 +103,19 @@ TEST(ParserTests, ParsesCallArgumentsAsExpressionsInOrder) {
   EXPECT_EQ(number->lexeme, "5");
 }
 
+TEST(ParserTests, ParsesStandaloneCallsAndRejectsTrailingOperators) {
+  for (const char* source : {"f()", "f(2 + 3)"}) {
+    const auto program = parse(source);
+    ASSERT_EQ(program.size(), 1u);
+    const auto* statement = dynamic_cast<const ast::UpdateStatement*>(program[0].get());
+    ASSERT_NE(statement, nullptr);
+    const auto* call = dynamic_cast<const ast::Call*>(statement->expression.getRoot());
+    ASSERT_NE(call, nullptr);
+    EXPECT_EQ(call->name, "f");
+  }
+  EXPECT_THROW(parse("f() + 1"), std::invalid_argument);
+}
+
 TEST(ParserTests, RejectsMalformedCallArgumentLists) {
   for (const char* source : {"print f(,1)", "print f(1,)", "print f(1,,2)", "print f(1 2)"}) {
     EXPECT_THROW(parse(source), std::invalid_argument) << source;
