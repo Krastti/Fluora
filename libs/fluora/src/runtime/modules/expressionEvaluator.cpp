@@ -27,6 +27,68 @@
 namespace fluora {
 
 namespace {
+struct ArrayPath {
+  std::size_t first;
+  Array<std::size_t> remaining;
+};
+
+auto& arrayElementAt(auto& root, const ArrayPath& path) {
+  auto* array = std::get_if<ArrayValue>(&root);
+  auto index = path.first;
+  for (std::size_t level = 0; ; ++level) {
+    if (!array) throw EvaluationError("Ошибка выполнения: ожидался массив");
+    if (index >= array->elements.size()) throw EvaluationError("Ошибка выполнения: индекс вне массива");
+    auto& element = array->elements[index];
+    if (level == path.remaining.size()) return element;
+    array = std::get_if<ArrayValue>(&element);
+    index = path.remaining[level];
+  }
+}
+
+// Не держим ссылки на элементы при вычислении следующего индекса: вызов может заменить массив
+ArrayPath evaluateIndices(ExpressionEvaluator& evaluator, const auto& root, const ast::Expr& first,
+                          const Array<ast::ExpressionTree>& remaining) {
+  ArrayPath path{arrayPosition(evaluator.evaluate(first)), {}};
+  for (const auto& index : remaining) {
+    if (!std::holds_alternative<ArrayValue>(arrayElementAt(root(), path))) {
+      throw EvaluationError("Ошибка выполнения: ожидался массив");
+    }
+    path.remaining.push_back(arrayPosition(evaluator.evaluate(*index.getRoot())));
+  }
+  return path;
+}
+
+std::string formatArray(const ArrayValue& array) {
+  std::string result = "{";
+  for (std::size_t i = 0; i < array.elements.size(); ++i) {
+    if (i > 0) result += ", ";
+    if (const auto* text = std::get_if<std::string>(&array.elements[i])) {
+      result += '"';
+      for (const unsigned char c : *text) {
+        switch (c) {
+          case '\\': result += "\\\\"; break;
+          case '"': result += "\\\""; break;
+          case '\n': result += "\\n"; break;
+          case '\r': result += "\\r"; break;
+          case '\t': result += "\\t"; break;
+          default:
+            if (c < 32 || c == 127) {
+              result += "\\u00";
+              result += "0123456789ABCDEF"[c >> 4];
+              result += "0123456789ABCDEF"[c & 15];
+            } else result += static_cast<char>(c);
+        }
+      }
+      result += '"';
+    } else if (const auto* child = std::get_if<ArrayValue>(&array.elements[i])) {
+      result += formatArray(*child);
+    } else {
+      result += ExpressionEvaluator::formatValue(elementValue(array.elements[i]));
+    }
+  }
+  return result + "}";
+}
+
 double numericAccumulatorOperand(const Value& operand) {
   const auto* number = std::get_if<double>(&operand);
   if (!number) throw EvaluationError("Ошибка выполнения: составное присваивание ожидает число");
@@ -120,7 +182,7 @@ double ExpressionEvaluator::evaluateNumericAccumulatorOperand(const ast::Expr& e
           if (operandKind == typeid(ast::IndexAccess)) {
             const auto* array = static_cast<const ast::IndexAccess*>(operand);
             const auto* index = array->index();
-            if (index && typeid(*index) == typeid(ast::Identifier)) {
+            if (array->additionalIndices.size() == 0 && index && typeid(*index) == typeid(ast::Identifier)) {
               return {static_cast<const ast::Identifier*>(index), array};
             }
           }
@@ -132,7 +194,8 @@ double ExpressionEvaluator::evaluateNumericAccumulatorOperand(const ast::Expr& e
           const auto read = [this](const SimpleRead& operand) {
             const auto& value = lookupIdentifier(*operand.identifier);
             return operand.array
-                ? std::get_if<double>(&lookupArrayElement(*operand.array, arrayPosition(value)))
+                ? std::get_if<double>(&arrayElementAt(context.environment.lookup(operand.array->variable,
+                    operand.array->localSlot), {arrayPosition(value), {}}))
                 : std::get_if<double>(&value);
           };
           // Не проверяем тип слева до чтения справа: правый операнд может сообщить свою ошибку.
@@ -220,32 +283,7 @@ std::string ExpressionEvaluator::formatValue(const Value& value) {
   }
   if (const auto* boolean = std::get_if<bool>(&value)) return *boolean ? "true" : "false";
   if (const auto* text = std::get_if<std::string>(&value)) return *text;
-  if (const auto* array = std::get_if<ArrayValue>(&value)) {
-    std::string result = "{";
-    for (std::size_t i = 0; i < array->elements.size(); ++i) {
-      if (i > 0) result += ", ";
-      if (const auto* text = std::get_if<std::string>(&array->elements[i])) {
-        result += '"';
-        for (const unsigned char c : *text) {
-          switch (c) {
-            case '\\': result += "\\\\"; break;
-            case '"': result += "\\\""; break;
-            case '\n': result += "\\n"; break;
-            case '\r': result += "\\r"; break;
-            case '\t': result += "\\t"; break;
-            default:
-              if (c < 32 || c == 127) {
-                result += "\\u00";
-                result += "0123456789ABCDEF"[c >> 4];
-                result += "0123456789ABCDEF"[c & 15];
-              } else result += static_cast<char>(c);
-          }
-        }
-        result += '"';
-      } else result += formatValue(fromScalar(array->elements[i]));
-    }
-    return result + "}";
-  }
+  if (const auto* array = std::get_if<ArrayValue>(&value)) return formatArray(*array);
   if (std::holds_alternative<ResourceValue>(value)) throw EvaluationError("Ошибка выполнения: вывод ресурса запрещён");
   throw EvaluationError("Ошибка выполнения: вывод структуры не поддерживается");
 }
@@ -326,16 +364,41 @@ void ExpressionEvaluator::visit(const ast::Identifier& node) {
   lastValue = lookupIdentifier(node);
 }
 
-const ScalarValue& ExpressionEvaluator::lookupArrayElement(const ast::IndexAccess& node, const std::size_t index) const {
-  const auto* array = std::get_if<ArrayValue>(&context.environment.lookup(node.variable, node.localSlot));
-  if (!array) throw EvaluationError("Ошибка выполнения: ожидался массив");
-  if (index >= array->elements.size()) throw EvaluationError("Ошибка выполнения: индекс вне массива");
-  return array->elements[index];
+ArrayElement ExpressionEvaluator::evaluateInitializer(const ast::ExpressionTree& tree) {
+  const auto& expression = *tree.getRoot();
+  auto value = evaluate(expression);
+  if (dynamic_cast<const ast::ArrayInitializer*>(&expression)) return std::get<ArrayValue>(std::move(value));
+  return scalarElement(value);
+}
+
+void ExpressionEvaluator::visit(const ast::ArrayInitializer& node) {
+  ArrayValue array;
+  for (const auto& element : node.elements) array.elements.push_back(evaluateInitializer(element));
+  lastValue = Value{std::move(array)};
 }
 
 void ExpressionEvaluator::visit(const ast::IndexAccess& node) {
-  const auto index = arrayPosition(evaluate(*node.index()));
-  lastValue = fromScalar(lookupArrayElement(node, index));
+  const auto root = [&]() -> const Value& { return context.environment.lookup(node.variable, node.localSlot); };
+  const auto path = evaluateIndices(*this, root, *node.index(), node.additionalIndices);
+  lastValue = elementValue(arrayElementAt(root(), path));
+}
+
+void ExpressionEvaluator::assignElement(const ast::IndexAssignment& node) {
+  const auto root = [&]() -> Value& { return context.environment.lookupMutable(node.variable, node.localSlot); };
+  (void)root();
+  const auto path = evaluateIndices(*this, root, *node.index.getRoot(), node.additionalIndices);
+  const auto target = [&]() -> ArrayElement& {
+    auto& element = arrayElementAt(root(), path);
+    if (std::holds_alternative<ArrayValue>(element)) {
+      throw EvaluationError("Ошибка выполнения: нельзя заменить вложенный массив");
+    }
+    return element;
+  };
+
+  target();
+  auto value = scalarElement(evaluate(*node.right.getRoot()));
+  // Правая часть могла заменить массив, поэтому ищем элемент заново по готовым индексам
+  target() = std::move(value);
 }
 
 void ExpressionEvaluator::visit(const ast::StringLiteral& node) {

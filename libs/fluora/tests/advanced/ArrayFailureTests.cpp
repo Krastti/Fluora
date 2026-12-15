@@ -22,7 +22,7 @@
 TEST(MiniLangArrayFailure, RejectsInvalidPrograms) {
   for (const auto* source : {
       "remember a[] = {1,}", "remember a[] = {1,,2}",
-      "remember a[] = {{1}}", "const a[] = 0",
+      "remember a[] = {{1}", "const a[] = 0",
       "remember a[-1] = {}", "remember a[1.5] = {}",
       "remember a[0] = 1", "remember a[1] = {1,2}",
       "remember a[] = {1}\nprint a[1]", "remember a[] = {1}\na[-1] = 2",

@@ -86,7 +86,17 @@ struct Update : Expr {
   void accept(ExprVisitor& visitor) const override;
 };
 
+struct ArrayInitializer : Expr {
+  Array<ExpressionTree> elements;
+
+  explicit ArrayInitializer(Array<ExpressionTree> elements);
+  ~ArrayInitializer() override;
+  void accept(ExprVisitor& visitor) const override;
+};
+
 struct IndexAccess : Expr {
+  Array<ExpressionTree> additionalIndices;
+  ~IndexAccess() override;
   std::string variable;
   mutable std::size_t localSlot = noLocalSlot;
 

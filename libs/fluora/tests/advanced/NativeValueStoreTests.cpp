@@ -95,3 +95,16 @@ TEST(NativeValueStoreTests, MeasuresStructContentAndChecksExactBudgetBoundary) {
   --store.limits.contentBytes;
   EXPECT_THROW((void)store.measure(value), NativeError);
 }
+
+TEST(NativeValueStoreTests, RejectsNestedArraysBeforePassingToPlugin) {
+  Harness h;
+  ArrayValue grid;
+  grid.elements.push_back(ArrayValue{});
+  try {
+    h.session.values.add(Value{grid}, *h.frame);
+    FAIL();
+  } catch (const NativeError& error) {
+    EXPECT_EQ(error.originalStatus, FLUORA_NATIVE_ARGUMENT);
+    EXPECT_NE(std::string(error.what()).find("плоские массивы"), std::string::npos);
+  }
+}

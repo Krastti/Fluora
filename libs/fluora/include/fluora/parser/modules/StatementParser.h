@@ -50,6 +50,7 @@ private:
   UniquePtr<ast::Statement> parseDeclaration();
   UniquePtr<ast::Statement> parseArrayDeclaration(const Token& name, TokenType keyword);
   Array<ast::ExpressionTree> parseArrayInitializer();
+  ast::ExpressionTree parseArrayElement();
   UniquePtr<ast::Statement> parseFieldAssignment(std::size_t position);
   UniquePtr<ast::Statement> parseUpdate();
   [[nodiscard]] UniquePtr<ast::Statement> parsePrint() const;

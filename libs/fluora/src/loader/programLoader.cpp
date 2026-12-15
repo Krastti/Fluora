@@ -30,7 +30,11 @@ void mapSources(const ast::Statement& root, const std::string& path, Dict<const 
     else if (const auto* n = dynamic_cast<const ast::Return*>(node)) tree(n->expression);
     else if (const auto* n = dynamic_cast<const ast::UpdateStatement*>(node)) tree(n->expression);
     else if (const auto* n = dynamic_cast<const ast::FieldAssignment*>(node)) { tree(n->target); tree(n->right); }
-    else if (const auto* n = dynamic_cast<const ast::IndexAssignment*>(node)) { tree(n->index); tree(n->right); }
+    else if (const auto* n = dynamic_cast<const ast::IndexAssignment*>(node)) {
+      tree(n->index);
+      for (const auto& index : n->additionalIndices) tree(index);
+      tree(n->right);
+    }
     else if (const auto* n = dynamic_cast<const ast::ArrayDeclaration*>(node)) { if (n->size.has_value()) tree(n->size.value()); for (const auto& t : n->initializers) tree(t); }
     else if (const auto* n = dynamic_cast<const ast::StructDeclaration*>(node)) { for (const auto& t : n->defaults) tree(t); }
     else if (const auto* n = dynamic_cast<const ast::Function*>(node)) { tree(n->result); block(n->body); }
@@ -43,7 +47,12 @@ void mapSources(const ast::Statement& root, const std::string& path, Dict<const 
     if (const auto* n = dynamic_cast<const ast::Call*>(node)) { for (const auto& t : n->arguments) tree(t); }
     else if (const auto* n = dynamic_cast<const ast::Binary*>(node)) { expressions.push(n->leftOperand()); expressions.push(n->rightOperand()); }
     else if (const auto* n = dynamic_cast<const ast::FieldAccess*>(node)) expressions.push(n->object());
-    else if (const auto* n = dynamic_cast<const ast::IndexAccess*>(node)) expressions.push(n->index());
+    else if (const auto* n = dynamic_cast<const ast::IndexAccess*>(node)) {
+      expressions.push(n->index());
+      for (const auto& index : n->additionalIndices) tree(index);
+    } else if (const auto* n = dynamic_cast<const ast::ArrayInitializer*>(node)) {
+      for (const auto& element : n->elements) tree(element);
+    }
   }
 }
 }

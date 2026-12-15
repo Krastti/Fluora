@@ -37,8 +37,12 @@ struct UninitializedField {};
 
 using ScalarValue = std::variant<double, bool, std::string>;
 
+struct ArrayValue;
+// Array владеет отдельным буфером элементов и при копировании копирует каждый уровень
+using ArrayElement = std::variant<double, bool, std::string, ArrayValue>;
+
 struct ArrayValue {
-  Array<ScalarValue> elements;
+  Array<ArrayElement> elements;
 };
 
 struct ResourceValue {
@@ -49,6 +53,8 @@ using Value = std::variant<double, bool, std::string, StructValue, Uninitialized
 
 ScalarValue toScalar(const Value& value);
 Value fromScalar(const ScalarValue& value);
+ArrayElement scalarElement(const Value& value);
+Value elementValue(const ArrayElement& element);
 std::size_t arrayPosition(const Value& value);
 void rejectArray(const Value& value);
 

@@ -23,8 +23,9 @@ public:
   // После успешного объединения оба исходных дерева пусты.
   static ExpressionTree makeBinary(TokenType operation, ExpressionTree&& left, ExpressionTree&& right);
 
-  // Присоединяет выражение индекса как единственную ветвь доступа к массиву
-  static ExpressionTree makeIndex(std::string variable, ExpressionTree&& index);
+  // Первый индекс хранится в левой ветви, остальные деревья принадлежат узлу доступа
+  static ExpressionTree makeIndex(std::string variable, ExpressionTree&& index,
+                                  Array<ExpressionTree> additionalIndices = {});
 
   // Присоединяет выражение объекта как единственную ветвь доступа к полю
   static ExpressionTree makeField(ExpressionTree&& object, std::string field);

@@ -160,7 +160,7 @@ FluoraNativeStatus FLUORA_NATIVE_CALL arrayGet(FluoraSessionId sessionId, Fluora
     if (!result) throw NativeError(4, "пустой выход");
     auto& store = session.values;
     [[maybe_unused]] const auto valueOf = [&](FluoraValueId id) -> const Value& { return store.get(id, frame); };
-    const auto& array = require<ArrayValue>(valueOf(value)); if (index >= array.elements.size()) throw NativeError(4, "индекс вне массива"); *result = store.add(fromScalar(array.elements[index]), frame);
+    const auto& array = require<ArrayValue>(valueOf(value)); if (index >= array.elements.size()) throw NativeError(4, "индекс вне массива"); *result = store.add(elementValue(array.elements[index]), frame);
   });
 }
 FluoraNativeStatus FLUORA_NATIVE_CALL makeArray(FluoraSessionId sessionId, FluoraCallId callId, const FluoraValueId* values, uint64_t count, FluoraValueId* result, FluoraNativeError* error) {
@@ -176,7 +176,7 @@ FluoraNativeStatus FLUORA_NATIVE_CALL makeArray(FluoraSessionId sessionId, Fluor
       if (amount > store.limits.contentBytes || budget > store.limits.contentBytes - amount) throw NativeError(4, "предел массива");
       budget += amount;
     }
-    ArrayValue array; for (uint64_t i = 0; i < count; ++i) array.elements.push_back(toScalar(valueOf(values[i]))); *result = store.add(Value{std::move(array)}, frame);
+    ArrayValue array; for (uint64_t i = 0; i < count; ++i) array.elements.push_back(scalarElement(valueOf(values[i]))); *result = store.add(Value{std::move(array)}, frame);
   });
 }
 FluoraNativeStatus FLUORA_NATIVE_CALL structType(FluoraSessionId sessionId, FluoraCallId callId, FluoraValueId value, FluoraBytes* result, FluoraNativeError* error) {

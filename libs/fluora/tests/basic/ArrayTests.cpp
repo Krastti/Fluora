@@ -187,3 +187,64 @@ TEST(MiniLangArrayRuntime, AllowsDeclarationWithoutInitializerInsideBlock) {
                 "end\n"
                 "print f()"), "0.0\n");
 }
+
+TEST(MiniLangArrayRuntime, ReadsAndUpdatesRaggedRows) {
+  EXPECT_EQ(run("remember grid[] = {{1, 2}, {3, 4, 5}, {}}\n"
+                "print grid[1][0]\n"
+                "grid[0][1] = 9\n"
+                "print grid[0]\n"
+                "print grid"), "3.0\n{1.0, 9.0}\n{{1.0, 9.0}, {3.0, 4.0, 5.0}, {}}\n");
+}
+
+TEST(MiniLangArrayRuntime, EvaluatesNestedInitializersAndIndicesOnceInOrder) {
+  EXPECT_EQ(run("var i = 0\n"
+                "var a[3] = {{i++, i++}, {i++}}\n"
+                "print a\n"
+                "i = 0\n"
+                "a[i++][i++] = i\n"
+                "i = 0\n"
+                "print a[i++][i++]\n"
+                "print i"), "{{0.0, 1.0}, {2.0}, 0.0}\n2.0\n2.0\n");
+}
+
+TEST(MiniLangArrayRuntime, UsesAllIndicesInLocalProducts) {
+  EXPECT_EQ(run("function product(i):\n"
+                "remember cube[] = {{{7}}}\n"
+                "var result = 0\n"
+                "result += cube[i][i][i] * cube[i][i][i]\n"
+                "return result\nend\nprint product(0)"), "49.0\n");
+}
+
+TEST(MiniLangArrayValue, CopiesRowsIndependently) {
+  fluora::ArrayValue row;
+  row.elements.push_back(std::string("abc"));
+  fluora::ArrayValue grid;
+  grid.elements.push_back(row);
+  grid.elements.push_back(row);
+  fluora::Value copy = grid;
+  std::get<fluora::ArrayValue>(grid.elements[0]).elements[0] = 9.0;
+  EXPECT_EQ(fluora::ExpressionEvaluator::formatValue(grid), "{{9.0}, {\"abc\"}}");
+  EXPECT_EQ(fluora::ExpressionEvaluator::formatValue(copy), "{{\"abc\"}, {\"abc\"}}");
+}
+
+TEST(MiniLangArrayRuntime, ChecksEachLevelAndRejectsWholeRowWrites) {
+  const std::string source = "remember a[] = {{1}, {}}\n";
+  for (const auto* statement : {"print a[2][0]", "print a[1][0]", "a[0][-1] = 2", "print a[0][0.5]",
+                                "a[0] = 2", "a[0][0] = a[1]", "function f(): a[0] end\nprint f()"}) {
+    SCOPED_TRACE(statement);
+    EXPECT_THROW(run(source + statement), std::invalid_argument);
+  }
+  try {
+    run(source + "print a[0][0][0]");
+    FAIL();
+  } catch (const std::invalid_argument& error) {
+    EXPECT_NE(std::string(error.what()).find("ожидался массив"), std::string::npos);
+  }
+}
+
+TEST(MiniLangArrayRuntime, RechecksPathAfterNestedIndexAndRightHandSide) {
+  EXPECT_EQ(run("remember a[] = {{1}}\n"
+                "function change(x):\nglobal a\nremember a[] = {{x}}\nreturn 0\nend\n"
+                "print a[0][change(3)]\n"
+                "a[0][0] = change(5)\nprint a"), "3.0\n{{0.0}}\n");
+}

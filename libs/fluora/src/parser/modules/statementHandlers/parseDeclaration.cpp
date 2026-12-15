@@ -69,7 +69,7 @@ Array<ast::ExpressionTree> StatementParser::parseArrayInitializer() {
   context.moveTo(context.position() + 1);
   if (context.at(context.position()).type != TokenType::RightBrace) {
     while (true) {
-      values.push_back(expressions.parseEquality());
+      values.push_back(parseArrayElement());
       advanceStatement(StatementEvent::ExpressionParsed);
       if (context.at(context.position()).type != TokenType::Comma) break;
       readStatementToken(context.position(), "Ожидалась запятая");
@@ -79,4 +79,25 @@ Array<ast::ExpressionTree> StatementParser::parseArrayInitializer() {
   readStatementToken(context.position(), "Ожидалась }");
   context.moveTo(context.position() + 1);
   return values;
+}
+
+ast::ExpressionTree StatementParser::parseArrayElement() {
+  const auto& token = context.at(context.position());
+  if (token.type != TokenType::LeftBrace) return expressions.parseEquality();
+
+  // Для автомата объявления весь вложенный список является одним элементом
+  context.moveTo(context.position() + 1);
+  Array<ast::ExpressionTree> elements;
+  if (context.at(context.position()).type != TokenType::RightBrace) {
+    while (true) {
+      elements.push_back(parseArrayElement());
+      if (context.at(context.position()).type != TokenType::Comma) break;
+      context.moveTo(context.position() + 1);
+    }
+  }
+  context.requireToken(context.position(), TokenType::RightBrace, "Ожидалась }");
+  context.moveTo(context.position() + 1);
+  auto tree = ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new ast::ArrayInitializer(std::move(elements))));
+  tree.setPosition(token.position);
+  return tree;
 }

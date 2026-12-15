@@ -92,6 +92,7 @@ private:
   void visit(const ast::IndexAssignment& node) override {
     if (!registering) node.localSlot = findSlot(node.variable);
     expression(node.index.getRoot());
+    for (const auto& index : node.additionalIndices) expression(index.getRoot());
     expression(node.right.getRoot());
   }
 
@@ -132,6 +133,7 @@ private:
   void visit(const ast::IndexAccess& node) override {
     node.localSlot = findSlot(node.variable);
     expression(node.index());
+    for (const auto& index : node.additionalIndices) expression(index.getRoot());
   }
 
   void visit(const ast::Call& node) override {
