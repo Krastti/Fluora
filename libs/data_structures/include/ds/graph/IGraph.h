@@ -4,19 +4,17 @@
 #include "ds/array/Array.h"
 #include <cstddef>
 
-template<typename First, typename Second>
-struct Pair {
-  First first;
-  Second second;
-};
-
 // TODO Переписать хранение ребер по-человечески.
 // TODO Использовать вместо Pair структуру Edge
 
 template<typename Vertex, typename Weight>
 class IGraph {
 public:
-  using Edge = Pair<Vertex, Weight>;
+
+  struct Edge {
+    Vertex vertex;
+    Weight weight;
+  };
 
   virtual void addVertex(const Vertex& vertex) = 0;
   virtual void addEdge(const Vertex& from, const Vertex& to, const Weight& weight) = 0;
