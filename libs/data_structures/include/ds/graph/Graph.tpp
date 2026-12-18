@@ -11,8 +11,8 @@ bool Graph<Vertex, Weight>::upsertEdge(const Vertex& from, const Vertex& to, con
 
   for (size_t i = 0; i < edges.size(); ++i) {
     Edge& edge = edges[i];
-    if (edge.first == to) {
-      edge.second = weight;
+    if (edge.vertex == to) {
+      edge.weight = weight;
       return false;
     }
   }

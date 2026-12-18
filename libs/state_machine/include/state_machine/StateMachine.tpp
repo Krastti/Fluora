@@ -53,15 +53,15 @@ void StateMachine<State, Event>::addTransition(const State& from, const State& t
 
     for (std::size_t i = 0; i < edges.size(); ++i) {
       const auto& edge = edges[i];
-      const bool sameDestination = edge.first == to;
+      const bool sameDestination = edge.vertex == to;
 
-      if (containsEvent(edge.second, event)) {
+      if (containsEvent(edge.weight, event)) {
         if (sameDestination) return;
         throw std::invalid_argument("Для этого состояния и события уже задан другой переход");
       }
 
       if (sameDestination) {
-        events = edge.second;
+        events = edge.weight;
       }
     }
   }
@@ -82,8 +82,8 @@ bool StateMachine<State, Event>::stepFrom(State& state, const Event& event) cons
   for (std::size_t i = 0; i < edges.size(); ++i) {
     const auto& edge = edges[i];
 
-    if (containsEvent(edge.second, event)) {
-      state = edge.first;
+    if (containsEvent(edge.weight, event)) {
+      state = edge.vertex;
       return true;
     }
   }
