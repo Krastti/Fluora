@@ -14,6 +14,61 @@ namespace {
 struct CallFailed {};
 }
 
+TEST(CallFrame, SlotAndDictionaryKeepBindingAddressAcrossGrowth) {
+  fluora::CallFrame frame;
+  Array<std::string> names;
+  names.push_back("first");
+  frame.useSlots(&names);
+  auto* binding = &frame.prepare("first", 0);
+  binding->kind = fluora::CallFrame::BindingKind::Local;
+  binding->value = 7.0;
+
+  for (int i = 0; i < 256; ++i) frame.prepare("local" + std::to_string(i));
+
+  ASSERT_EQ(frame.find("first", 0), binding);
+  ASSERT_EQ(frame.find("first"), binding);
+  ASSERT_EQ(frame.find("first", 256), binding);
+  EXPECT_EQ(std::get<double>(binding->value), 7.0);
+}
+
+TEST(CallFramePool, FailedSlotSetupLeavesReusedFrameConsistent) {
+  const std::string first(100, 'a');
+  const std::string second(300, 'b');
+  Array<std::string> names;
+  names.push_back(first);
+  Array<std::string> otherNames;
+  otherNames.push_back(second);
+  fluora::CallFramePool pool;
+  const fluora::CallFrame::Binding* firstBinding = nullptr;
+  pool.withFrame(0, [&](fluora::CallFrame& frame) {
+    frame.useSlots(&names);
+    firstBinding = &frame.prepare(first, 0);
+    frame.prepare(second);
+  });
+
+  bool failed = false;
+  {
+    test::RejectAllocations guard;
+    try {
+      pool.withFrame(0, [&](fluora::CallFrame& frame) {
+        frame.useSlots(&otherNames);
+      });
+    } catch (const std::bad_alloc&) {
+      failed = true;
+    }
+  }
+  EXPECT_TRUE(failed);
+  EXPECT_TRUE(pool.empty());
+  pool.withFrame(0, [&](fluora::CallFrame& frame) {
+    frame.useSlots(&names);
+    EXPECT_EQ(frame.find(first, 0), nullptr);
+    EXPECT_EQ(&frame.prepare(first, 0), firstBinding);
+    auto& secondBinding = frame.prepare(second, 0);
+    secondBinding.kind = fluora::CallFrame::BindingKind::Local;
+    EXPECT_EQ(frame.find(second, 0), &secondBinding);
+  });
+}
+
 TEST(CallFramePool, ReusesFrameBindingsWithoutAllocationsAfterWarmup) {
   fluora::Environment environment;
   environment.assign("shared", 1.0);
@@ -27,7 +82,10 @@ TEST(CallFramePool, ReusesFrameBindingsWithoutAllocationsAfterWarmup) {
     environment.bindGlobal("shared");
     return environment.lookup("parameter");
   };
+  Array<std::string> slotNames;
+  slotNames.push_back("parameter");
   environment.withFunctionScope(parameters, arguments, run);
+  environment.withFunctionScope(parameters, arguments, &slotNames, run);
   bool failed = false;
   double result = 0;
   {
@@ -35,6 +93,7 @@ TEST(CallFramePool, ReusesFrameBindingsWithoutAllocationsAfterWarmup) {
     try {
       for (int i = 0; i < 100; ++i) {
         result = std::get<double>(environment.withFunctionScope(parameters, arguments, run));
+        result = std::get<double>(environment.withFunctionScope(parameters, arguments, &slotNames, run));
       }
     } catch (const std::bad_alloc&) {
       failed = true;

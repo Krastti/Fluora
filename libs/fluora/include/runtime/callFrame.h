@@ -3,7 +3,6 @@
 
 #include "ds/array/Array.h"
 #include "ds/dict/Dict.h"
-#include "smart_pointers/UniquePtr.h"
 #include "ast/localSlot.h"
 #include "environment/value.h"
 
@@ -52,29 +51,24 @@ public:
   void release() noexcept;
 
 private:
-  // Связывает имя с индексом ячейки в bindings даже после завершения вызова
-  Dict<std::string, std::size_t> indices;
-
-  // Кадр владеет ячейками. При росте массива их адреса сохраняются
-  Array<UniquePtr<Binding>> bindings;
+  // HashTable сохраняет адреса ячеек при rehash. Записи живут до уничтожения кадра
+  Dict<std::string, Binding> bindings;
 
   struct Slot {
-    // Проверяем имя, поскольку в другой функции тот же номер слота может обозначать другое имя
+    // Имя переменной
     std::string name;
 
-    // Индекс ячейки в bindings для доступа без поиска в словаре
-    std::size_t bindingIndex;
+    Binding* binding = nullptr;
   };
 
-  // Кадр сохраняет имена и индексы слотов между вызовами без ссылок на AST
+  // Кадр сохраняет имена и указатели на ячейки между вызовами без ссылок на AST
   Array<Slot> slots;
 
   // Только первые activeSlotCount слотов относятся к текущему вызову
   std::size_t activeSlotCount = 0;
 
-  // Используем слот только при совпадении имени, иначе ищем индекс в словаре
-  [[nodiscard]] const std::size_t* findIndex(const std::string& name, std::size_t slot) const;
-  std::size_t prepareIndex(const std::string& name);
+  // Ищет ячейку даже до её активации. Слот подходит только при совпадении имени
+  [[nodiscard]] const Binding* findBinding(const std::string& name, std::size_t slot) const;
 };
 
 }
