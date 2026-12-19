@@ -6,7 +6,7 @@
 namespace fluora {
 
 template<typename Run>
-auto CallFramePool::withFrame(std::size_t firstLoopScope, Run&& run) {
+auto CallFramePool::withFrame(const std::size_t firstLoopScope, Run&& run) {
   const auto depth = activeCount;
   auto& frame = acquire(firstLoopScope);
   try {
