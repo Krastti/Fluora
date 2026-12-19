@@ -1,11 +1,11 @@
 // ReSharper disable CppTooWideScopeInitStatement
-#include "fluora/runtime/modules/expressionEvaluator.h"
+#include "runtime/modules/expressionEvaluator.h"
 
-#include "fluora/ast/statements.h"
-#include "fluora/runtime/modules/structFactory.h"
-#include "fluora/native/errors/nativeError.h"
-#include "fluora/runtime/modules/executionContext.h"
-#include "fluora/runtime/runtimeError.h"
+#include "ast/statements.h"
+#include "runtime/modules/structFactory.h"
+#include "native/errors/nativeError.h"
+#include "runtime/modules/executionContext.h"
+#include "runtime/runtimeError.h"
 
 #include <charconv>
 #include <cmath>
@@ -268,6 +268,7 @@ std::string ExpressionEvaluator::formatOutput(const ast::Expr& expression) {
 }
 
 std::string ExpressionEvaluator::formatValue(const Value& value) {
+  if (const auto* integer = std::get_if<int>(&value)) return std::to_string(*integer);
   if (const auto* number = std::get_if<double>(&value)) {
     char buffer[128];
     const auto result = std::to_chars(buffer, buffer + sizeof(buffer), *number);

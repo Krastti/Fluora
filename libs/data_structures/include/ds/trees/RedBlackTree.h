@@ -34,6 +34,9 @@ private:
     int getColor(Key key) const;
 
 public:
+    using typename Base::ConstIterator;
+    using Base::begin;
+    using Base::end;
     using Base::at;
     using Base::find;
     using Base::contains;

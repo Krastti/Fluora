@@ -1,5 +1,5 @@
-#include "fluora/native/functions/nativeFunctionRegistry.h"
-#include "fluora/native/loading/nativePluginDescriptor.h"
+#include "native/functions/nativeFunctionRegistry.h"
+#include "native/loading/nativePluginDescriptor.h"
 #include <stdexcept>
 #include <utility>
 namespace fluora {

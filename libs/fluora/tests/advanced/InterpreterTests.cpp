@@ -1,11 +1,11 @@
 #include <gtest/gtest.h>
 
-#include "fluora/runtime/environment.h"
-#include "fluora/runtime/interpreter.h"
-#include "fluora/runtime/runtimeError.h"
-#include "fluora/runtime/modules/observer.h"
-#include "fluora/lexer/lexer.h"
-#include "fluora/parser/parser.h"
+#include "environment/environment.h"
+#include "runtime/interpreter.h"
+#include "runtime/runtimeError.h"
+#include "runtime/modules/observer.h"
+#include "lexer/lexer.h"
+#include "parser/parser.h"
 
 #include <iomanip>
 #include <filesystem>

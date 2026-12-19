@@ -1,5 +1,5 @@
 #include "BenchmarkSupport.h"
-#include "fluora/runtime/callFramePool.h"
+#include "runtime/callFramePool.h"
 
 namespace fluora::bench {
 namespace {
@@ -33,21 +33,22 @@ TEST(CallFrameBenchmarks, CachedPreparationAndLookup) {
   measure([&] { constResult = view.find("x"); }, [&] { ASSERT_EQ(constResult, nullptr); }, "findReleasedBinding");
 }
 
-TEST(CallFramePoolBenchmarks, WarmLeaseAndTop) {
+TEST(CallFramePoolBenchmarks, WarmFrameAndTop) {
   CallFramePool pool;
-  { auto lease = pool.acquire(2); lease.frame().prepare("x"); }
-  CallFrame* result = nullptr;
+  pool.withFrame(2, [](CallFrame& frame) { frame.prepare("x"); });
+  bool current = false;
   std::size_t first = 0;
   measure([&] {
-    auto lease = pool.acquire(3);
-    result = &lease.frame();
-    first = std::as_const(pool).top().firstLoopScope;
-    pool.top().prepare("x").kind = CallFrame::BindingKind::Global;
+    pool.withFrame(3, [&](CallFrame& frame) {
+      current = &frame == &pool.top();
+      first = std::as_const(pool).top().firstLoopScope;
+      frame.prepare("x").kind = CallFrame::BindingKind::Global;
+    });
   }, [&] {
     ASSERT_TRUE(pool.empty());
     ASSERT_EQ(first, 3u);
-    ASSERT_NE(result, nullptr);
-    ASSERT_EQ(result->find("x"), nullptr);
+    ASSERT_TRUE(current);
+    pool.withFrame(3, [](CallFrame& frame) { ASSERT_EQ(frame.find("x"), nullptr); });
   }, "acquireWarmFrameAndRelease");
 }
 
@@ -55,7 +56,7 @@ TEST(CallFramePoolBenchmarks, ColdAcquireAndReset) {
   bool empty = false;
   measure([&] {
     CallFramePool pool;
-    { auto lease = pool.acquire(0); lease.frame().prepare("x"); }
+    pool.withFrame(0, [](CallFrame& frame) { frame.prepare("x"); });
     pool.reset();
     empty = pool.empty();
   }, [&] { ASSERT_TRUE(empty); }, "acquireColdFrameAndReset");
@@ -64,13 +65,15 @@ TEST(CallFramePoolBenchmarks, ColdAcquireAndReset) {
 TEST(CallFramePoolBenchmarks, DepthLimitAndActiveResetErrors) {
   CallFramePool pool;
   const auto recurse = [&](auto&& self, int remaining) -> void {
-    auto lease = pool.acquire(0);
-    if (remaining > 1) self(self, remaining - 1);
+    pool.withFrame(0, [&](CallFrame&) {
+      if (remaining > 1) self(self, remaining - 1);
+    });
   };
   measureError([&] { recurse(recurse, 129); }, "глубина", "rejectDepthLimit");
   ASSERT_TRUE(pool.empty());
-  auto lease = pool.acquire(0);
-  measureError<std::logic_error>([&] { pool.reset(); }, "во время вызова", "rejectResetDuringCall");
+  pool.withFrame(0, [&](CallFrame&) {
+    measureError<std::logic_error>([&] { pool.reset(); }, "во время вызова", "rejectResetDuringCall");
+  });
 }
 }
 }

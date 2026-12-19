@@ -47,22 +47,13 @@ auto StateMachine<State, Event>::makeCursor() const & -> Cursor {
 template<typename State, typename Event>
 void StateMachine<State, Event>::addTransition(const State& from, const State& to, const Event& event) {
   Array<Event> events;
-
   if (transitions.containsVertex(from)) {
-    const auto& edges = transitions.neighbors(from);
-
-    for (std::size_t i = 0; i < edges.size(); ++i) {
-      const auto& edge = edges[i];
-      const bool sameDestination = edge.first == to;
-
-      if (containsEvent(edge.second, event)) {
-        if (sameDestination) return;
+    for (const auto& [target, registered] : transitions.neighbors(from)) {
+      if (containsEvent(registered, event)) {
+        if (target == to) return;
         throw std::invalid_argument("Для этого состояния и события уже задан другой переход");
       }
-
-      if (sameDestination) {
-        events = edge.second;
-      }
+      if (target == to) events = registered;
     }
   }
 
@@ -77,13 +68,9 @@ bool StateMachine<State, Event>::step(const Event& event) {
 
 template<typename State, typename Event>
 bool StateMachine<State, Event>::stepFrom(State& state, const Event& event) const {
-  const auto& edges = transitions.neighbors(state);
-
-  for (std::size_t i = 0; i < edges.size(); ++i) {
-    const auto& edge = edges[i];
-
-    if (containsEvent(edge.second, event)) {
-      state = edge.first;
+  for (const auto& [target, events] : transitions.neighbors(state)) {
+    if (containsEvent(events, event)) {
+      state = target;
       return true;
     }
   }

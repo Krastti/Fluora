@@ -4,17 +4,14 @@
 #include "ds/graph/IGraph.h"
 #include "ds/trees/RedBlackTree.h"
 
-// TODO Прочитать про CSR для графово. (Compressed space row)
-
 template<typename Vertex, typename Weight>
 class Graph : public IGraph<Vertex, Weight> {
-protected:
+public:
   using Edge = IGraph<Vertex, Weight>::Edge;
+  using NodeVicinity = IGraph<Vertex, Weight>::NodeVicinity;
 
-  // TODO Передалась хранение графа, как - отдельный класс "NodeVicinity"
-  // 1. Проверка того, что в списки хранимых дуг инциденты с этой вершиной
-  // 2. По вершине нужно возращать не список, а структуру которая одновременно реализует множество и словарь (т.е возвращать Set)
-  Map<Vertex, Array<Edge>> storage;
+protected:
+  Map<Vertex, NodeVicinity> storage;
   size_t edgesCount = 0;
 
   // Вставка записи о ребре или обновление веса. Возвращает true при вставке.
@@ -27,8 +24,8 @@ public:
   // Проверка наличия вершины
   [[nodiscard]] bool containsVertex(const Vertex& vertex) const override;
 
-  // Список рёбер, исходящих из вершины
-  [[nodiscard]] const Array<Edge>& neighbors(const Vertex& vertex) const override;
+  // Окрестность вершины по исходящим дугам
+  [[nodiscard]] const NodeVicinity& neighbors(const Vertex& vertex) const override;
 
   // Список всех вершин
   [[nodiscard]] Array<Vertex> vertices() const override;

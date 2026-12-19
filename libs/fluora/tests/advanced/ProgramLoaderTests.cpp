@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
 #include "support/AllocationFailure.h"
-#include "fluora/loader/programLoader.h"
-#include "fluora/runtime/interpreter.h"
+#include "loader/programLoader.h"
+#include "runtime/interpreter.h"
 
 #include <atomic>
 #include <chrono>

@@ -2,22 +2,15 @@
 
 template<typename Vertex, typename Weight>
 void Graph<Vertex, Weight>::addVertex(const Vertex& vertex) {
-  if (!storage.containsKey(vertex)) storage.insert(vertex, Array<Edge>{});
+  if (!storage.containsKey(vertex)) storage.insert(vertex, NodeVicinity(vertex));
 }
 
 template<typename Vertex, typename Weight>
 bool Graph<Vertex, Weight>::upsertEdge(const Vertex& from, const Vertex& to, const Weight& weight) {
-  Array<Edge>& edges = storage.at(from);
-
-  for (size_t i = 0; i < edges.size(); ++i) {
-    Edge& edge = edges[i];
-    if (edge.first == to) {
-      edge.second = weight;
-      return false;
-    }
-  }
-  edges.push_back(Edge{to, weight});
-  return true;
+  auto& vicinity = storage.at(from);
+  const size_t previousSize = vicinity.size();
+  vicinity.insert(to, weight);
+  return vicinity.size() != previousSize;
 }
 
 template<typename Vertex, typename Weight>
@@ -41,7 +34,7 @@ bool Graph<Vertex, Weight>::containsVertex(const Vertex& vertex) const {
 }
 
 template<typename Vertex, typename Weight>
-const Array<typename Graph<Vertex, Weight>::Edge>&
+const typename Graph<Vertex, Weight>::NodeVicinity&
 Graph<Vertex, Weight>::neighbors(const Vertex& vertex) const {
   return storage.at(vertex);
 }

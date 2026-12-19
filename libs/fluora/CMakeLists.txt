@@ -25,37 +25,41 @@ add_library(FluoraCore STATIC
     src/native/loading/nativePluginDescriptor.cpp
     src/native/functions/pluginFunction.cpp
     src/native/loading/nativeLibrary.cpp
-    include/fluora/native/loading/nativeLibrary.h
-    include/fluora/native/abi/plugin.h
+    include/native/loading/nativeLibrary.h
+    include/native/abi/plugin.h
     src/native/functions/nativeFunctionRegistry.cpp
-    include/fluora/native/functions/nativeFunction.h
-    include/fluora/native/functions/nativeFunctionRegistry.h
+    include/native/functions/nativeFunction.h
+    include/native/functions/nativeFunctionRegistry.h
     src/lexer/lexer.cpp
     src/parser/parser.cpp
     ${statementModuleSources}
     ${statementHandlerSources}
     ${runtimeModuleSources}
     ${runtimeSources}
-    include/fluora/parser/statementState.h
-    include/fluora/parser/modules/parseContextMachine.h
-    include/fluora/loader/loadState.h
-    include/fluora/loader/fileLoadMachine.h
-    include/fluora/loader/programLoader.h
+    include/parser/statementState.h
+    include/parser/modules/parseContextMachine.h
+    include/loader/loadState.h
+    include/loader/fileLoadMachine.h
+    include/loader/programLoader.h
     src/loader/programLoader.cpp
-    include/fluora/lexer/sourcePosition.h
-    include/fluora/lexer/tokenType.h
-    include/fluora/ast/expressionTree.h
+    include/lexer/sourcePosition.h
+    include/lexer/tokenType.h
+    include/ast/expressionTree.h
     src/ast/expressionTree.cpp
     src/ast/ast.cpp
-    include/fluora/runtime/runtimeDiagnostic.h
-    include/fluora/runtime/runtimeError.h
-    include/fluora/runtime/value.h
-    include/fluora/runtime/callFramePool.h
-    include/fluora/runtime/modules/observer.h
-    include/fluora/runtime/modules/executionControl.h
-    include/fluora/runtime/modules/executionContext.h
-    include/fluora/runtime/modules/expressionEvaluator.h
-    include/fluora/runtime/modules/statementExecutor.h
+    include/runtime/runtimeDiagnostic.h
+    include/runtime/runtimeError.h
+    include/environment/environment.h
+    include/environment/environment.tpp
+    include/environment/value.h
+    include/runtime/callFrame.h
+    include/runtime/callFramePool.h
+    include/runtime/callFramePool.tpp
+    include/runtime/modules/observer.h
+    include/runtime/modules/executionControl.h
+    include/runtime/modules/executionContext.h
+    include/runtime/modules/expressionEvaluator.h
+    include/runtime/modules/statementExecutor.h
 )
 target_include_directories(FluoraCore
     PUBLIC "${CMAKE_CURRENT_SOURCE_DIR}/include"

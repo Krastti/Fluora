@@ -1,5 +1,5 @@
 // ReSharper disable CppMemberFunctionMayBeConst
-#include "fluora/parser/modules/ParseContext.h"
+#include "parser/modules/ParseContext.h"
 #include <stdexcept>
 
 ParseContext::ParseContext(const Array<Token>& tokens) : tokens_(tokens) {

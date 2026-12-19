@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 #include "NativeSupport.h"
-#include "fluora/runtime/modules/statementExecutor.h"
-#include "fluora/runtime/modules/expressionEvaluator.h"
+#include "runtime/modules/statementExecutor.h"
+#include "runtime/modules/expressionEvaluator.h"
 using namespace nativeTest;
 TEST(NativeHostCallbackTests, CallsDeclaredFunctionAndPreservesOuterBorrowedBytes) {
   Harness h;

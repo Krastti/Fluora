@@ -1,7 +1,7 @@
-#include "fluora/native/functions/pluginFunction.h"
-#include "fluora/native/execution/nativeRunSession.h"
-#include "fluora/native/errors/nativeError.h"
-#include "fluora/runtime/modules/executionContext.h"
+#include "native/functions/pluginFunction.h"
+#include "native/execution/nativeRunSession.h"
+#include "native/errors/nativeError.h"
+#include "runtime/modules/executionContext.h"
 namespace fluora {
 
 PluginFunction::PluginFunction(const NativePluginDescriptor& module, const FluoraNativeFunction &function) : module(module), function(function) {}

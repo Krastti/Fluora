@@ -34,7 +34,7 @@
 
 ## Интерпретатор MiniLang
 
-Учебный интерпретатор на C++20 находится в `libs/fluora/` и разрабатывается по образцу Java-проекта MiniLang. В `libs/fluora/include/fluora/` и `libs/fluora/src/` выделены каталоги `lexer`, `parser`, `ast` и `runtime`. Типы токенов, состояния и события лексера находятся в `libs/fluora/include/fluora/lexer/`.
+Учебный интерпретатор на C++20 находится в `libs/fluora/` и разрабатывается по образцу Java-проекта MiniLang. В `libs/fluora/include/` и `libs/fluora/src/` есть каталоги `ast`, `lexer`, `loader`, `native`, `parser` и `runtime`. Типы токенов, состояния и события лексера находятся в `libs/fluora/include/lexer/`. Заголовки `Environment` и `Value` находятся в `libs/fluora/include/environment/`, реализации — в `libs/fluora/src/runtime/`. Пути в `#include` указывайте относительно `libs/fluora/include/`, например `#include "environment/value.h"`.
 
 - `Lexer::tokenize` преобразует исходный текст в собственный `Array<Token>` с завершающим `EndOfFile`. Лексер использует `StateMachine<LexerState, LexerEvent>` из ЛР-3. Токен хранит тип и исходную лексему. Лексема строки включает кавычки. Правила для ключевых слов, строк, операторов и переводов строк описаны в спецификации.
 - `Parser::parse` разбирает токены рекурсивным спуском и возвращает `Array<UniquePtr<ast::Statement>>`. Узлы инструкций — `Remember`, `Print`, `When`, `RepeatWhile` и `For`. Блочные узлы владеют списками вложенных инструкций, а выражения хранятся в `ast::ExpressionTree` на основе `BinaryTreeBase`. Узлы AST поддерживают `accept` и интерфейсы `ast::ExprVisitor` и `ast::StatementVisitor`.

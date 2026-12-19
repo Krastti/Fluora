@@ -1,7 +1,7 @@
-#include "fluora/ast/expressionTree.h"
-#include "fluora/ast/expressions.h"
-#include "fluora/ast/statements.h"
-#include "fluora/ast/visitors.h"
+#include "ast/expressionTree.h"
+#include "ast/expressions.h"
+#include "ast/statements.h"
+#include "ast/visitors.h"
 
 #include <charconv>
 #include <cmath>

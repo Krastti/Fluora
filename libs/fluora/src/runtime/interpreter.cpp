@@ -1,14 +1,14 @@
-#include "fluora/runtime/interpreter.h"
+#include "runtime/interpreter.h"
 
-#include "fluora/runtime/modules/executionContext.h"
-#include "fluora/runtime/modules/expressionEvaluator.h"
-#include "fluora/runtime/modules/statementExecutor.h"
+#include "runtime/modules/executionContext.h"
+#include "runtime/modules/expressionEvaluator.h"
+#include "runtime/modules/statementExecutor.h"
 
 #include <sstream>
 #include <exception>
-#include "fluora/native/execution/nativeRunSession.h"
-#include "fluora/native/errors/nativeError.h"
-#include "fluora/loader/loadState.h"
+#include "native/execution/nativeRunSession.h"
+#include "native/errors/nativeError.h"
+#include "loader/loadState.h"
 
 void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, std::ostream& outputStream,
                           Observer* trace) {

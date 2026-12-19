@@ -6,6 +6,11 @@
 #include <type_traits>
 
 namespace {
+struct EdgeCandidate {
+  size_t from;
+  size_t to;
+};
+
 template<typename Weight>
 Weight generateWeight(std::mt19937& random, Weight minWeight, Weight maxWeight) {
   if constexpr (std::is_integral_v<Weight>) {
@@ -49,13 +54,8 @@ PathResult<Vertex, Weight> dijkstra(const IGraph<Vertex, Weight>& graph, const V
 
   // Проверяем, что веса всех рёбер неотрицательны.
   const Array<Vertex> vertices = graph.vertices();
-  for (size_t i = 0; i < vertices.size(); ++i) {
-
-    const Vertex& vertex = vertices[i];
-    const auto& edges = graph.neighbors(vertex);
-
-    for (size_t j = 0; j < edges.size(); ++j) {
-      const Weight& weight = edges[j].second;
+  for (const Vertex& vertex : vertices) {
+    for (const auto& [neighbor, weight] : graph.neighbors(vertex)) {
       if (weight < Weight{}) throw std::invalid_argument("Алгоритм Дейкстры требует неотрицательных весов рёбер");
     }
   }
@@ -76,11 +76,7 @@ PathResult<Vertex, Weight> dijkstra(const IGraph<Vertex, Weight>& graph, const V
     visited.at(current) = true;
 
     const Weight distance = *distances.at(current);
-    const auto& edges = graph.neighbors(current);
-
-    for (size_t j = 0; j < edges.size(); ++j) {
-      const Vertex& neighbor = edges[j].first;
-      const Weight& weight = edges[j].second;
+    for (const auto& [neighbor, weight] : graph.neighbors(current)) {
       const Weight candidate = distance + weight;
 
       auto& neighborDistance = distances.at(neighbor);
@@ -126,35 +122,28 @@ PathResult<Vertex, Weight> bellmanFord(const IGraph<Vertex, Weight>& graph, cons
   for (size_t i = 0; i < vertices.size(); ++i) distances.insert(vertices[i], Optional<Weight>{});
   distances.at(source) = Weight{};
 
-  for (size_t iteration = 1; iteration < vertices.size(); ++iteration) {
+  // Если на проходе номер |V| расстояние ещё уменьшается, достижим отрицательный цикл
+  for (size_t iteration = 0; iteration < vertices.size(); ++iteration) {
     bool changed = false;
-    for (size_t i = 0; i < vertices.size(); ++i) {
-      const Vertex& vertex = vertices[i];
-      if (!distances.at(vertex).has_value()) continue;
-      const auto& edges = graph.neighbors(vertex);
-      for (size_t j = 0; j < edges.size(); ++j) {
-        const auto& [neighbor, weight] = edges[j];
-        const Weight candidate = *distances.at(vertex) + weight;
-        if (!distances.at(neighbor).has_value() || candidate < *distances.at(neighbor)) {
-          distances.at(neighbor) = candidate;
-          if (previous.containsKey(neighbor)) previous.replace(neighbor, vertex);
-          else previous.insert(neighbor, vertex);
+    for (const Vertex& from : vertices) {
+      const auto& distance = distances.at(from);
+      if (!distance.has_value()) continue;
+
+      for (const auto& [to, weight] : graph.neighbors(from)) {
+        const Weight candidate = *distance + weight;
+        auto& next = distances.at(to);
+        if (!next.has_value() || candidate < *next) {
+          if (iteration + 1 == vertices.size()) {
+            throw std::domain_error("В достижимой части графа есть цикл отрицательного веса");
+          }
+          next = candidate;
+          if (previous.containsKey(to)) previous.replace(to, from);
+          else previous.insert(to, from);
           changed = true;
         }
       }
     }
     if (!changed) break;
-  }
-  for (size_t i = 0; i < vertices.size(); ++i) {
-    const Vertex& vertex = vertices[i];
-    if (!distances.at(vertex).has_value()) continue;
-    const auto& edges = graph.neighbors(vertex);
-    for (size_t j = 0; j < edges.size(); ++j) {
-      const auto& [neighbor, weight] = edges[j];
-      if (!distances.at(neighbor).has_value() || *distances.at(vertex) + weight < *distances.at(neighbor)) {
-        throw std::domain_error("В достижимой части графа есть цикл отрицательного веса");
-      }
-    }
   }
   return restorePath(source, target, distances, previous);
 }
@@ -181,13 +170,13 @@ UndirectedGraph<Vertex, Weight> generateConnectedGraph(const size_t vertexCount,
     graph.addEdge(static_cast<Vertex>(i - 1), static_cast<Vertex>(i), generateWeight(random, minWeight, maxWeight));
   }
 
-  Array<Pair<size_t, size_t>> candidates;
+  Array<EdgeCandidate> candidates;
   for (size_t from = 0; from < vertexCount; ++from) {
     for (size_t to = from + 2; to < vertexCount; ++to) candidates.push_back({from, to});
   }
   if (candidates.size() > 1) std::shuffle(&candidates[0], &candidates[0] + candidates.size(), random);
   for (size_t i = 0; i < extraEdges; ++i) {
-    graph.addEdge(static_cast<Vertex>(candidates[i].first), static_cast<Vertex>(candidates[i].second),
+    graph.addEdge(static_cast<Vertex>(candidates[i].from), static_cast<Vertex>(candidates[i].to),
                   generateWeight(random, minWeight, maxWeight));
   }
   return graph;
@@ -217,7 +206,7 @@ DirectedGraph<Vertex, Weight> generateStronglyConnectedDirectedGraph(
                   generateWeight(random, minWeight, maxWeight));
   }
 
-  Array<Pair<size_t, size_t>> candidates;
+  Array<EdgeCandidate> candidates;
   for (size_t from = 0; from < vertexCount; ++from) {
     for (size_t to = 0; to < vertexCount; ++to) {
       if (from != to && (from + 1) % vertexCount != to) candidates.push_back({from, to});
@@ -225,7 +214,7 @@ DirectedGraph<Vertex, Weight> generateStronglyConnectedDirectedGraph(
   }
   if (candidates.size() > 1) std::shuffle(&candidates[0], &candidates[0] + candidates.size(), random);
   for (size_t i = 0; i < extraEdges; ++i) {
-    graph.addEdge(static_cast<Vertex>(candidates[i].first), static_cast<Vertex>(candidates[i].second),
+    graph.addEdge(static_cast<Vertex>(candidates[i].from), static_cast<Vertex>(candidates[i].to),
                   generateWeight(random, minWeight, maxWeight));
   }
   return graph;

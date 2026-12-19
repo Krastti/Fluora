@@ -1,5 +1,5 @@
-#include "fluora/runtime/value.h"
-#include "fluora/runtime/runtimeError.h"
+#include "environment/value.h"
+#include "runtime/runtimeError.h"
 
 #include <cmath>
 #include <limits>
@@ -41,6 +41,7 @@ const StructInstance& StructValue::get() const {
 
 ScalarValue toScalar(const Value& value) {
   if (const auto* number = std::get_if<double>(&value)) return *number;
+  if (const auto* integer = std::get_if<int>(&value)) return *integer;
   if (const auto* boolean = std::get_if<bool>(&value)) return *boolean;
   if (const auto* text = std::get_if<std::string>(&value)) return *text;
   throw EvaluationError("Ошибка выполнения: ожидался скалярный элемент");
@@ -66,6 +67,9 @@ void rejectArray(const Value& value) {
 
 // Верхняя граница исключается до cast, включая округлённый вверх максимум size_t
 std::size_t arrayPosition(const Value& value) {
+  if (const auto* integer = std::get_if<int>(&value); integer && std::in_range<std::size_t>(*integer)) {
+    return static_cast<std::size_t>(*integer);
+  }
   const auto* number = std::get_if<double>(&value);
   if (!number || !std::isfinite(*number) || *number < 0 || std::trunc(*number) != *number ||
       *number >= std::ldexp(1.0, std::numeric_limits<std::size_t>::digits)) {

@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 #include "NativeSupport.h"
-#include "fluora/runtime/modules/structFactory.h"
+#include "runtime/modules/structFactory.h"
 using namespace nativeTest;
 TEST(NativeValueStoreTests, PreservesScalarsNulAndIndependentRetainedCopies) {
   Harness h; auto& store = h.session.values;

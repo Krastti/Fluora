@@ -11,7 +11,7 @@ print nativeSquare(3)
 
 ## Сборка и запуск готового примера
 
-Нужны CMake 3.20 или новее и компилятор C++20. Библиотека использует только публичный [plugin.h](../../libs/fluora/include/fluora/native/abi/plugin.h), без линковки с `FluoraCore` и без Qt.
+Нужны CMake 3.20 или новее и компилятор C++20. Библиотека использует только публичный [plugin.h](../../libs/fluora/include/native/abi/plugin.h), без линковки с `FluoraCore` и без Qt.
 
 Выполните из корня репозитория:
 
@@ -48,7 +48,7 @@ print nativeSquare(square(2))
 Создайте C++-файл с callback, таблицей функций и экспортируемой точкой входа. Полный исходник [nativeMath.cpp](../../examples/fluora/native/nativeMath.cpp):
 
 ```cpp
-#include "fluora/native/abi/plugin.h"
+#include "native/abi/plugin.h"
 
 namespace {
 FluoraNativeStatus FLUORA_NATIVE_CALL start(const FluoraNativeHost*, FluoraSessionId, FluoraCallId, void**, FluoraNativeError*) { return FLUORA_NATIVE_OK; }
@@ -101,7 +101,7 @@ set_target_properties(NativeMath PROPERTIES PREFIX "" OUTPUT_NAME "native_math")
 
 ## Контракт единого ABI
 
-Публичный C-совместимый заголовок — `fluora/native/abi/plugin.h`. Суффиксов версий в именах типов нет; поле `version` описателя и таблицы хоста равно **2**. Это числовой маркер совместимости единого контракта, а не выбор между двумя путями загрузки.
+Публичный C-совместимый заголовок — `native/abi/plugin.h`. Суффиксов версий в именах типов нет; поле `version` описателя и таблицы хоста равно **2**. Это числовой маркер совместимости единого контракта, а не выбор между двумя путями загрузки.
 
 | Поле описателя | Требование |
 |---|---|

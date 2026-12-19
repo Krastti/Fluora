@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
-#include "fluora/ast/expressionTree.h"
-#include "fluora/runtime/interpreter.h"
+#include "ast/expressionTree.h"
+#include "runtime/interpreter.h"
 
 #include <sstream>
 #include <stdexcept>

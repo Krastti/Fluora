@@ -1,5 +1,85 @@
 struct DynamicArray
-  size = 0
-  storage[0]
+  row
 end
 
+var arrayStorage[0]
+var arrayCount = 0
+var arrayWidth = 1
+
+function arrayResizeStorage(rows, width):
+  global arrayStorage
+  global arrayWidth
+  var previous[arrayCount * arrayWidth]
+  for i in range(arrayCount * arrayWidth)
+    previous[i] = arrayStorage[i]
+  end
+  remember arrayStorage[rows * width] = {}
+  for row in range(arrayCount)
+    for column in range(arrayWidth)
+      arrayStorage[row * width + column] = previous[row * arrayWidth + column]
+    end
+  end
+  arrayWidth = width
+end
+
+function Array():
+  global arrayCount
+  arrayResizeStorage(arrayCount + 1, arrayWidth)
+  arrayCount = arrayCount + 1
+  return DynamicArray(arrayCount - 1)
+end
+
+function arraySize(items):
+  return arrayStorage[items.row * arrayWidth]
+end
+
+function arrayIsEmpty(items):
+  return arraySize(items) == 0
+end
+
+function arrayPosition(items, index):
+  when index < 0
+    throw "Индекс массива меньше нуля"
+  end
+  when index >= arraySize(items)
+    throw "Индекс выходит за границы массива"
+  end
+  return items.row * arrayWidth + 1 + index
+end
+
+function arrayGet(items, index):
+  return arrayStorage[arrayPosition(items, index)]
+end
+
+function arraySet(items, index, value):
+  global arrayStorage
+  arrayStorage[arrayPosition(items, index)] = value
+end
+
+function arrayPushBack(items, value):
+  global arrayStorage
+  var size = arraySize(items)
+  when size + 1 == arrayWidth
+    arrayResizeStorage(arrayCount, arrayWidth * 2)
+  end
+  arrayStorage[items.row * arrayWidth + 1 + size] = value
+  arrayStorage[items.row * arrayWidth] = size + 1
+end
+
+function arrayPopBack(items):
+  global arrayStorage
+  when arrayIsEmpty(items)
+    throw "Нельзя удалить элемент из пустого массива"
+  end
+  var last = arraySize(items) - 1
+  var value = arrayGet(items, last)
+  arraySet(items, last, 0)
+  arrayStorage[items.row * arrayWidth] = last
+  return value
+end
+
+function arrayClear(items):
+  for i in range(arraySize(items))
+    arrayPopBack(items)
+  end
+end

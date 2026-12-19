@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
 #include "support/AllocationFailure.h"
-#include "fluora/runtime/callFramePool.h"
-#include "fluora/runtime/environment.h"
+#include "runtime/callFramePool.h"
+#include "environment/environment.h"
 
 #include <cstddef>
 #include <new>
@@ -133,32 +133,42 @@ TEST(CallFramePool, DepthLimitUnwindsAndAllowsNextCallAndReset) {
   EXPECT_NO_THROW(environment.reset());
 }
 
+TEST(CallFramePool, FailedNestedCallRestoresOuterFrame) {
+  fluora::CallFramePool pool;
+  pool.withFrame(2, [&](fluora::CallFrame& outer) {
+    EXPECT_THROW(pool.withFrame(3, [](fluora::CallFrame&) { throw CallFailed{}; }), CallFailed);
+    ASSERT_FALSE(pool.empty());
+    EXPECT_EQ(&pool.top(), &outer);
+    EXPECT_EQ(outer.firstLoopScope, 2u);
+  });
+  EXPECT_TRUE(pool.empty());
+}
+
 TEST(CallFramePool, ReleasesRetainedMemoryWhenDestroyed) {
   std::ptrdiff_t balance = 0;
   {
     test::TrackAllocations guard(balance);
     fluora::CallFramePool pool;
-    auto frame = pool.acquire(0);
-    auto& binding = frame.frame().prepare("name exceeding small string storage");
-    binding.value = std::string(200, 'x');
-    binding.kind = fluora::CallFrame::BindingKind::Local;
+    pool.withFrame(0, [](fluora::CallFrame& frame) {
+      auto& binding = frame.prepare("name exceeding small string storage");
+      binding.value = std::string(200, 'x');
+      binding.kind = fluora::CallFrame::BindingKind::Local;
+    });
   }
   EXPECT_EQ(balance, 0);
 }
 
 TEST(CallFramePool, ReturnDestroysValuesWhileKeepingCachedCells) {
   fluora::CallFramePool pool;
-  {
-    auto frame = pool.acquire(0);
-    frame.frame().prepare("value");
-  }
+  pool.withFrame(0, [](fluora::CallFrame& frame) { frame.prepare("value"); });
   std::ptrdiff_t balance = 0;
   {
     test::TrackAllocations guard(balance);
-    auto frame = pool.acquire(0);
-    auto& binding = frame.frame().prepare("value");
-    binding.value = std::string(200, 'x');
-    binding.kind = fluora::CallFrame::BindingKind::Local;
+    pool.withFrame(0, [](fluora::CallFrame& frame) {
+      auto& binding = frame.prepare("value");
+      binding.value = std::string(200, 'x');
+      binding.kind = fluora::CallFrame::BindingKind::Local;
+    });
   }
   EXPECT_EQ(balance, 0);
 }

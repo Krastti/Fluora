@@ -16,8 +16,8 @@
 
 ```text
 libs/fluora/
-├── include/fluora/    — публичные интерфейсы loader, lexer, parser, ast, runtime
-├── src/              — реализации и внутренние заголовки парсера
+├── include/          — заголовки ast, environment, lexer, loader, native, parser, runtime
+├── src/              — реализации модулей, включая Environment и Value в runtime/
 ├── tests/            — базовые, расширенные и CLI-проверки
 └── benchmarks/       — отдельная цель замеров и сбор покрытия
 apps/fluora_cli/      — точка входа CLI и установка команды fluora
@@ -112,7 +112,7 @@ flowchart TD
 
 ## Посетитель для AST
 
-В [visitors.h](../../../libs/fluora/include/fluora/ast/visitors.h) объявлены два интерфейса в пространстве имён `ast`: `ExprVisitor` для выражений и `StatementVisitor` для инструкций. Для каждого конкретного узла предусмотрена своя перегрузка `visit(const Node&)`.
+В [visitors.h](../../../libs/fluora/include/ast/visitors.h) объявлены два интерфейса в пространстве имён `ast`: `ExprVisitor` для выражений и `StatementVisitor` для инструкций. Для каждого конкретного узла предусмотрена своя перегрузка `visit(const Node&)`.
 
 Базовые `Expr` и `Statement` объявляют чисто виртуальный `accept`, а конкретный узел вызывает в нём `visitor.visit(*this)`. Даже при обращении через базовый тип обработчик выбирается по фактическому типу узла:
 
@@ -243,7 +243,7 @@ Interpreter interpreter;
 interpreter.execute(program, std::cout);
 ```
 
-Для примера нужны заголовки `fluora/lexer/lexer.h`, `fluora/parser/parser.h`, `fluora/runtime/interpreter.h` из `libs/fluora/include` и `<iostream>`. В результате в поток попадёт `14.0` и перевод строки. Файлы запускаются через [CLI FluoraCpp](../../../apps/fluora_cli/README.md#обновление-команды-fluora).
+Для примера нужны заголовки `lexer/lexer.h`, `parser/parser.h`, `runtime/interpreter.h` из `libs/fluora/include` и `<iostream>`. В результате в поток попадёт `14.0` и перевод строки. Файлы запускаются через [CLI FluoraCpp](../../../apps/fluora_cli/README.md#обновление-команды-fluora).
 
 ## Проверки
 

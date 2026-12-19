@@ -1,7 +1,7 @@
-#include "fluora/native/loading/nativeLibrary.h"
-#include "fluora/native/abi/plugin.h"
-#include "fluora/native/functions/pluginFunction.h"
-#include "fluora/native/errors/nativeError.h"
+#include "native/loading/nativeLibrary.h"
+#include "native/abi/plugin.h"
+#include "native/functions/pluginFunction.h"
+#include "native/errors/nativeError.h"
 #include <utility>
 
 #include <stdexcept>

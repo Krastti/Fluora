@@ -1,6 +1,5 @@
 #include "../include/GraphScene.h"
 #include <memory>
-#include <vector>
 
 namespace {
 struct Result {
@@ -85,13 +84,11 @@ QWidget* graphTab() {
     if (replaceEdges) {
       QSignalBlocker blocker(edges);
       edges->setRowCount(0);
-      const auto ids = result.graph->vertices();
-      for (size_t i = 0; i < ids.size(); ++i) {
-        const auto& neighbors = result.graph->neighbors(ids[i]);
-        for (size_t j = 0; j < neighbors.size(); ++j) {
-          const auto& e = neighbors[j];
-          if (kind->currentIndex() == 0 && ids[i] > e.first) continue;
-          row(edges, {QString::number(ids[i]), QString::number(e.first), QString::number(e.second)});
+      const bool directed = kind->currentIndex() == 1;
+      for (int source : result.graph->vertices()) {
+        for (const auto& [target, weight] : result.graph->neighbors(source)) {
+          if (!directed && source > target) continue;
+          row(edges, {QString::number(source), QString::number(target), QString::number(weight)});
         }
       }
     }
@@ -107,8 +104,8 @@ QWidget* graphTab() {
     if (edges->currentRow() >= 0) { edges->removeRow(edges->currentRow()); invalidate(); }
   });
   button("Построить", tools, [=] {
-    struct Edge { int from, to, weight; };
-    std::vector<Edge> input;
+    using Edge = IGraph<int, int>::Edge;
+    Array<Edge> input;
     const int n = count->value();
     for (int r = 0; r < edges->rowCount(); ++r) {
       Edge edge{integer(cell(edges, r, 0)), integer(cell(edges, r, 1)), integer(cell(edges, r, 2))};

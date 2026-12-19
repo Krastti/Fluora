@@ -1,7 +1,7 @@
 #include <gtest/gtest.h>
 
-#include "fluora/ast/statements.h"
-#include "fluora/ast/visitors.h"
+#include "ast/statements.h"
+#include "ast/visitors.h"
 
 #include <stdexcept>
 #include <utility>

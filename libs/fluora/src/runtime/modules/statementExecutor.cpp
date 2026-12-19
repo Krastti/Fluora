@@ -1,11 +1,11 @@
 // ReSharper disable CppUseStructuredBinding
-#include "fluora/runtime/modules/statementExecutor.h"
+#include "runtime/modules/statementExecutor.h"
 
 #include "ds/hash_table/HashTable.h"
-#include "fluora/ast/statements.h"
-#include "fluora/runtime/modules/executionContext.h"
-#include "fluora/runtime/modules/expressionEvaluator.h"
-#include "fluora/runtime/runtimeError.h"
+#include "ast/statements.h"
+#include "runtime/modules/executionContext.h"
+#include "runtime/modules/expressionEvaluator.h"
+#include "runtime/runtimeError.h"
 
 #include <cmath>
 #include <cstddef>

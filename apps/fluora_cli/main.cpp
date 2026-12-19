@@ -1,6 +1,6 @@
-#include "fluora/runtime/interpreter.h"
-#include "fluora/loader/programLoader.h"
-#include "fluora/runtime/runtimeDiagnostic.h"
+#include "runtime/interpreter.h"
+#include "loader/programLoader.h"
+#include "runtime/runtimeDiagnostic.h"
 
 #include <exception>
 #include <filesystem>

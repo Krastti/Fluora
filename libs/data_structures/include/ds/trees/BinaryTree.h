@@ -26,6 +26,32 @@ protected:
     virtual ~Node() = default;
   };
 
+  // Итератор заимствует узел у дерева. После удаления узла использовать его нельзя
+  class ConstIterator {
+  private:
+    friend class BinaryTree;
+
+    const BinaryTree* tree = nullptr;
+    const Node* current = nullptr;
+
+    ConstIterator(const BinaryTree* tree, const Node* current) noexcept;
+
+    struct Entry {
+      const Key& key;
+      const Data& data;
+    };
+
+  public:
+    ConstIterator() = default;
+    [[nodiscard]] Entry operator*() const;
+    ConstIterator& operator++();
+    ConstIterator operator++(int);
+    bool operator==(const ConstIterator& other) const = default;
+  };
+
+  [[nodiscard]] ConstIterator begin() const noexcept;
+  [[nodiscard]] ConstIterator end() const noexcept;
+
   Node* root;
   size_t nodeCount;
 
