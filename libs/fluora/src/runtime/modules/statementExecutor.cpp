@@ -41,18 +41,12 @@ void StatementExecutor::executeStatements(const Array<UniquePtr<ast::Statement>>
 }
 
 void StatementExecutor::executeStatement(const ast::Statement& statement) {
-  if (context.observer) context.observer->enterStatement(statement);
   try {
     statement.accept(*this);
   } catch (RuntimeDiagnostic& error) {
-    context.leaveFailedCall();
     context.captureTrace(error, &statement, statement.position);
     throw;
-  } catch (...) {
-    context.leaveFailedCall();
-    throw;
   }
-  if (context.observer) context.observer->leaveCall(nullptr);
 }
 
 Optional<Value> StatementExecutor::executeFunction(const ast::Function& function, const Array<Value>& arguments) {

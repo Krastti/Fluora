@@ -5,8 +5,8 @@
 
 namespace fluora {
 
-ExecutionContext::ExecutionContext(std::istream& input, std::ostream& output, RuntimeObserver* observer)
-  : input(input), output(output), observer(observer) {}
+ExecutionContext::ExecutionContext(std::istream& input, std::ostream& output)
+  : input(input), output(output) {}
 
 // Снимаем стек один раз, пока живы все кадры, включая повторные вызовы при рекурсии
 void ExecutionContext::captureTrace(RuntimeDiagnostic& error, const void* node, SourcePosition position) const {
@@ -22,15 +22,6 @@ void ExecutionContext::captureTrace(RuntimeDiagnostic& error, const void* node, 
     const auto* call = frame->caller ? frame->caller->activeExpression : nullptr;
     node = call;
     position = call ? call->position : SourcePosition{};
-  }
-}
-
-void ExecutionContext::leaveFailedCall() const noexcept {
-  if (!observer) return;
-  try {
-    observer->leaveCall(nullptr);
-  } catch (...) {
-    // Исключение из обработки узла уже передаётся вызывающему коду
   }
 }
 

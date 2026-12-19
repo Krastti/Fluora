@@ -9,13 +9,6 @@ FluoraNativeStatus FLUORA_NATIVE_CALL callback(void*,const FluoraNativeHost* h,F
 FluoraNativeStatus FLUORA_NATIVE_CALL destroy(void* state,const FluoraNativeHost*,FluoraSessionId,FluoraCallId,FluoraNativeError*) { ++*static_cast<int*>(state); return 0; }
 int closed;
 FluoraNativeStatus FLUORA_NATIVE_CALL resource(void*,const FluoraNativeHost* h,FluoraSessionId s,FluoraCallId c,const FluoraValueId*,uint32_t,FluoraValueId* result,FluoraNativeError* e) { return h->resourceCreate(s,c,bytes("Handle"),&closed,destroy,result,e); }
-struct Trace : RuntimeObserver {
-  int depth = 0;
-  int expressions = 0;
-  void enterStatement(const ast::Statement&) override { ++depth; }
-  void enterExpression(const ast::Expr&) override { ++depth; ++expressions; }
-  void leaveCall(const Value*) override { --depth; EXPECT_GE(depth,0); }
-};
 }
 TEST(NativeRuntimeContractTests, NativeArraysPreserveLanguageRestrictionsAndArgumentOrder) {
   FluoraNativeFunction f{sizeof(f),1,bytes("echo"),echo};
@@ -26,14 +19,11 @@ TEST(NativeRuntimeContractTests, NativeArraysPreserveLanguageRestrictionsAndArgu
   EXPECT_EQ(run("remember x = 1\nprint echo(x++)\nprint x",registry),"1.0\n2.0\n");
   EXPECT_THROW(run("remember a[1] = {3}\nprint echo(a) + 1",registry),std::invalid_argument);
 }
-TEST(NativeRuntimeContractTests, CallbackReentersNativeAndBalancesObserverOnSuccessAndError) {
+TEST(NativeRuntimeContractTests, CallbackReentersNativeAndPropagatesErrors) {
   FluoraNativeFunction f[] = {{sizeof(FluoraNativeFunction),1,bytes("bridge"),callback}, {sizeof(FluoraNativeFunction),1,bytes("echo"),echo}};
   auto p = plugin(); p.functionCount = 2; p.functions = f; NativePluginDescriptor module(&p,"module"); NativeFunctionRegistry registry; add(registry,module);
-  Trace trace;
-  EXPECT_EQ(run("function target(x):\nreturn echo(x) + 1\nend\nprint bridge(3)",registry,&trace),"4.0\n");
-  EXPECT_EQ(trace.depth,0); EXPECT_GT(trace.expressions,4);
-  EXPECT_THROW(run("function target(x):\nreturn missing\nend\nprint bridge(3)",registry,&trace),NativeError);
-  EXPECT_EQ(trace.depth,0);
+  EXPECT_EQ(run("function target(x):\nreturn echo(x) + 1\nend\nprint bridge(3)",registry),"4.0\n");
+  EXPECT_THROW(run("function target(x):\nreturn missing\nend\nprint bridge(3)",registry),NativeError);
 }
 TEST(NativeRuntimeContractTests, ResourceTravelsThroughFunctionAndFieldAndRejectsOperators) {
   FluoraNativeFunction f{sizeof(f),0,bytes("handle"),resource};

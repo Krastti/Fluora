@@ -15,27 +15,11 @@ struct Runtime {
   ExpressionEvaluator expressions;
   StatementExecutor statements;
 
-  explicit Runtime(const std::string& text = "", RuntimeObserver* observer = nullptr)
-    : input(text), context(input, output, observer), expressions(context), statements(context, expressions) {
+  explicit Runtime(const std::string& text = "")
+    : input(text), context(input, output), expressions(context), statements(context, expressions) {
     context.executeFunction = [&](const ast::Function& function, const Array<Value>& arguments) {
       return statements.executeFunction(function, arguments);
     };
-  }
-};
-
-struct CountingObserver : RuntimeObserver {
-  std::size_t statements = 0;
-  std::size_t expressions = 0;
-  std::size_t leaves = 0;
-  std::size_t results = 0;
-  bool throwOnLeave = false;
-
-  void enterStatement(const ast::Statement&) override { ++statements; }
-  void enterExpression(const ast::Expr&) override { ++expressions; }
-  void leaveCall(const Value* value) override {
-    ++leaves;
-    if (value) ++results;
-    if (throwOnLeave) throw std::runtime_error("observer failure");
   }
 };
 

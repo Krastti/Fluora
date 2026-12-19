@@ -87,7 +87,6 @@
       "configuration": "Release",
       "jobs": 2,
       "targets": [
-        "FluoraGui",
         "DataStructuresGui",
         "TreesGui"
       ]

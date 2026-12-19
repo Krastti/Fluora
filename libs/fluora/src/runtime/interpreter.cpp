@@ -10,38 +10,33 @@
 #include "native/errors/nativeError.h"
 #include "loader/loadState.h"
 
-void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, std::ostream& outputStream,
-                          Observer* trace) {
+void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, std::ostream& outputStream) {
   std::istringstream emptyInput;
   const fluora::NativeFunctionRegistry nativeFunctions;
-  run(statements, emptyInput, outputStream, nativeFunctions, trace, false, nullptr);
+  run(statements, emptyInput, outputStream, nativeFunctions, false, nullptr);
 }
 
 void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements,
-    std::istream& inputStream,
-    std::ostream& outputStream, Observer* trace
-    )
-  {
+                          std::istream& inputStream, std::ostream& outputStream) {
   const fluora::NativeFunctionRegistry nativeFunctions;
-  execute(statements, inputStream, outputStream, nativeFunctions, trace);
+  execute(statements, inputStream, outputStream, nativeFunctions);
 }
 
 void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, std::ostream& output,
-                          const fluora::NativeFunctionRegistry& nativeFunctions, Observer* trace) {
+                          const fluora::NativeFunctionRegistry& nativeFunctions) {
   std::istringstream emptyInput;
-  run(statements, emptyInput, output, nativeFunctions, trace, false, nullptr);
+  run(statements, emptyInput, output, nativeFunctions, false, nullptr);
 }
 
 void Interpreter::execute(const Array<UniquePtr<ast::Statement>>& statements, std::istream& input,
-                          std::ostream& output, const fluora::NativeFunctionRegistry& nativeFunctions,
-                          Observer* trace) {
-  run(statements, input, output, nativeFunctions, trace, true, nullptr);
+                          std::ostream& output, const fluora::NativeFunctionRegistry& nativeFunctions) {
+  run(statements, input, output, nativeFunctions, true, nullptr);
 }
 
 void Interpreter::run(const Array<UniquePtr<ast::Statement>>& statements, std::istream& input,
                       std::ostream& output, const fluora::NativeFunctionRegistry& nativeFunctions,
-                      Observer* trace, bool inputAvailable, const Dict<const void*, std::string>* sources) {
-  fluora::ExecutionContext context(input, output, trace);
+                      bool inputAvailable, const Dict<const void*, std::string>* sources) {
+  fluora::ExecutionContext context(input, output);
   context.nativeFunctions = &nativeFunctions;
   context.nativeInputAvailable = inputAvailable;
   context.sources = sources;
@@ -78,10 +73,10 @@ void Interpreter::run(const Array<UniquePtr<ast::Statement>>& statements, std::i
   }
 }
 
-void Interpreter::execute(const fluora::PreparedProgram& program, std::istream& input, std::ostream& output, Observer* trace) {
-  run(program.statements, input, output, program.nativeFunctions, trace, true, &program.sources);
+void Interpreter::execute(const fluora::PreparedProgram& program, std::istream& input, std::ostream& output) {
+  run(program.statements, input, output, program.nativeFunctions, true, &program.sources);
 }
-void Interpreter::execute(const fluora::PreparedProgram& program, std::ostream& output, Observer* trace) {
+void Interpreter::execute(const fluora::PreparedProgram& program, std::ostream& output) {
   std::istringstream input;
-  run(program.statements, input, output, program.nativeFunctions, trace, false, &program.sources);
+  run(program.statements, input, output, program.nativeFunctions, false, &program.sources);
 }

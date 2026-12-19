@@ -50,7 +50,7 @@ class AutomataStatementExecutor : public testing::Test {
 protected:
   std::istringstream input;
   std::ostringstream output;
-  fluora::ExecutionContext context{input, output, nullptr};
+  fluora::ExecutionContext context{input, output};
   fluora::ExpressionEvaluator expressions{context};
   fluora::StatementExecutor executor{context, expressions};
 

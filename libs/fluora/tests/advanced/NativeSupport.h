@@ -29,7 +29,7 @@ inline void add(NativeFunctionRegistry& registry, const NativePluginDescriptor& 
 struct Harness {
   std::istringstream input;
   std::ostringstream output;
-  ExecutionContext context{input, output, nullptr};
+  ExecutionContext context{input, output};
   FluoraNativePlugin description = plugin();
   NativePluginDescriptor module{&description, "test.module"};
   NativeRunSession session{context};
@@ -42,10 +42,10 @@ struct Harness {
   }
   ~Harness() { session.pop(); }
 };
-inline std::string run(const std::string& source, const NativeFunctionRegistry& registry, RuntimeObserver* observer = nullptr) {
+inline std::string run(const std::string& source, const NativeFunctionRegistry& registry) {
   auto statements = Parser::parse(Lexer::tokenize(source));
   std::ostringstream output;
-  Interpreter::execute(statements, output, registry, observer);
+  Interpreter::execute(statements, output, registry);
   return output.str();
 }
 }

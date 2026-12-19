@@ -151,7 +151,7 @@ class BasicRuntime : public testing::Test {
 protected:
   std::istringstream input;
   std::ostringstream output;
-  fluora::ExecutionContext context{input, output, nullptr};
+  fluora::ExecutionContext context{input, output};
   fluora::ExpressionEvaluator expressions{context};
   fluora::StatementExecutor statements{context, expressions};
 };
@@ -161,29 +161,20 @@ TEST_F(BasicRuntime, EvaluatesLiteral) {
   EXPECT_EQ(std::get<double>(expressions.evaluate(literal)), 2.0);
 }
 
-TEST_F(BasicRuntime, ReadsFieldThroughDerivedIdentifierWithAndWithoutObserver) {
+TEST_F(BasicRuntime, ReadsFieldThroughDerivedIdentifier) {
   struct Alias : ast::Identifier {
     Alias() : ast::Identifier("missing"), target("point") {}
     void accept(ast::ExprVisitor& visitor) const override { target.accept(visitor); }
     ast::Identifier target;
   };
-  struct Observer : fluora::RuntimeObserver {
-    void enterStatement(const ast::Statement&) override {}
-    void enterExpression(const ast::Expr&) override {}
-    void leaveCall(const fluora::Value*) override {}
-  } observer;
 
   fluora::StructValue point(UniquePtr<fluora::StructInstance>(new fluora::StructInstance{}));
   point.get().fields.insert("x", 7.0);
-  context.environment.assign("point", point);
-  fluora::ExecutionContext observedContext(input, output, &observer);
-  observedContext.environment.assign("point", std::move(point));
-  fluora::ExpressionEvaluator observedExpressions(observedContext);
+  context.environment.assign("point", std::move(point));
 
   const auto field = ast::ExpressionTree::makeField(
     ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new Alias)), "x");
   EXPECT_EQ(std::get<double>(expressions.evaluate(*field.getRoot())), 7.0);
-  EXPECT_EQ(std::get<double>(observedExpressions.evaluate(*field.getRoot())), 7.0);
 }
 
 TEST_F(BasicRuntime, NumericLiteralIgnoresGlobalLocale) {
@@ -245,11 +236,9 @@ TEST(BasicEvaluator, AddsNumbersAndFormatsResult) {
   EXPECT_EQ(fluora::ExpressionEvaluator::formatValue(value), "5.0");
 }
 
-TEST_F(BasicRuntime, ContextKeepsStreamsAndAllowsMissingObserver) {
+TEST_F(BasicRuntime, ContextKeepsStreams) {
   EXPECT_EQ(&context.input, &input);
   EXPECT_EQ(&context.output, &output);
-  EXPECT_EQ(context.observer, nullptr);
-  EXPECT_NO_THROW(context.leaveFailedCall());
 }
 
 TEST(BasicStructValue, CopyOwnsIndependentInstance) {
@@ -393,7 +382,7 @@ TEST(BasicEnvironment, GlobalBindingPreservesConstantsAndUnwindsAfterFailure) {
 TEST(BasicStatementExecutor, ExecutesGlobalBindingThroughVisitor) {
   std::istringstream input;
   std::ostringstream output;
-  fluora::ExecutionContext context{input, output, nullptr};
+  fluora::ExecutionContext context{input, output};
   fluora::ExpressionEvaluator expressions(context);
   fluora::StatementExecutor statements(context, expressions);
   context.environment.assign("x", 1.0);

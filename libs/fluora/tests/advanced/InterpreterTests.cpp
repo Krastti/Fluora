@@ -3,7 +3,6 @@
 #include "environment/environment.h"
 #include "runtime/interpreter.h"
 #include "runtime/runtimeError.h"
-#include "runtime/modules/observer.h"
 #include "lexer/lexer.h"
 #include "parser/parser.h"
 
@@ -507,7 +506,7 @@ TEST(InterpreterTests, CompoundAssignmentReadsOldValueAndEvaluatesItsRightSideOn
       "print x"), "2.0\n0.0\n");
 }
 
-TEST(InterpreterTests, AccumulatesIndexedProductsAndPreservesTracing) {
+TEST(InterpreterTests, AccumulatesIndexedProducts) {
   constexpr auto source =
       "remember x = 1\n"
       "remember a[2] = {2, 3}\n"
@@ -518,20 +517,6 @@ TEST(InterpreterTests, AccumulatesIndexedProductsAndPreservesTracing) {
       "x -= a[j] * b[i]\n"
       "print x";
   EXPECT_EQ(runProgram(source), "0.0\n");
-
-  struct Trace : Interpreter::Observer {
-    std::ostringstream values;
-    void enterStatement(const ast::Statement&) override {}
-    void enterExpression(const ast::Expr&) override {}
-    void leaveCall(const Value* value) override {
-      if (value) if (const auto* number = std::get_if<double>(value)) values << *number << ' ';
-    }
-  } trace;
-  Interpreter interpreter;
-  std::ostringstream output;
-  interpreter.execute(parseProgram(source), output, &trace);
-  EXPECT_EQ(output.str(), "0.0\n");
-  EXPECT_EQ(trace.values.str(), "1 2 2 3 2 5 7 0 1 0 2 1 7 14 1 3 0 5 15 0 ");
 }
 
 TEST(InterpreterTests, AccumulatesProductsOfLocalValuesAndArrayElements) {
@@ -723,30 +708,7 @@ TEST(InterpreterTests, ClearsNestedForScopesAfterAnError) {
   EXPECT_EQ(output.str(), "20.0\n10.0\n20.0\n");
 }
 
-TEST(InterpreterTests, BalancesObserverEventsAndCleansScopesAfterEarlyReturn) {
-  struct RecordingObserver : Interpreter::Observer {
-    int depth = 0;
-    int entered = 0;
-    int left = 0;
-    int prints = 0;
-    bool balanced = true;
-
-    void enterStatement(const ast::Statement& node) override {
-      ++depth;
-      ++entered;
-      if (dynamic_cast<const ast::Print*>(&node)) ++prints;
-    }
-    void enterExpression(const ast::Expr&) override {
-      ++depth;
-      ++entered;
-    }
-    void leaveCall(const Interpreter::Value*) override {
-      if (depth <= 0) balanced = false;
-      --depth;
-      ++left;
-    }
-  } observer;
-
+TEST(InterpreterTests, CleansScopesAfterEarlyReturn) {
   Interpreter interpreter;
   std::ostringstream output;
   interpreter.execute(parseProgram(
@@ -758,93 +720,32 @@ TEST(InterpreterTests, BalancesObserverEventsAndCleansScopesAfterEarlyReturn) {
       "    print \"unreachable\"\n"
       "  end\n"
       "  print \"unreachable\"\nend\n"
-      "print first()\nprint i"), output, &observer);
+      "print first()\nprint i"), output);
   EXPECT_EQ(output.str(), "9.0\n42.0\n");
-  EXPECT_TRUE(observer.balanced);
-  EXPECT_EQ(observer.depth, 0);
-  EXPECT_EQ(observer.entered, observer.left);
-  EXPECT_EQ(observer.prints, 2);
-
-  const int entered = observer.entered;
   EXPECT_THROW(interpreter.execute(parseProgram("print local"), output), std::invalid_argument);
   interpreter.execute(parseProgram("print 5"), output);
   EXPECT_EQ(output.str(), "9.0\n42.0\n5.0\n");
-  EXPECT_EQ(observer.entered, entered);
 }
 
-TEST(InterpreterTests, ReportsObserverEventsInOrderAcrossForScope) {
-  static_assert(std::is_same_v<Interpreter::Observer, fluora::RuntimeObserver>);
-  struct RecordingObserver : fluora::RuntimeObserver {
-    std::ostringstream events;
-
-    void enterStatement(const ast::Statement&) override { events << "statement\n"; }
-    void enterExpression(const ast::Expr&) override { events << "expression\n"; }
-    void leaveCall(const Value* value) override {
-      if (value) events << "value " << std::get<double>(*value) << '\n';
-      else events << "end statement\n";
-    }
-  };
-
+TEST(InterpreterTests, RestoresOuterVariableAfterForScope) {
   Interpreter interpreter;
-  RecordingObserver observer;
   std::ostringstream output;
   interpreter.execute(parseProgram(
       "remember i = 1\n"
       "for i in range(i)\n"
       "  print i + 2\n"
       "end\n"
-      "print i"), output, &observer);
+      "print i"), output);
 
   EXPECT_EQ(output.str(), "2.0\n1.0\n");
-  EXPECT_EQ(observer.events.str(),
-            "statement\nexpression\nvalue 1\nend statement\n"
-            "statement\nexpression\nvalue 1\n"
-            "statement\nexpression\nexpression\nvalue 0\nexpression\nvalue 2\nvalue 2\nend statement\n"
-            "end statement\n"
-            "statement\nexpression\nvalue 1\nend statement\n");
 }
 
-TEST(InterpreterTests, LeavesFailedExpressionsBeforeTheirEnclosingCalls) {
-  struct RecordingObserver : fluora::RuntimeObserver {
-    std::string events;
-
-    void enterStatement(const ast::Statement&) override { events += 'S'; }
-    void enterExpression(const ast::Expr&) override { events += 'E'; }
-    void leaveCall(const Value* value) override { events += value ? 'V' : '-'; }
-  } observer;
-
+TEST(InterpreterTests, FailedExpressionProducesNoOutput) {
   Interpreter interpreter;
   std::ostringstream failed;
-  EXPECT_THROW(interpreter.execute(parseProgram("print 1 + missing"), failed, &observer),
+  EXPECT_THROW(interpreter.execute(parseProgram("print 1 + missing"), failed),
                std::invalid_argument);
-  EXPECT_EQ(observer.events, "SEEVE---");
   EXPECT_TRUE(failed.str().empty());
-}
-
-TEST(InterpreterTests, CanRunAgainAfterObserverThrows) {
-  struct ThrowingObserver : fluora::RuntimeObserver {
-    void enterStatement(const ast::Statement&) override {}
-    void enterExpression(const ast::Expr&) override {}
-    void leaveCall(const Value* value) override {
-      if (value) throw std::runtime_error("observer");
-      ++emptyReturns;
-    }
-
-    int emptyReturns = 0;
-  };
-
-  Interpreter interpreter;
-  const auto program = parseProgram("print 3");
-  {
-    ThrowingObserver observer;
-    std::ostringstream failed;
-    EXPECT_THROW(interpreter.execute(program, failed, &observer), std::runtime_error);
-    EXPECT_EQ(observer.emptyReturns, 1);
-    EXPECT_TRUE(failed.str().empty());
-  }
-  std::ostringstream output;
-  interpreter.execute(program, output);
-  EXPECT_EQ(output.str(), "3.0\n");
 }
 
 TEST(InterpreterTests, NestedBlocksShareVariablesAndRepeatWhileChecksEachIteration) {
@@ -1527,14 +1428,4 @@ TEST(InterpreterTests, CompletedHandlerDoesNotAffectNextError) {
     EXPECT_STREQ(error.what(), "next");
     EXPECT_EQ(error.causes.size(), 0u);
   }
-}
-
-TEST(InterpreterTests, ExceptDoesNotCatchObserverFailure) {
-  struct Observer : fluora::RuntimeObserver {
-    void enterStatement(const ast::Statement&) override {}
-    void enterExpression(const ast::Expr&) override { throw std::runtime_error("observer"); }
-    void leaveCall(const Value*) override {}
-  } observer;
-  std::ostringstream output;
-  EXPECT_THROW(Interpreter::execute(parseProgram("try\nprint 1\nexcept\nend"), output, &observer), std::runtime_error);
 }

@@ -128,7 +128,7 @@ TEST(NativeFunctionTests, NativeErrorOwnsCallPathAfterEvaluatingArgumentFromAnot
     registry.add(UniquePtr<fluora::NativeFunction>(new FailingFunction));
     std::istringstream input;
     std::ostringstream output;
-    fluora::ExecutionContext context(input, output, nullptr);
+    fluora::ExecutionContext context(input, output);
     context.sources = &sources;
     context.nativeFunctions = &registry;
     fluora::ExpressionEvaluator expressions(context);
