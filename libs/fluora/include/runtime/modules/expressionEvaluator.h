@@ -25,10 +25,10 @@ public:
   explicit ExpressionEvaluator(ExecutionContext& context);
 
   Value evaluate(const ast::Expr& expression);
-  [[nodiscard]] double evaluateNumericAccumulatorOperand(const ast::Expr& expression);
+  [[nodiscard]] Value evaluateNumericAccumulatorOperand(const ast::Expr& expression);
   void evaluateDiscarded(const ast::Expr& expression);
   bool evaluateCondition(const ast::ExpressionTree& condition, const char* instruction);
-  [[nodiscard]] double lookupNumber(const std::string& name, std::size_t slot = ast::noLocalSlot) const;
+  [[nodiscard]] Value lookupNumber(const std::string& name, std::size_t slot = ast::noLocalSlot) const;
 
   // Только последнее поле пути присваивания может оставаться неинициализированным
   Value& resolveTarget(const ast::Expr& expression, bool allowUninitialized = false);
@@ -36,7 +36,7 @@ public:
   ArrayElement evaluateInitializer(const ast::ExpressionTree& tree);
   void assignElement(const ast::IndexAssignment& node);
 
-  static Value applyNumericOperation(TokenType operation, double left, double right);
+  static Value applyNumericOperation(TokenType operation, const Value& left, const Value& right);
   static std::string formatValue(const Value& value);
   std::string formatOutput(const ast::Expr& expression);
 
@@ -55,6 +55,7 @@ private:
   const Value& evaluateObject(const ast::Expr& expression, Value& owner);
 
   void visit(const ast::FieldAccess& node) override;
+  void visit(const ast::IntegerLiteral& node) override;
   void visit(const ast::NumberLiteral& node) override;
   void visit(const ast::Identifier& node) override;
   void visit(const ast::IndexAccess& node) override;

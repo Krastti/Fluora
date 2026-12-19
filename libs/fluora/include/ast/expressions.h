@@ -51,6 +51,19 @@ private:
   const Optional<double> parsedNumber;
 };
 
+// Хранит запись целого числа, включая минус отрицательного литерала
+struct IntegerLiteral : Expr {
+  const std::string lexeme;
+
+  explicit IntegerLiteral(std::string lexeme);
+  [[nodiscard]] const Optional<int>& integer() const noexcept { return parsedNumber; }
+
+  void accept(ExprVisitor& visitor) const override;
+
+private:
+  const Optional<int> parsedNumber;
+};
+
 struct Identifier : Expr {
   std::string name;
   mutable std::size_t localSlot = noLocalSlot;

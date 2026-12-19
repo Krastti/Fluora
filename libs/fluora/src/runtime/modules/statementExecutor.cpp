@@ -177,9 +177,10 @@ void StatementExecutor::visit(const ast::Remember& node) {
   }
 
   // Правая часть может изменить ту же переменную, поэтому сохраняем левое значение заранее.
-  const double previous = expressions.lookupNumber(node.variable, node.localSlot);
-  const double operand = expressions.evaluateNumericAccumulatorOperand(*expression);
-  const double result = node.operation == TokenType::PlusEquals ? previous + operand : previous - operand;
+  const Value previous = expressions.lookupNumber(node.variable, node.localSlot);
+  const Value operand = expressions.evaluateNumericAccumulatorOperand(*expression);
+  const auto operation = node.operation == TokenType::PlusEquals ? TokenType::Plus : TokenType::Minus;
+  const Value result = ExpressionEvaluator::applyNumericOperation(operation, previous, operand);
   context.environment.assign(node.variable, result, node.localSlot);
 }
 
@@ -253,25 +254,26 @@ void StatementExecutor::visit(const ast::For& node) {
   if (!expression) throw std::invalid_argument("Ошибка выполнения: отсутствует граница range");
 
   const Value value = expressions.evaluate(*expression);
-  // Stop указывает на вычисленное число внутри value.
-  // Если значение имеет другой тип, get_if вернёт nullptr.
-  const auto* stop = std::get_if<double>(&value);
+  const auto* integer = std::get_if<int>(&value);
+  const auto* real = std::get_if<double>(&value);
+  const double stop = integer ? *integer : (real ? *real : 0.0);
 
   // До 2^53 каждое значение счётчика точно представимо в double.
   constexpr double maxStop = 0x1p53;
   // isfinite исключает NaN и бесконечности. Сравнение с trunc выявляет дробную часть, abs даёт модуль.
-  if (!stop || !std::isfinite(*stop) || std::trunc(*stop) != *stop || std::abs(*stop) > maxStop) {
+  if ((!integer && !real) || !std::isfinite(stop) || std::trunc(stop) != stop || std::abs(stop) > maxStop) {
     throw EvaluationError("Ошибка выполнения: граница range должна быть конечным целым числом от -2^53 до 2^53");
   }
 
-  if (*stop <= 0.0) return;
+  if (stop <= 0.0) return;
 
   // Переводим проверенную границу в целое число для сравнения со счётчиком.
-  const auto limit = static_cast<std::uint64_t>(*stop);
+  const auto limit = static_cast<std::uint64_t>(stop);
 
   context.environment.withLoopVariable(node.variable, [&](Value& counter) {
     for (std::uint64_t index = 0; index < limit; ++index) {
-      counter = static_cast<double>(index);
+      if (integer) counter = static_cast<int>(index);
+      else counter = static_cast<double>(index);
       executeStatements(node.body);
       const auto control = context.currentFrame->control.consumeLoopSignal();
       if (control == ControlKind::Return || control == ControlKind::Break) return;

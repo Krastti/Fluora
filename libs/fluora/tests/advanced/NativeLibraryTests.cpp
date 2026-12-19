@@ -16,7 +16,7 @@ TEST(NativeLibraryTests, LoadsPluginAndCopiesScalarResults) {
   library.registerFunctions(registry);
   const auto* function = registry.find("nativeEcho");
   ASSERT_NE(function, nullptr);
-  EXPECT_EQ(nativeTest::run("print nativeEcho(4)\nprint nativeEcho(1 == 1)\nprint nativeEcho(\"abc\")", registry), "4.0\ntrue\nabc\n");
+  EXPECT_EQ(nativeTest::run("print nativeEcho(4)\nprint nativeEcho(1 == 1)\nprint nativeEcho(\"abc\")", registry), "4\ntrue\nabc\n");
   EXPECT_THROW(nativeTest::run("print nativeEcho()", registry), std::exception);
 }
 

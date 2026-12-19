@@ -49,6 +49,7 @@ struct AstWalker : ast::ExprVisitor, ast::StatementVisitor {
   void walk(const ast::ExpressionTree& tree) { walk(tree.getRoot()); }
   void walk(const Array<UniquePtr<ast::Statement>>& body) { for (const auto& node : body) node->accept(*this); }
   void visit(const ast::NumberLiteral&) override { ++counts[0]; }
+  void visit(const ast::IntegerLiteral&) override { ++counts[0]; }
   void visit(const ast::Identifier&) override { ++counts[1]; }
   void visit(const ast::StringLiteral&) override { ++counts[2]; }
   void visit(const ast::Update&) override { ++counts[3]; }

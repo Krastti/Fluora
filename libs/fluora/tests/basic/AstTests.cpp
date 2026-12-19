@@ -13,6 +13,7 @@ public:
   void visit(const ast::IndexAccess& node) override { lastExpression = &node; }
   void visit(const ast::FieldAccess& node) override { lastExpression = &node; }
   void visit(const ast::NumberLiteral&) override {}
+  void visit(const ast::IntegerLiteral&) override {}
   void visit(const ast::Identifier&) override {}
   void visit(const ast::StringLiteral&) override {}
   void visit(const ast::Call&) override {}

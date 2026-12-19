@@ -9,6 +9,14 @@ namespace {
 bool isUpdateOperator(const TokenType type) {
   return type == TokenType::Increment || type == TokenType::Decrement;
 }
+
+UniquePtr<ast::Expr> makeNumericLiteral(std::string lexeme) {
+  if (lexeme.find('.') == std::string::npos) {
+    return UniquePtr<ast::Expr>(new ast::IntegerLiteral(std::move(lexeme)));
+  }
+
+  return UniquePtr<ast::Expr>(new ast::NumberLiteral(std::move(lexeme)));
+}
 }
 
 ast::ExpressionTree ExpressionParser::parseOperand() const {
@@ -19,7 +27,7 @@ ast::ExpressionTree ExpressionParser::parseOperand() const {
   }
   const Token& token = context.at(position);
   switch (token.type) {
-    case TokenType::Number: return finish(ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new ast::NumberLiteral(token.lexeme))), position + 1);
+    case TokenType::Number: return finish(ast::ExpressionTree::makeLeaf(makeNumericLiteral(token.lexeme)), position + 1);
     case TokenType::String: return finish(ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new ast::StringLiteral(token.lexeme))), position + 1);
     case TokenType::Identifier: return finish(ast::ExpressionTree::makeLeaf(UniquePtr<ast::Expr>(new ast::Identifier(token.lexeme))), position + 1);
     default: throw std::invalid_argument("Ожидалось число, строка или имя");
@@ -32,8 +40,7 @@ ast::ExpressionTree ExpressionParser::parsePrimary() {
   if (position < tokens.size() && context.at(position).type == TokenType::Minus) {
     const auto& number = context.requireToken(position + 1, TokenType::Number,
                                       "Ожидалось число после минуса в отрицательном литерале");
-    return finish(ast::ExpressionTree::makeLeaf(
-        UniquePtr<ast::Expr>(new ast::NumberLiteral("-" + number.lexeme))), position + 2);
+    return finish(ast::ExpressionTree::makeLeaf(makeNumericLiteral("-" + number.lexeme)), position + 2);
   }
   if (position < tokens.size() && context.at(position).type == TokenType::Identifier &&
       position + 1 < tokens.size() && context.at(position + 1).type == TokenType::LeftParen) {

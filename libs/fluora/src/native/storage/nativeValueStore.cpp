@@ -36,7 +36,7 @@ uint64_t NativeValueStore::measure(const Value& value, uint32_t depth) const {
     }
     size += amount;
   };
-  if (std::holds_alternative<double>(value)) {
+  if (std::holds_alternative<double>(value) || std::holds_alternative<int>(value)) {
     add(sizeof(double));
   } else if (std::holds_alternative<bool>(value)) {
     add(sizeof(uint32_t));

@@ -73,7 +73,7 @@ TEST(ParserTests, ContinuesParsingExpressionAfterEmptyCall) {
   ASSERT_NE(sum, nullptr);
   EXPECT_EQ(sum->operation, TokenType::Plus);
   EXPECT_NE(dynamic_cast<const ast::Call*>(sum->leftOperand()), nullptr);
-  EXPECT_NE(dynamic_cast<const ast::NumberLiteral*>(sum->rightOperand()), nullptr);
+  EXPECT_NE(dynamic_cast<const ast::IntegerLiteral*>(sum->rightOperand()), nullptr);
 }
 
 
@@ -98,7 +98,7 @@ TEST(ParserTests, ParsesCallArgumentsAsExpressionsInOrder) {
   ASSERT_NE(nested, nullptr);
   EXPECT_EQ(nested->name, "g");
   ASSERT_EQ(nested->arguments.size(), 1u);
-  const auto* number = dynamic_cast<const ast::NumberLiteral*>(nested->arguments[0].getRoot());
+  const auto* number = dynamic_cast<const ast::IntegerLiteral*>(nested->arguments[0].getRoot());
   ASSERT_NE(number, nullptr);
   EXPECT_EQ(number->lexeme, "5");
 }
@@ -440,7 +440,7 @@ TEST(ParserTests, MultiplicationBindsMoreTightlyThanAddition) {
   const auto* sum = dynamic_cast<const ast::Binary*>(print->forOutput.getRoot());
   ASSERT_NE(sum, nullptr);
   EXPECT_EQ(sum->operation, TokenType::Plus);
-  const auto* left = dynamic_cast<const ast::NumberLiteral*>(sum->leftOperand());
+  const auto* left = dynamic_cast<const ast::IntegerLiteral*>(sum->leftOperand());
   ASSERT_NE(left, nullptr);
   EXPECT_EQ(left->lexeme, "2");
   const auto* product = dynamic_cast<const ast::Binary*>(sum->rightOperand());
@@ -469,7 +469,7 @@ TEST(ParserTests, OperatorsAtEachLevelAssociateToTheLeft) {
     const auto* binary = dynamic_cast<const ast::Binary*>(print->forOutput.getRoot());
     ASSERT_NE(binary, nullptr);
     EXPECT_NE(dynamic_cast<const ast::Binary*>(binary->leftOperand()), nullptr);
-    EXPECT_NE(dynamic_cast<const ast::NumberLiteral*>(binary->rightOperand()), nullptr);
+    EXPECT_NE(dynamic_cast<const ast::IntegerLiteral*>(binary->rightOperand()), nullptr);
   }
 }
 
@@ -503,7 +503,7 @@ TEST(ParserTests, GrowsAndMovesProgramWithoutLosingStatements) {
   for (std::size_t i = 0; i < moved.size(); ++i) {
     const auto* print = dynamic_cast<const ast::Print*>(moved[i].get());
     ASSERT_NE(print, nullptr);
-    const auto* number = dynamic_cast<const ast::NumberLiteral*>(print->forOutput.getRoot());
+    const auto* number = dynamic_cast<const ast::IntegerLiteral*>(print->forOutput.getRoot());
     ASSERT_NE(number, nullptr);
     EXPECT_EQ(number->lexeme, std::to_string(i));
   }
@@ -595,6 +595,10 @@ public:
     events.push_back("global:" + node.variable);
   }
 
+  void visit(const ast::IntegerLiteral& node) override {
+    lastExpression = &node;
+    events.push_back("integer:" + node.lexeme);
+  }
   void visit(const ast::NumberLiteral& node) override {
     lastExpression = &node;
     events.push_back("number:" + node.lexeme);
@@ -788,7 +792,7 @@ TEST(ParserTests, VisitorCanTraverseParsedTreeInChosenOrder) {
   for (std::size_t i = 0; i < program.size(); ++i) program[i]->accept(visitor);
 
   const std::string expected[] = {
-    "remember:x", "binary", "number:2", "binary", "number:3", "number:4",
+    "remember:x", "binary", "integer:2", "binary", "integer:3", "integer:4",
     "print", "identifier:x", "print", "string:\"hello\""
   };
   ASSERT_EQ(visitor.events.size(), 10u);
@@ -881,7 +885,7 @@ TEST(ParserTests, StoresSignedNumbersAsLeavesInBinaryExpressions) {
   const auto* product = dynamic_cast<const ast::Binary*>(print->forOutput.getRoot());
   ASSERT_NE(product, nullptr);
   EXPECT_EQ(product->operation, TokenType::Star);
-  const auto* left = dynamic_cast<const ast::NumberLiteral*>(product->leftOperand());
+  const auto* left = dynamic_cast<const ast::IntegerLiteral*>(product->leftOperand());
   const auto* right = dynamic_cast<const ast::NumberLiteral*>(product->rightOperand());
   ASSERT_NE(left, nullptr);
   ASSERT_NE(right, nullptr);
@@ -891,7 +895,7 @@ TEST(ParserTests, StoresSignedNumbersAsLeavesInBinaryExpressions) {
 
 
 
-TEST(ParserTests, SignedNumberDispatchesDirectlyToNumberVisitor) {
+TEST(ParserTests, SignedIntegerDispatchesDirectlyToIntegerVisitor) {
   const auto program = parse("print - 5");
   const auto* print = dynamic_cast<const ast::Print*>(program[0].get());
   ASSERT_NE(print, nullptr);
@@ -901,7 +905,7 @@ TEST(ParserTests, SignedNumberDispatchesDirectlyToNumberVisitor) {
   program[0]->accept(visitor);
   ASSERT_EQ(visitor.events.size(), 2u);
   EXPECT_EQ(visitor.events[0], "print");
-  EXPECT_EQ(visitor.events[1], "number:-5");
+  EXPECT_EQ(visitor.events[1], "integer:-5");
 }
 
 TEST(ParserTests, ParsesIoThroughOrdinaryCalls) {
@@ -1034,7 +1038,7 @@ TEST(ParserTests, DispatchesStructNodesToOverrides) {
   ast::Global global("p");
   global.accept(recording);
   const std::string expected[] = {"struct:P", "field assignment", "field:x",
-      "identifier:p", "number:1", "field:x", "identifier:p", "global:p"};
+      "identifier:p", "integer:1", "field:x", "identifier:p", "global:p"};
   ASSERT_EQ(recording.events.size(), 8u);
   for (std::size_t i = 0; i < recording.events.size(); ++i) {
     EXPECT_EQ(recording.events[i], expected[i]);
@@ -1055,7 +1059,7 @@ TEST(ParserTests, StartsEachParseWithFreshCursorAfterSuccessAndFailure) {
   ASSERT_EQ(program.size(), 1u);
   const auto* print = dynamic_cast<const ast::Print*>(program[0].get());
   ASSERT_NE(print, nullptr);
-  const auto* number = dynamic_cast<const ast::NumberLiteral*>(print->forOutput.getRoot());
+  const auto* number = dynamic_cast<const ast::IntegerLiteral*>(print->forOutput.getRoot());
   ASSERT_NE(number, nullptr);
   EXPECT_EQ(number->lexeme, "7");
   EXPECT_EQ(parser.parseFile(Lexer::tokenize("")).statements.size(), 0u);
@@ -1096,11 +1100,11 @@ TEST(ParserTests, VisitorTraversesArrayDeclarationIndexAssignmentAndAccess) {
   for (std::size_t i = 0; i < program.size(); ++i) program[i]->accept(visitor);
   ASSERT_EQ(visitor.events.size(), 9u);
   EXPECT_EQ(visitor.events[0], "array:a");
-  EXPECT_EQ(visitor.events[1], "number:2");
-  EXPECT_EQ(visitor.events[2], "number:1");
+  EXPECT_EQ(visitor.events[1], "integer:2");
+  EXPECT_EQ(visitor.events[2], "integer:1");
   EXPECT_EQ(visitor.events[3], "index assignment:a");
-  EXPECT_EQ(visitor.events[4], "number:0");
-  EXPECT_EQ(visitor.events[5], "number:3");
+  EXPECT_EQ(visitor.events[4], "integer:0");
+  EXPECT_EQ(visitor.events[5], "integer:3");
   EXPECT_EQ(visitor.events[7], "index:a");
-  EXPECT_EQ(visitor.events[8], "number:1");
+  EXPECT_EQ(visitor.events[8], "integer:1");
 }

@@ -15,9 +15,9 @@ FluoraNativeStatus FLUORA_NATIVE_CALL done(void* state,const FluoraNativeHost*,F
 }
 TEST(NativeSessionTests, CleansResourcesBeforeFinishIncludingPartialStartAndNextRun) {
   auto p = plugin(); p.start = init; p.finish = done; NativePluginDescriptor module(&p,"module"); NativeFunctionRegistry registry; add(registry,module);
-  events.clear(); EXPECT_EQ(run("print 1",registry),"1.0\n"); EXPECT_EQ(events,"SDF");
+  events.clear(); EXPECT_EQ(run("print 1",registry),"1\n"); EXPECT_EQ(events,"SDF");
   p.start = badInit; events.clear(); EXPECT_THROW(run("print 1",registry),NativeError); EXPECT_EQ(events,"SDF");
-  p.start = init; events.clear(); EXPECT_EQ(run("print 2",registry),"2.0\n"); EXPECT_EQ(events,"SDF");
+  p.start = init; events.clear(); EXPECT_EQ(run("print 2",registry),"2\n"); EXPECT_EQ(events,"SDF");
 }
 TEST(NativeSessionTests, RejectsStaleCallSessionAndWrongThread) {
   FluoraSessionId session; FluoraCallId call; const auto* host = NativeHostServices::table(63);
