@@ -1,7 +1,7 @@
-#include "fluora/ast/statements.h"
-#include "fluora/runtime/modules/executionContext.h"
-#include "fluora/runtime/modules/expressionEvaluator.h"
-#include "fluora/runtime/modules/statementExecutor.h"
+#include "ast/statements.h"
+#include "runtime/modules/executionContext.h"
+#include "runtime/modules/expressionEvaluator.h"
+#include "runtime/modules/statementExecutor.h"
 
 #include <gtest/gtest.h>
 #include <initializer_list>
@@ -162,9 +162,9 @@ TEST_F(AutomataStatementExecutor, DoesNotEnterBlockWithPendingSignal) {
   EXPECT_EQ(context.rootFrame.control.kind(), Control::Kind::Break);
 }
 
-#include "fluora/lexer/lexer.h"
-#include "fluora/parser/parser.h"
-#include "fluora/parser/modules/StatementParser.h"
+#include "lexer/lexer.h"
+#include "parser/parser.h"
+#include "parser/modules/StatementParser.h"
 
 TEST(AutomataParser, AcceptsControlInBothBranchesAndNestedFunctionBlocks) {
   for (const std::string source : {

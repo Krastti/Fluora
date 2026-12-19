@@ -1,9 +1,9 @@
 #include <gtest/gtest.h>
 
-#include "fluora/lexer/lexer.h"
-#include "fluora/parser/parser.h"
-#include "fluora/parser/modules/ParseContext.h"
-#include "fluora/ast/visitors.h"
+#include "lexer/lexer.h"
+#include "parser/parser.h"
+#include "parser/modules/ParseContext.h"
+#include "ast/visitors.h"
 
 #include <stdexcept>
 #include <string>

@@ -17,6 +17,7 @@
 #include <optional>
 #include <sstream>
 #include <stdexcept>
+#include <type_traits>
 #include <typeinfo>
 #include <utility>
 #include <vector>
@@ -31,6 +32,46 @@ using tree_test::PrintFailure;
 using tree_test::UnprintableKey;
 using tree_test::throwsExactly;
 
+
+TEST(RedBlackTreeTests, EmptyIteratorRejectsDereferenceAndIncrement) {
+  const RedBlackTree<int, int> tree;
+  auto it = tree.begin();
+
+  EXPECT_EQ(it, tree.end());
+  EXPECT_THROW((void)*it, std::out_of_range);
+  EXPECT_THROW(++it, std::out_of_range);
+}
+
+TEST(RedBlackTreeTests, IteratesByKeyWithoutCopyingAfterRotationsAndRemoval) {
+  Map<int, int> map;
+  for (int key = 1; key <= 8; ++key) map.insert(key, key * 10);
+  map.remove(4);
+
+  int expected = 1;
+  for (const auto& [key, data] : std::as_const(map)) {
+    static_assert(std::is_same_v<decltype(key), const int&>);
+    static_assert(std::is_same_v<decltype(data), const int&>);
+    ASSERT_EQ(key, expected);
+    EXPECT_EQ(data, expected * 10);
+    EXPECT_EQ(&data, &map.at(key));
+    if (++expected == 4) ++expected;
+  }
+  EXPECT_EQ(expected, 9);
+}
+
+TEST(RedBlackTreeTests, IteratorCopiesAdvanceIndependently) {
+  using Tree = RedBlackTree<int, int>;
+  Tree tree;
+  tree.insert(2, 20);
+  tree.insert(1, 10);
+
+  auto it = tree.begin();
+  const auto first = it++;
+  EXPECT_EQ(first, tree.begin());
+  EXPECT_EQ((*first).key, 1);
+  EXPECT_EQ((*it).key, 2);
+  EXPECT_EQ(++it, tree.end());
+}
 
 TEST(RedBlackTreeTests, InsertsKeyAndValue) {
   RedBlackTree<int, int> tree;

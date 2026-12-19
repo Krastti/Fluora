@@ -2,10 +2,10 @@
 #define DATASTRUCTURES_INTERPRETER_BENCHMARK_SUPPORT_H
 
 #include "ds/array/Array.h"
-#include "fluora/lexer/lexer.h"
-#include "fluora/parser/parser.h"
-#include "fluora/parser/modules/ExpressionParser.h"
-#include "fluora/runtime/interpreter.h"
+#include "lexer/lexer.h"
+#include "parser/parser.h"
+#include "parser/modules/ExpressionParser.h"
+#include "runtime/interpreter.h"
 
 #include <gtest/gtest.h>
 

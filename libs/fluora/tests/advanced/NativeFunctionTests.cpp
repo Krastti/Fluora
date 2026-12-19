@@ -1,12 +1,12 @@
 #include <gtest/gtest.h>
 
-#include "fluora/native/errors/nativeError.h"
-#include "fluora/native/functions/nativeFunctionRegistry.h"
-#include "fluora/runtime/interpreter.h"
-#include "fluora/lexer/lexer.h"
-#include "fluora/parser/parser.h"
-#include "fluora/runtime/modules/executionContext.h"
-#include "fluora/runtime/modules/expressionEvaluator.h"
+#include "native/errors/nativeError.h"
+#include "native/functions/nativeFunctionRegistry.h"
+#include "runtime/interpreter.h"
+#include "lexer/lexer.h"
+#include "parser/parser.h"
+#include "runtime/modules/executionContext.h"
+#include "runtime/modules/expressionEvaluator.h"
 
 #include <cstddef>
 #include <sstream>

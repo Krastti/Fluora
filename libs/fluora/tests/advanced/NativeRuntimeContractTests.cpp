@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 #include "NativeSupport.h"
-#include "fluora/loader/programLoader.h"
+#include "loader/programLoader.h"
 using namespace nativeTest;
 namespace {
 FluoraNativeStatus FLUORA_NATIVE_CALL callback(void*,const FluoraNativeHost* h,FluoraSessionId s,FluoraCallId c,const FluoraValueId* args,uint32_t count,FluoraValueId* result,FluoraNativeError* e) {

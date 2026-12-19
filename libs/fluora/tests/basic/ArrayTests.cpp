@@ -1,11 +1,14 @@
 #include <gtest/gtest.h>
 
-#include "fluora/ast/statements.h"
-#include "fluora/lexer/lexer.h"
-#include "fluora/parser/parser.h"
-#include "fluora/runtime/interpreter.h"
-#include "fluora/runtime/modules/expressionEvaluator.h"
+#include "ast/statements.h"
+#include "environment/value.h"
+#include "lexer/lexer.h"
+#include "parser/parser.h"
+#include "runtime/interpreter.h"
+#include "runtime/modules/expressionEvaluator.h"
+#include "runtime/runtimeError.h"
 
+#include <limits>
 #include <sstream>
 #include <stdexcept>
 #include <string>
@@ -37,6 +40,24 @@ TEST(MiniLangArrayRuntime, PadsAndUpdatesByIndex) {
 
 TEST(MiniLangArrayRuntime, EvaluatesInitializersOnceInOrder) {
   EXPECT_EQ(run("remember n = 0\nremember a[] = {n++, n++}\nprint a\nprint n"), "{0.0, 1.0}\n2.0\n");
+}
+
+TEST(MiniLangArrayValue, PreservesIntegersInScalarsAndArrayElements) {
+  const fluora::Value value = -42;
+  const auto scalar = fluora::toScalar(value);
+  EXPECT_EQ(std::get<int>(fluora::fromScalar(scalar)), -42);
+  fluora::ArrayValue array;
+  array.elements.push_back(fluora::scalarElement(value));
+  array.elements.push_back(2.0);
+  EXPECT_EQ(std::get<int>(fluora::elementValue(array.elements[0])), -42);
+  EXPECT_EQ(fluora::ExpressionEvaluator::formatValue(array), "{-42, 2.0}");
+}
+
+TEST(MiniLangArrayValue, ChecksIntegerPositionsBeforeUnsignedConversion) {
+  EXPECT_EQ(fluora::arrayPosition(0), 0u);
+  EXPECT_EQ(fluora::arrayPosition(std::numeric_limits<int>::max()), std::numeric_limits<int>::max());
+  EXPECT_THROW(fluora::arrayPosition(-1), fluora::EvaluationError);
+  EXPECT_THROW(fluora::arrayPosition(true), fluora::EvaluationError);
 }
 
 TEST(MiniLangArrayValue, CopiesIndependentlyAndEscapesStrings) {

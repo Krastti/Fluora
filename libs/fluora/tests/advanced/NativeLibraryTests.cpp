@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
-#include "fluora/native/loading/nativeLibrary.h"
-#include "fluora/loader/programLoader.h"
-#include "fluora/lexer/lexer.h"
-#include "fluora/parser/parser.h"
+#include "native/loading/nativeLibrary.h"
+#include "loader/programLoader.h"
+#include "lexer/lexer.h"
+#include "parser/parser.h"
 #include "NativeSupport.h"
 
 #include <filesystem>

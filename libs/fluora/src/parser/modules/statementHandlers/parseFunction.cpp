@@ -1,6 +1,6 @@
-#include "fluora/parser/modules/StatementParser.h"
+#include "parser/modules/StatementParser.h"
 #include "ds/hash_table/HashTable.h"
-#include "fluora/ast/expressions.h"
+#include "ast/expressions.h"
 
 #include <cstddef>
 #include <stdexcept>

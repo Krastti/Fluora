@@ -1,6 +1,6 @@
 # Устройство native-библиотек Fluora
 
-Единый ABI определён в [plugin.h](../../../libs/fluora/include/fluora/native/abi/plugin.h). Пример, сборка и контракт для автора плагина приведены в [руководстве](../../fluora/native-libraries.md). Точка входа — `fluoraPluginInit`, поле совместимости `version` равно 2; путей загрузки V1/V2 и fallback нет.
+Единый ABI определён в [plugin.h](../../../libs/fluora/include/native/abi/plugin.h). Пример, сборка и контракт для автора плагина приведены в [руководстве](../../fluora/native-libraries.md). Точка входа — `fluoraPluginInit`, поле совместимости `version` равно 2; путей загрузки V1/V2 и fallback нет.
 
 ## Коротко: порядок вызовов методов
 
@@ -97,7 +97,7 @@ NativeLibrary::~NativeLibrary()
 | Файл на схеме | Путь и назначение |
 |---|---|
 | `programLoader.cpp` | [loader/programLoader.cpp](../../../libs/fluora/src/loader/programLoader.cpp) — пути, повторы, обход подключений, сборка программы и контекст ошибок |
-| `loadState.h` | [loader/loadState.h](../../../libs/fluora/include/fluora/loader/loadState.h) — `LoadContext`, `PreparedProgram` и состояние загрузки |
+| `loadState.h` | [loader/loadState.h](../../../libs/fluora/include/loader/loadState.h) — `LoadContext`, `PreparedProgram` и состояние загрузки |
 | `lexer.cpp` | [lexer/lexer.cpp](../../../libs/fluora/src/lexer/lexer.cpp) — преобразование исходного текста в токены |
 | `parser.cpp` | [parser/parser.cpp](../../../libs/fluora/src/parser/parser.cpp) — разбор `using native` |
 | `nativeLibrary.cpp` | [native/loading/nativeLibrary.cpp](../../../libs/fluora/src/native/loading/nativeLibrary.cpp) — открытие и закрытие модуля, поиск символа, подготовка обёрток |
@@ -107,9 +107,9 @@ NativeLibrary::~NativeLibrary()
 | `код плагина` | Например, [nativeMath.cpp](../../../examples/fluora/native/nativeMath.cpp) — реализация `fluoraPluginInit` и таблица экспортов |
 
 Общий контракт описателя и точки входа определён в
-[abi/plugin.h](../../../libs/fluora/include/fluora/native/abi/plugin.h).
+[abi/plugin.h](../../../libs/fluora/include/native/abi/plugin.h).
 Ошибки native-слоя представлены типом из
-[errors/nativeError.h](../../../libs/fluora/include/fluora/native/errors/nativeError.h),
+[errors/nativeError.h](../../../libs/fluora/include/native/errors/nativeError.h),
 его реализация — [nativeError.cpp](../../../libs/fluora/src/native/errors/nativeError.cpp).
 Это вспомогательные файлы контракта, а не отдельные этапы загрузки.
 
@@ -221,8 +221,8 @@ flowchart TD
 ## Передача реестра исполнителю
 
 ```cpp
-#include "fluora/loader/programLoader.h"
-#include "fluora/runtime/interpreter.h"
+#include "loader/programLoader.h"
+#include "runtime/interpreter.h"
 #include <iostream>
 
 int main() {

@@ -1,5 +1,5 @@
-#include "fluora/native/loading/nativePluginDescriptor.h"
-#include "fluora/native/errors/nativeError.h"
+#include "native/loading/nativePluginDescriptor.h"
+#include "native/errors/nativeError.h"
 #include "ds/dict/Dict.h"
 
 #include <cstddef>

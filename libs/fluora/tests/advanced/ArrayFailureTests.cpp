@@ -1,13 +1,13 @@
 #include <gtest/gtest.h>
 
 #include "support/AllocationFailure.h"
-#include "fluora/lexer/lexer.h"
-#include "fluora/parser/parser.h"
-#include "fluora/runtime/interpreter.h"
-#include "fluora/runtime/modules/executionContext.h"
-#include "fluora/runtime/modules/expressionEvaluator.h"
-#include "fluora/runtime/modules/statementExecutor.h"
-#include "fluora/runtime/value.h"
+#include "lexer/lexer.h"
+#include "parser/parser.h"
+#include "runtime/interpreter.h"
+#include "runtime/modules/executionContext.h"
+#include "runtime/modules/expressionEvaluator.h"
+#include "runtime/modules/statementExecutor.h"
+#include "environment/value.h"
 
 #include <cmath>
 #include <cstddef>

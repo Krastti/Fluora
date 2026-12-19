@@ -1,8 +1,8 @@
 // ReSharper disable CppUseStructuredBinding
-#include "fluora/loader/programLoader.h"
+#include "loader/programLoader.h"
 
-#include "fluora/lexer/lexer.h"
-#include "fluora/native/errors/nativeError.h"
+#include "lexer/lexer.h"
+#include "native/errors/nativeError.h"
 
 #include <cstddef>
 #include <fstream>

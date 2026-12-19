@@ -1,4 +1,5 @@
 #include "../include/GraphScene.h"
+#include "ds/trees/RedBlackTree.h"
 #include <QPainterPath>
 #include <QPolygonF>
 
@@ -66,30 +67,31 @@ void GraphScene::display(const IGraph<int, int>& graph, bool directed, const Arr
     addText("Большой граф: используйте таблицу рёбер (визуализация до 200 вершин и 1000 рёбер)");
     return;
   }
-  std::map<int, VertexItem*> vertices;
+  Map<int, VertexItem*> vertices;
   const auto ids = graph.vertices();
   for (size_t i = 0; i < ids.size(); ++i) {
     auto* vertex = new VertexItem(ids[i]);
     addItem(vertex);
     const double angle = 6.283185307179586 * i / ids.size();
     vertex->setPos(250 * std::cos(angle), 250 * std::sin(angle));
-    vertices[ids[i]] = vertex;
+    vertices.insert(ids[i], vertex);
   }
   auto edges = std::make_shared<QList<EdgeItem*>>();
-  for (size_t i = 0; i < ids.size(); ++i) {
-    const auto& neighbors = graph.neighbors(ids[i]);
-    for (size_t j = 0; j < neighbors.size(); ++j) {
-      const auto& edge = neighbors[j];
-      if (!directed && ids[i] > edge.first) continue;
+  for (const auto& [source, vertex] : vertices) {
+    for (const auto& [target, weight] : graph.neighbors(source)) {
+      if (!directed && source > target) continue;
       bool selected = false;
-      for (size_t k = 1; k < path.size(); ++k)
-        if ((path[k - 1] == ids[i] && path[k] == edge.first) ||
-            (!directed && path[k] == ids[i] && path[k - 1] == edge.first)) selected = true;
-      auto* item = new EdgeItem(vertices.at(ids[i]), vertices.at(edge.first), edge.second, directed, selected);
+      for (size_t k = 1; k < path.size(); ++k) {
+        if ((path[k - 1] == source && path[k] == target) ||
+            (!directed && path[k - 1] == target && path[k] == source)) {
+          selected = true;
+          break;
+        }
+      }
+      auto* item = new EdgeItem(vertex, vertices.at(target), weight, directed, selected);
       addItem(item);
       edges->append(item);
     }
-  }
-  for (const auto& [id, vertex] : vertices)
     vertex->moved = [edges] { for (auto* edge : *edges) edge->updatePath(); };
+  }
 }

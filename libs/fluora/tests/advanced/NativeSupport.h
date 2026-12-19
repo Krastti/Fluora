@@ -1,13 +1,13 @@
 #ifndef FLUORA_NATIVE_TEST_SUPPORT_H
 #define FLUORA_NATIVE_TEST_SUPPORT_H
-#include "fluora/native/execution/nativeRunSession.h"
-#include "fluora/native/execution/nativeHostServices.h"
-#include "fluora/native/errors/nativeError.h"
-#include "fluora/native/functions/pluginFunction.h"
-#include "fluora/runtime/modules/executionContext.h"
-#include "fluora/runtime/interpreter.h"
-#include "fluora/lexer/lexer.h"
-#include "fluora/parser/parser.h"
+#include "native/execution/nativeRunSession.h"
+#include "native/execution/nativeHostServices.h"
+#include "native/errors/nativeError.h"
+#include "native/functions/pluginFunction.h"
+#include "runtime/modules/executionContext.h"
+#include "runtime/interpreter.h"
+#include "lexer/lexer.h"
+#include "parser/parser.h"
 #include <sstream>
 #include <utility>
 namespace nativeTest {

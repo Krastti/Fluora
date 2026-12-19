@@ -1,14 +1,14 @@
 #include <gtest/gtest.h>
 
-#include "fluora/ast/expressionTree.h"
-#include "fluora/lexer/lexer.h"
-#include "fluora/loader/programLoader.h"
-#include "fluora/parser/modules/ParseContext.h"
-#include "fluora/parser/parser.h"
-#include "fluora/runtime/environment.h"
-#include "fluora/runtime/modules/executionContext.h"
-#include "fluora/runtime/modules/expressionEvaluator.h"
-#include "fluora/runtime/modules/statementExecutor.h"
+#include "ast/expressionTree.h"
+#include "lexer/lexer.h"
+#include "loader/programLoader.h"
+#include "parser/modules/ParseContext.h"
+#include "parser/parser.h"
+#include "environment/environment.h"
+#include "runtime/modules/executionContext.h"
+#include "runtime/modules/expressionEvaluator.h"
+#include "runtime/modules/statementExecutor.h"
 
 #include <locale>
 #include <sstream>

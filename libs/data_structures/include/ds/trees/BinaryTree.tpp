@@ -3,6 +3,42 @@
 #include <iostream>
 
 template <typename Key, typename Data>
+BinaryTree<Key, Data>::ConstIterator::ConstIterator(const BinaryTree* tree, const Node* current) noexcept
+    : tree(tree), current(current) {}
+
+template <typename Key, typename Data>
+auto BinaryTree<Key, Data>::ConstIterator::operator*() const -> Entry {
+  if (!current) throw std::out_of_range("Итератор не указывает на узел");
+  return {.key = current->key, .data = current->data};
+}
+
+template <typename Key, typename Data>
+auto BinaryTree<Key, Data>::ConstIterator::operator++() -> ConstIterator& {
+  if (!current) throw std::out_of_range("Итератор не указывает на узел");
+  current = tree->getSuccessor(current);
+  return *this;
+}
+
+template <typename Key, typename Data>
+auto BinaryTree<Key, Data>::ConstIterator::operator++(int) -> ConstIterator {
+  ConstIterator previous = *this;
+  ++(*this);
+  return previous;
+}
+
+template <typename Key, typename Data>
+auto BinaryTree<Key, Data>::begin() const noexcept -> ConstIterator {
+  const Node* current = root;
+  while (current && current->left) current = current->left;
+  return ConstIterator(this, current);
+}
+
+template <typename Key, typename Data>
+auto BinaryTree<Key, Data>::end() const noexcept -> ConstIterator {
+  return ConstIterator(this, nullptr);
+}
+
+template <typename Key, typename Data>
 void BinaryTree<Key, Data>::clear() noexcept {
   // Поднимаемся от удалённого листа по ссылке на родителя без выделения памяти.
   Node* current = root;

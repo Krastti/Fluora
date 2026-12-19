@@ -1,5 +1,5 @@
 #include <gtest/gtest.h>
-#include "fluora/native/abi/plugin.h"
+#include "native/abi/plugin.h"
 
 #include <string>
 

@@ -1,5 +1,5 @@
 #include "BenchmarkSupport.h"
-#include "fluora/parser/modules/StatementParser.h"
+#include "parser/modules/StatementParser.h"
 
 #include <cstddef>
 #include <string>

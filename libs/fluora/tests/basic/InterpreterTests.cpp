@@ -1,8 +1,8 @@
 #include <gtest/gtest.h>
 
-#include "fluora/runtime/interpreter.h"
-#include "fluora/lexer/lexer.h"
-#include "fluora/parser/parser.h"
+#include "runtime/interpreter.h"
+#include "lexer/lexer.h"
+#include "parser/parser.h"
 
 #include <sstream>
 #include <stdexcept>

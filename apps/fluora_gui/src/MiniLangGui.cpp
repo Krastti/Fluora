@@ -1,8 +1,8 @@
-#include "fluora/runtime/interpreter.h"
-#include "fluora/runtime/modules/expressionEvaluator.h"
-#include "fluora/lexer/lexer.h"
-#include "fluora/parser/parser.h"
-#include "fluora/loader/programLoader.h"
+#include "runtime/interpreter.h"
+#include "runtime/modules/expressionEvaluator.h"
+#include "lexer/lexer.h"
+#include "parser/parser.h"
+#include "loader/programLoader.h"
 
 #include <QApplication>
 #include <QColor>

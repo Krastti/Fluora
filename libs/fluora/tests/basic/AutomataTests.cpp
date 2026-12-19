@@ -1,5 +1,5 @@
-#include "fluora/runtime/modules/executionControl.h"
-#include "fluora/loader/fileLoadMachine.h"
+#include "runtime/modules/executionControl.h"
+#include "loader/fileLoadMachine.h"
 
 #include <gtest/gtest.h>
 #include <stdexcept>
@@ -80,7 +80,7 @@ TEST(AutomataLoader, FinishCompletesOnlyLoadingFile) {
   }
 }
 
-#include "fluora/parser/modules/parseContextMachine.h"
+#include "parser/modules/parseContextMachine.h"
 
 TEST(AutomataParserContext, InheritsPermissionsAndCutsLoopAtFunctionBoundary) {
   ParseContextMachine machine;

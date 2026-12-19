@@ -1,8 +1,8 @@
-#include "fluora/parser/modules/localSlotResolver.h"
+#include "parser/modules/localSlotResolver.h"
 
 #include "ds/hash_table/HashTable.h"
-#include "fluora/ast/statements.h"
-#include "fluora/ast/visitors.h"
+#include "ast/statements.h"
+#include "ast/visitors.h"
 
 #include <cstddef>
 #include <string>

@@ -3,7 +3,6 @@
 #include "Common.h"
 #include "graph_algorithms/ShortestPath.h"
 #include <cmath>
-#include <map>
 #include <memory>
 
 class GraphScene : public QGraphicsScene {

@@ -1,6 +1,6 @@
 #include "BenchmarkSupport.h"
 #include "ProgramCases.h"
-#include "fluora/ast/visitors.h"
+#include "ast/visitors.h"
 
 namespace fluora::bench {
 namespace {

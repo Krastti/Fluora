@@ -1,9 +1,9 @@
-#include "fluora/native/execution/nativeHostServices.h"
-#include "fluora/native/execution/nativeRunSession.h"
-#include "fluora/native/errors/nativeError.h"
-#include "fluora/runtime/modules/executionContext.h"
-#include "fluora/runtime/modules/structFactory.h"
-#include "fluora/ast/expressions.h"
+#include "native/execution/nativeHostServices.h"
+#include "native/execution/nativeRunSession.h"
+#include "native/errors/nativeError.h"
+#include "runtime/modules/executionContext.h"
+#include "runtime/modules/structFactory.h"
+#include "ast/expressions.h"
 #include <istream>
 #include <ostream>
 #include <utility>

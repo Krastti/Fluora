@@ -1,5 +1,5 @@
 #include "BenchmarkSupport.h"
-#include "fluora/loader/programLoader.h"
+#include "loader/programLoader.h"
 
 namespace fluora::bench {
 namespace {

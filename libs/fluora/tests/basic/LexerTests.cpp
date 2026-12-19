@@ -1,6 +1,6 @@
 #include <gtest/gtest.h>
 
-#include "fluora/lexer/lexer.h"
+#include "lexer/lexer.h"
 
 #include <cstddef>
 #include <stdexcept>

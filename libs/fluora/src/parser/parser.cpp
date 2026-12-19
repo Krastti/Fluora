@@ -1,6 +1,6 @@
-#include "fluora/parser/parser.h"
-#include "fluora/parser/modules/StatementParser.h"
-#include "fluora/parser/modules/localSlotResolver.h"
+#include "parser/parser.h"
+#include "parser/modules/StatementParser.h"
+#include "parser/modules/localSlotResolver.h"
 #include <stdexcept>
 #include <utility>
 #include <cstddef>

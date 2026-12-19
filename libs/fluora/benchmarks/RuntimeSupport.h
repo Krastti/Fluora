@@ -2,9 +2,9 @@
 #define DATASTRUCTURES_INTERPRETER_BENCHMARK_RUNTIME_SUPPORT_H
 
 #include "BenchmarkSupport.h"
-#include "fluora/runtime/modules/executionContext.h"
-#include "fluora/runtime/modules/expressionEvaluator.h"
-#include "fluora/runtime/modules/statementExecutor.h"
+#include "runtime/modules/executionContext.h"
+#include "runtime/modules/expressionEvaluator.h"
+#include "runtime/modules/statementExecutor.h"
 
 namespace fluora::bench {
 

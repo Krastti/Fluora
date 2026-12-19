@@ -1,4 +1,4 @@
-#include "fluora/lexer/lexer.h"
+#include "lexer/lexer.h"
 
 #include "state_machine/StateMachine.h"
 #include <cstddef>

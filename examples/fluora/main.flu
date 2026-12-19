@@ -1,16 +1,1 @@
-function divide(a, b):
-  return a / b
-end
-
-function calculate(a, b):
-    try
-        return divide(a, b)
-    except
-        throw "Произошло деление на ноль"
-    end
-end
-
-var a = 10
-var b = 0
-
-print calculate(a, b)
+print 2 + 3

@@ -1,6 +1,6 @@
 #include "support/AllocationFailure.h"
-#include "fluora/lexer/lexer.h"
-#include "fluora/parser/parser.h"
+#include "lexer/lexer.h"
+#include "parser/parser.h"
 #include <gtest/gtest.h>
 
 #include <cstddef>
