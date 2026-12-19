@@ -1,7 +1,5 @@
 #include "runtime/callFrame.h"
 
-#include <utility>
-
 namespace fluora {
 
 CallFrame::Binding* CallFrame::find(const std::string& name, std::size_t slot) {
@@ -9,20 +7,19 @@ CallFrame::Binding* CallFrame::find(const std::string& name, std::size_t slot) {
 }
 
 const CallFrame::Binding* CallFrame::find(const std::string& name, std::size_t slot) const {
-  const auto* index = findIndex(name, slot);
-  if (!index) return nullptr;
-  const auto& binding = *bindings[*index];
-  return binding.kind == BindingKind::Inactive ? nullptr : &binding;
+  const auto* binding = findBinding(name, slot);
+  return binding && binding->kind != BindingKind::Inactive ? binding : nullptr;
 }
 
 CallFrame::Binding& CallFrame::prepare(const std::string& name, std::size_t slot) {
-  if (const auto* index = findIndex(name, slot)) return *bindings[*index];
-  return *bindings[prepareIndex(name)];
+  if (const auto* binding = findBinding(name, slot)) return *const_cast<Binding*>(binding);
+  bindings.insert(name, {});
+  return bindings.at(name);
 }
 
-const std::size_t* CallFrame::findIndex(const std::string& name, std::size_t slot) const {
-  if (slot < activeSlotCount && slots[slot].name == name) return &slots[slot].bindingIndex;
-  return indices.find(name);
+const CallFrame::Binding* CallFrame::findBinding(const std::string& name, std::size_t slot) const {
+  if (slot < activeSlotCount && slots[slot].name == name) return slots[slot].binding;
+  return bindings.find(name);
 }
 
 void CallFrame::useSlots(const Array<std::string>* names) {
@@ -32,32 +29,23 @@ void CallFrame::useSlots(const Array<std::string>* names) {
     const auto& name = (*names)[i];
     if (i < slots.size() && slots[i].name == name) continue;
 
-    Slot slot{name, prepareIndex(name)};
-    if (i == slots.size()) slots.push_back(std::move(slot));
-    else slots[i] = std::move(slot);
+    auto* binding = &prepare(name);
+    if (i == slots.size()) {
+      slots.push_back(Slot{name, binding});
+    } else {
+      slots[i].name = name;
+      slots[i].binding = binding;
+    }
   }
   activeSlotCount = names->size();
 }
 
-std::size_t CallFrame::prepareIndex(const std::string& name) {
-  if (const auto* index = indices.find(name)) return *index;
-  const auto index = bindings.size();
-  bindings.push_back(UniquePtr<Binding>(new Binding));
-  try {
-    indices.insert(name, index);
-  } catch (...) {
-    bindings.pop_back();
-    throw;
-  }
-  return index;
-}
-
 void CallFrame::release() noexcept {
   activeSlotCount = 0;
-  for (auto& binding : bindings) {
-    binding->value = 0.0;
-    binding->kind = BindingKind::Inactive;
-    binding->constant = false;
+  for (auto& [name, binding] : bindings) {
+    binding.value = 0.0;
+    binding.kind = BindingKind::Inactive;
+    binding.constant = false;
   }
 }
 
