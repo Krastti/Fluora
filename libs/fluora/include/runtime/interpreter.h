@@ -6,7 +6,6 @@
 #include "ast/statements.h"
 #include "environment/environment.h"
 #include "runtime/runtimeError.h"
-#include "runtime/modules/observer.h"
 
 namespace fluora {
 class NativeFunctionRegistry;
@@ -18,31 +17,29 @@ struct PreparedProgram;
 class Interpreter {
 public:
   using Value = fluora::Environment::Value;
-  using Observer = fluora::RuntimeObserver;
 
-  static void execute(const fluora::PreparedProgram& program, std::istream& input, std::ostream& output, Observer* trace = nullptr);
-  static void execute(const fluora::PreparedProgram& program, std::ostream& output, Observer* trace = nullptr);
   Interpreter() = default;
   Interpreter(const Interpreter&) = delete;
   Interpreter& operator=(const Interpreter&) = delete;
 
-  // Запускает программу с пустым вводом
-  static void execute(const Array<UniquePtr<ast::Statement>>& statements, std::ostream& output,
-                      Observer* trace = nullptr);
+  static void execute(const fluora::PreparedProgram& program, std::istream& input, std::ostream& output);
+  static void execute(const fluora::PreparedProgram& program, std::ostream& output);
 
-  // Потоки и наблюдатель принадлежат вызывающему коду и действуют до конца исполнения
+  // Запускает программу с пустым вводом
+  static void execute(const Array<UniquePtr<ast::Statement>>& statements, std::ostream& output);
+
+  // Потоки принадлежат вызывающему коду и действуют до конца исполнения
   static void execute(const Array<UniquePtr<ast::Statement>>& statements, std::istream& input,
-                      std::ostream& output, Observer* trace = nullptr);
+                      std::ostream& output);
   // Реестр и принадлежащие ему функции должны жить до завершения запуска
   static void execute(const Array<UniquePtr<ast::Statement>>& statements, std::ostream& output,
-                      const fluora::NativeFunctionRegistry& nativeFunctions, Observer* trace = nullptr);
+                      const fluora::NativeFunctionRegistry& nativeFunctions);
   static void execute(const Array<UniquePtr<ast::Statement>>& statements, std::istream& input,
-                      std::ostream& output, const fluora::NativeFunctionRegistry& nativeFunctions,
-                      Observer* trace = nullptr);
+                      std::ostream& output, const fluora::NativeFunctionRegistry& nativeFunctions);
 private:
   static void run(const Array<UniquePtr<ast::Statement>>& statements, std::istream& input,
                   std::ostream& output, const fluora::NativeFunctionRegistry& nativeFunctions,
-                  Observer* trace, bool inputAvailable, const Dict<const void*, std::string>* sources);
+                  bool inputAvailable, const Dict<const void*, std::string>* sources);
 };
 
 #endif //DATASTRUCTURES_INTERPRETER_H

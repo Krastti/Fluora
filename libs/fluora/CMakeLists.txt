@@ -14,7 +14,7 @@ file (GLOB runtimeSources CONFIGURE_DEPENDS
         "${CMAKE_CURRENT_SOURCE_DIR}/src/runtime/*.cpp"
 )
 
-# FluoraCore используется CLI, GUI и тестами интерпретатора.
+# FluoraCore используется CLI и тестами интерпретатора.
 add_library(FluoraCore STATIC
     src/native/errors/nativeError.cpp
     src/native/execution/nativeCallContext.cpp
@@ -55,7 +55,6 @@ add_library(FluoraCore STATIC
     include/runtime/callFrame.h
     include/runtime/callFramePool.h
     include/runtime/callFramePool.tpp
-    include/runtime/modules/observer.h
     include/runtime/modules/executionControl.h
     include/runtime/modules/executionContext.h
     include/runtime/modules/expressionEvaluator.h

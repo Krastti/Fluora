@@ -23,7 +23,7 @@ Ninja — переносимый генератор, а не зависимос�
 | `cli` | Release, только `FluoraCpp` | Нет | Нет | `build/cli` |
 | `tests` | Release, библиотеки, CLI и тесты | Нет | Да | `build/tests` |
 | `debug` | Debug, библиотеки, CLI и тесты | Нет | Да | `build/debug` |
-| `gui` | Release, три графических приложения | Да | Нет | `build/gui` |
+| `gui` | Release, два графических приложения | Да | Нет | `build/gui` |
 
 ## CLI
 
@@ -77,7 +77,7 @@ cmake --preset gui
 cmake --build --preset gui
 ```
 
-Для поиска Qt при необходимости передайте `-DCMAKE_PREFIX_PATH=<каталог-Qt>` при конфигурации. Команды запуска находятся в [README приложений](../../apps/README.md#графические-приложения). Для существующих GUI-тестов включите `-DBUILD_TESTING=ON` при конфигурации, затем соберите `GuiTests` и `MiniLangGuiTests` явно и выполните `ctest --test-dir build/gui -L GUI --output-on-failure`.
+Для поиска Qt при необходимости передайте `-DCMAKE_PREFIX_PATH=<каталог-Qt>` при конфигурации. Команды запуска находятся в [README приложений](../../apps/README.md#графические-приложения). Для существующих GUI-тестов включите `-DBUILD_TESTING=ON` при конфигурации, затем соберите `GuiTests` явно и выполните `ctest --test-dir build/gui -L GUI --output-on-failure`.
 
 ## Локальные настройки
 

@@ -33,7 +33,7 @@ TEST(NativeSessionTests, RejectsStaleCallSessionAndWrongThread) {
 TEST(NativeSessionTests, ReleasesRegistryAfterLastSessionAndPreservesOuterSession) {
   std::istringstream input;
   std::ostringstream output;
-  ExecutionContext context(input, output, nullptr);
+  ExecutionContext context(input, output);
   std::ptrdiff_t balance = 0;
   {
     test::TrackAllocations guard(balance);

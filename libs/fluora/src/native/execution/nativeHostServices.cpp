@@ -40,16 +40,12 @@ Value callback(NativeCallContext& frame, const std::string& name, const Array<Va
   auto& context = frame.session.context;
   const auto* found = context.functions.find(name);
   if (!found || (**found).parameters.size() != args.size()) throw NativeError(7, "неизвестная функция или арность: " + name);
-  ast::Call node(name, {});
-  if (context.observer) context.observer->enterExpression(node);
   try {
     auto result = context.executeFunction(**found, args);
     if (!result.has_value()) throw NativeError(7, "функция не вернула значение");
-    Value value = std::move(result.value());
-    if (context.observer) context.observer->leaveCall(&value);
-    return value;
-  } catch (const std::exception& e) { context.leaveFailedCall(); throw NativeError(7, name + ": " + e.what()); }
-  catch (...) { context.leaveFailedCall(); throw NativeError(7, name + ": неизвестная ошибка"); }
+    return std::move(result.value());
+  } catch (const std::exception& e) { throw NativeError(7, name + ": " + e.what()); }
+  catch (...) { throw NativeError(7, name + ": неизвестная ошибка"); }
 }
 // Статическое сообщение используется и при устаревшем токене: старый кадр не разыменовывается
 template<typename Operation>

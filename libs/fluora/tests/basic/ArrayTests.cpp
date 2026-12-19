@@ -115,22 +115,8 @@ TEST(MiniLangArrayRuntime, UsesLocalAndGlobalScopes) {
                 "print a"), "2.0\n{8.0}\n");
 }
 
-TEST(MiniLangArrayRuntime, ReportsArrayAndElementObserverValues) {
-  struct Trace : Interpreter::Observer {
-    int arrays = 0;
-    int numbers = 0;
-    void enterStatement(const ast::Statement&) override {}
-    void enterExpression(const ast::Expr&) override {}
-    void leaveCall(const fluora::Value* value) override {
-      if (!value) return;
-      if (std::holds_alternative<fluora::ArrayValue>(*value)) ++arrays;
-      if (std::holds_alternative<double>(*value)) ++numbers;
-    }
-  } trace;
-  std::ostringstream output;
-  Interpreter::execute(Parser::parse(Lexer::tokenize("remember a[] = 1\nprint a\nprint a[0]")), output, &trace);
-  EXPECT_EQ(trace.arrays, 1);
-  EXPECT_EQ(trace.numbers, 3);
+TEST(MiniLangArrayRuntime, PrintsArrayAndElement) {
+  EXPECT_EQ(run("remember a[] = 1\nprint a\nprint a[0]"), "{1.0}\n1.0\n");
 }
 
 TEST(MiniLangArrayRuntime, ComputesSizeAndIndexOnce) {

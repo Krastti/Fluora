@@ -20,7 +20,7 @@
 
 ## Структура проекта
 
-Проект на C++20 содержит библиотеки в `libs/` и приложения в `apps/`. Структуры данных, деревья и множества находятся в `libs/data_structures/include/ds/`, их тесты — в `libs/data_structures/tests/`. Указатели и тесты находятся в `libs/smart_pointers/`, индексы — в `libs/indexes/`, графовые алгоритмы — в `libs/graph_algorithms/`, автомат — в `libs/state_machine/`. Ядро Fluora находится в `libs/fluora/`, CLI — в `apps/fluora_cli/`. GUI разделён на `apps/trees_gui/`, `apps/data_structures_gui/` и `apps/fluora_gui/`. Учебные материалы находятся в `docs/coursework/`, пользовательская документация — в `docs/fluora/`, примеры языка — в `examples/fluora/`. Общие тестовые помощники находятся в `tests/support/`.
+Проект на C++20 содержит библиотеки в `libs/` и приложения в `apps/`. Структуры данных, деревья и множества находятся в `libs/data_structures/include/ds/`, их тесты — в `libs/data_structures/tests/`. Указатели и тесты находятся в `libs/smart_pointers/`, индексы — в `libs/indexes/`, графовые алгоритмы — в `libs/graph_algorithms/`, автомат — в `libs/state_machine/`. Ядро Fluora находится в `libs/fluora/`, CLI — в `apps/fluora_cli/`. Графические приложения находятся в `apps/trees_gui/` и `apps/data_structures_gui/`. Учебные материалы находятся в `docs/coursework/`, пользовательская документация — в `docs/fluora/`, примеры языка — в `examples/fluora/`. Общие тестовые помощники находятся в `tests/support/`.
 
 ## Изменения в ЛР-1
 
@@ -40,14 +40,14 @@
 - `Parser::parse` разбирает токены рекурсивным спуском и возвращает `Array<UniquePtr<ast::Statement>>`. Узлы инструкций — `Remember`, `Print`, `When`, `RepeatWhile` и `For`. Блочные узлы владеют списками вложенных инструкций, а выражения хранятся в `ast::ExpressionTree` на основе `BinaryTreeBase`. Узлы AST поддерживают `accept` и интерфейсы `ast::ExprVisitor` и `ast::StatementVisitor`.
 - `Interpreter::execute` обходит AST через оба посетителя и пишет результат в переданный поток. Значение выражения имеет тип `double`, `bool` или `std::string`. Промежуточный результат вычисления хранится в `Optional<Value>`. Каждый запуск начинается с пустого окружения.
 - `fluora::Environment` хранит общие переменные в `Map<std::string, Value>`, а локальные таблицы активных `for` — через `Array<Variables*>`. Поиск имени начинается во внутренней области, присваивание обновляет ближайшее видимое имя. Счётчик `for` живёт в пределах цикла, а новые имена из `remember` попадают в общую таблицу.
-- `FluoraCpp` запускает программы из файла. Точка входа — `apps/fluora_cli/main.cpp`, пример — `examples/fluora/main.flu`. `FluoraGui` из `apps/fluora_gui/src/FluoraGui.cpp` показывает токены, AST, трассу и вывод программы. Для пошагового выполнения GUI использует `Interpreter::Observer`, который получает события вызовов и вычисленные значения.
-- CLI, GUI и тесты используют библиотеку `FluoraCore`. Тесты лексера, парсера, дерева выражений и исполнителя находятся в `libs/fluora/tests/` и собираются в цели `InterpreterBasicTests` и `InterpreterTests`. `FluoraCliTests` отдельно проверяет запуск бинарника через CMake-сценарий. Эти проверки можно выбрать в CTest по метке `Interpreter`.
+- `FluoraCpp` запускает программы из файла. Точка входа — `apps/fluora_cli/main.cpp`, пример — `examples/fluora/main.flu`.
+- CLI и тесты используют библиотеку `FluoraCore`. Тесты лексера, парсера, дерева выражений и исполнителя находятся в `libs/fluora/tests/` и собираются в цели `InterpreterBasicTests` и `InterpreterTests`. `FluoraCliTests` отдельно проверяет запуск бинарника через CMake-сценарий. Эти проверки можно выбрать в CTest по метке `Interpreter`.
 
 Перед продолжением работы изучите [документацию MiniLang](docs/fluora/README.md).
 
-- [Дизайн](docs/development/fluora/design.md) — постановка задачи, архитектура и функциональные требования к интерпретатору и GUI.
+- [Дизайн](docs/development/fluora/design.md) — постановка задачи, архитектура и функциональные требования к интерпретатору.
 - [Спецификация](docs/fluora/specification.md) — правила лексики, грамматика EBNF, семантика и ошибки.
-- [Архитектура](docs/development/fluora/architecture.md) — лексер, парсер, AST, окружение, исполнитель и трассировка.
+- [Архитектура](docs/development/fluora/architecture.md) — лексер, парсер, AST, окружение, исполнитель и диагностика ошибок.
 - [CLI FluoraCpp](apps/fluora_cli/README.md#обновление-команды-fluora) — сборка, установка и запуск интерпретатора из файла.
 - [План реализации](docs/development/fluora/implementation-plan.md) — открытые задачи и будущие проверки.
 

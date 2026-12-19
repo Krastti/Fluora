@@ -137,7 +137,6 @@ Optional<Value> ExpressionEvaluator::evaluateExpression(const ast::Expr& express
   } sourceGuard{context, context.source, context.currentFrame->activeExpression};
   context.currentFrame->activeExpression = &expression;
   if (context.sources) if (const auto* source = context.sources->find(&expression)) context.source = *source;
-  if (context.observer) context.observer->enterExpression(expression);
 
   try {
     expression.accept(*this);
@@ -148,64 +147,56 @@ Optional<Value> ExpressionEvaluator::evaluateExpression(const ast::Expr& express
       throw std::logic_error("Ошибка выполнения: выражение не вернуло значение");
     }
   } catch (RuntimeDiagnostic& error) {
-    context.leaveFailedCall();
     context.captureTrace(error, &expression, expression.position);
     throw;
-  } catch (...) {
-    context.leaveFailedCall();
-    throw;
   }
-  if (context.observer) context.observer->leaveCall(lastValue.has_value() ? &lastValue.value() : nullptr);
   return std::move(lastValue);
 }
 
 double ExpressionEvaluator::evaluateNumericAccumulatorOperand(const ast::Expr& expression) {
-  // Вызовы и трассировку оставляем общему вычислителю.
-  if (!context.observer) {
-    const auto& kind = typeid(expression);
-    if (kind == typeid(ast::Identifier)) {
-      return numericAccumulatorOperand(lookupIdentifier(static_cast<const ast::Identifier&>(expression)));
-    }
-    if (kind == typeid(ast::Binary)) {
-      const auto& product = static_cast<const ast::Binary&>(expression);
-      if (product.operation == TokenType::Star) {
-        struct SimpleRead {
-          const ast::Identifier* identifier = nullptr;
-          const ast::IndexAccess* array = nullptr;
-        };
-        const auto classify = [](const ast::Expr* operand) -> SimpleRead {
-          if (!operand) return {};
-          const auto& operandKind = typeid(*operand);
-          if (operandKind == typeid(ast::Identifier)) {
-            return {static_cast<const ast::Identifier*>(operand)};
-          }
-          if (operandKind == typeid(ast::IndexAccess)) {
-            const auto* array = static_cast<const ast::IndexAccess*>(operand);
-            const auto* index = array->index();
-            if (array->additionalIndices.size() == 0 && index && typeid(*index) == typeid(ast::Identifier)) {
-              return {static_cast<const ast::Identifier*>(index), array};
-            }
-          }
-          return {};
-        };
-        const auto left = classify(product.leftOperand());
-        const auto right = classify(product.rightOperand());
-        if (left.identifier && right.identifier) {
-          const auto read = [this](const SimpleRead& operand) {
-            const auto& value = lookupIdentifier(*operand.identifier);
-            return operand.array
-                ? std::get_if<double>(&arrayElementAt(context.environment.lookup(operand.array->variable,
-                    operand.array->localSlot), {arrayPosition(value), {}}))
-                : std::get_if<double>(&value);
-          };
-          // Не проверяем тип слева до чтения справа: правый операнд может сообщить свою ошибку.
-          const auto* leftNumber = read(left);
-          const auto* rightNumber = read(right);
-          if (!leftNumber || !rightNumber) {
-            throw EvaluationError("Ошибка выполнения: оператор ожидает два числа");
-          }
-          return *leftNumber * *rightNumber;
+  const auto& kind = typeid(expression);
+  if (kind == typeid(ast::Identifier)) {
+    return numericAccumulatorOperand(lookupIdentifier(static_cast<const ast::Identifier&>(expression)));
+  }
+  if (kind == typeid(ast::Binary)) {
+    const auto& product = static_cast<const ast::Binary&>(expression);
+    if (product.operation == TokenType::Star) {
+      struct SimpleRead {
+        const ast::Identifier* identifier = nullptr;
+        const ast::IndexAccess* array = nullptr;
+      };
+      const auto classify = [](const ast::Expr* operand) -> SimpleRead {
+        if (!operand) return {};
+        const auto& operandKind = typeid(*operand);
+        if (operandKind == typeid(ast::Identifier)) {
+          return {static_cast<const ast::Identifier*>(operand)};
         }
+        if (operandKind == typeid(ast::IndexAccess)) {
+          const auto* array = static_cast<const ast::IndexAccess*>(operand);
+          const auto* index = array->index();
+          if (array->additionalIndices.size() == 0 && index && typeid(*index) == typeid(ast::Identifier)) {
+            return {static_cast<const ast::Identifier*>(index), array};
+          }
+        }
+        return {};
+      };
+      const auto left = classify(product.leftOperand());
+      const auto right = classify(product.rightOperand());
+      if (left.identifier && right.identifier) {
+        const auto read = [this](const SimpleRead& operand) {
+          const auto& value = lookupIdentifier(*operand.identifier);
+          return operand.array
+              ? std::get_if<double>(&arrayElementAt(context.environment.lookup(operand.array->variable,
+                  operand.array->localSlot), {arrayPosition(value), {}}))
+              : std::get_if<double>(&value);
+        };
+        // Не проверяем тип слева до чтения справа: правый операнд может сообщить свою ошибку.
+        const auto* leftNumber = read(left);
+        const auto* rightNumber = read(right);
+        if (!leftNumber || !rightNumber) {
+          throw EvaluationError("Ошибка выполнения: оператор ожидает два числа");
+        }
+        return *leftNumber * *rightNumber;
       }
     }
   }
@@ -252,16 +243,7 @@ std::string ExpressionEvaluator::formatOutput(const ast::Expr& expression) {
   if (const auto* name = dynamic_cast<const ast::Identifier*>(&expression)) {
     const Value& value = context.environment.lookup(name->name, name->localSlot);
     if (std::holds_alternative<ArrayValue>(value)) {
-      if (context.observer) context.observer->enterExpression(expression);
-      std::string text;
-      try {
-        text = formatValue(value);
-      } catch (...) {
-        context.leaveFailedCall();
-        throw;
-      }
-      if (context.observer) context.observer->leaveCall(&value);
-      return text;
+      return formatValue(value);
     }
   }
   return formatValue(evaluate(expression));
@@ -336,13 +318,7 @@ const Value& ExpressionEvaluator::evaluateObject(const ast::Expr& expression, Va
 
 void ExpressionEvaluator::visit(const ast::FieldAccess& node) {
   if (!node.object()) throw std::invalid_argument("Ошибка выполнения: отсутствует объект поля");
-  // Читает поле объекта; с наблюдателем вычисляет объект через evaluate, чтобы сохранить события вложенных выражений
-  // Без наблюдателя проходит цепочку по ссылкам и копирует в lastValue только итоговое поле
-  if (context.observer) {
-    Value object = evaluate(*node.object());
-    lastValue = lookupField(object, node.field);
-    return;
-  }
+  // Проходим цепочку по ссылкам и копируем только итоговое поле
   Value owner;
   lastValue = lookupField(evaluateObject(*node.object(), owner), node.field);
 }
@@ -497,10 +473,7 @@ void ExpressionEvaluator::visit(const ast::Call& node) {
           if (const auto* identifier = dynamic_cast<const ast::Identifier*>(argument);
               identifier && std::holds_alternative<ArrayValue>(context.environment.lookup(identifier->name, identifier->localSlot))) {
             const auto& value = context.environment.lookup(identifier->name, identifier->localSlot);
-            if (context.observer) context.observer->enterExpression(*argument);
-            try { arguments.push_back(value); }
-            catch (...) { context.leaveFailedCall(); throw; }
-            if (context.observer) context.observer->leaveCall(&arguments[arguments.size() - 1]);
+            arguments.push_back(value);
             continue;
           }
         }

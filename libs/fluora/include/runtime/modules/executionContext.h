@@ -7,7 +7,6 @@
 #include "runtime/modules/executionControl.h"
 #include "ds/dict/Dict.h"
 #include "environment/environment.h"
-#include "runtime/modules/observer.h"
 #include "runtime/runtimeDiagnostic.h"
 
 #include <functional>
@@ -39,14 +38,11 @@ struct ExecutionFrame {
 class NativeRunSession;
 
 struct ExecutionContext {
-  ExecutionContext(std::istream& input, std::ostream& output, RuntimeObserver* observer);
+  ExecutionContext(std::istream& input, std::ostream& output);
   ExecutionContext(const ExecutionContext&) = delete;
   ExecutionContext& operator=(const ExecutionContext&) = delete;
   ExecutionContext(ExecutionContext&&) = delete;
   ExecutionContext& operator=(ExecutionContext&&) = delete;
-
-  // При раскрутке стека сохраняем исходное исключение, даже если callback завершения тоже бросит
-  void leaveFailedCall() const noexcept;
 
   void captureTrace(RuntimeDiagnostic& error, const void* node, SourcePosition position) const;
 
@@ -70,7 +66,6 @@ struct ExecutionContext {
 
   std::istream& input;
   std::ostream& output;
-  RuntimeObserver* const observer;
 
   // Фасад связывает вызов функции из выражения с исполнением её тела
   std::function<Optional<Value>(const ast::Function&, const Array<Value>&)> executeFunction;

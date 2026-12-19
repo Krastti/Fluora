@@ -31,7 +31,7 @@ struct PreparedProgram {
   Array<UniquePtr<NativeLibrary>> nativeLibraries;
   NativeFunctionRegistry nativeFunctions;
   Dict<const void*, std::string> sources;
-  // Токены основного текста для отображения в GUI.
+  // Токены основного текста без подключённых библиотек
   Array<Token> tokens;
   // Объявления библиотек и инструкции основной программы в порядке выполнения.
   Array<UniquePtr<ast::Statement>> statements;
@@ -39,7 +39,7 @@ struct PreparedProgram {
 
 // Хранит состояние обработки одного файла, чтобы продолжить её после загрузки зависимостей.
 struct FileFrame {
-  // Канонический путь файла. Для текста редактора без пути остаётся пустым.
+  // Канонический путь файла. Для текста без пути остаётся пустым.
   std::filesystem::path path;
   // Каталог, от которого разрешаются относительные подключения этого файла.
   std::filesystem::path directory;

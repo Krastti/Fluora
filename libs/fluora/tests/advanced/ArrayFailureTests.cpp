@@ -133,7 +133,7 @@ TEST(MiniLangArrayFailure, ChecksConstantBeforeSizeEffects) {
 TEST(MiniLangArrayFailure, KeepsPreviousValueAndInitializerEffectsOnFailure) {
   std::istringstream input;
   std::ostringstream output;
-  fluora::ExecutionContext context(input, output, nullptr);
+  fluora::ExecutionContext context(input, output);
   fluora::ExpressionEvaluator expressions(context);
   fluora::StatementExecutor statements(context, expressions);
   context.environment.assign("a", 42.0);
