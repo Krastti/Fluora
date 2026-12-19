@@ -21,7 +21,7 @@
 
 Fluora is a learning programming language with a C++ interpreter.
 
-This repository contains the language core, console interpreter, graphic editor and documentation, as well as its own data structures and applications in which they are used.
+This repository contains the language core, console interpreter and documentation, as well as its own data structures and applications in which they are used.
 
 ```text
 function square(value): value * value end
@@ -29,7 +29,7 @@ function square(value): value * value end
 print square(7)
 ```
 
-CLI and editor use a common core `FluoraCore`. Its containers, trees, tables and smart pointers are implemented in the same repository.
+CLI uses the core `FluoraCore`. Its containers, trees, tables and smart pointers are implemented in the same repository.
 
 <a id="установка"></a>
 ## Installation
