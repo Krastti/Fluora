@@ -16,7 +16,7 @@ function sqrt(x):
 
     var guess = result / 2.0
     var epsilon = 0.0000000001
-    repeat while abs(guess * guess - x) > epsilon
+    while abs(guess * guess - x) > epsilon do
         guess = (guess + x / guess) / 2.0
     end
 
