@@ -1,5 +1,7 @@
 #pragma once
 
+#include "IGraph.h"
+
 template<typename Vertex, typename Weight>
 IGraph<Vertex, Weight>::NodeVicinity::ConstIterator::ConstIterator(const Neighbor* current) noexcept
     : current(current) {}
