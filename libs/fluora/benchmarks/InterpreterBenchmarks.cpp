@@ -24,7 +24,7 @@ TEST(InterpreterFacadeBenchmarks, OutputOnlyOverloadStartsWithEmptyEnvironment) 
     std::ostringstream output;
     Interpreter::execute(ast, output);
     result = output.str();
-  }, [&] { ASSERT_EQ(result, "1.0\n"); }, "executeWithFreshEnvironment");
+  }, [&] { ASSERT_EQ(result, "1\n"); }, "executeWithFreshEnvironment");
   const auto missing = Parser::parse(Lexer::tokenize("print x"));
   measureError([&] { std::ostringstream output; Interpreter::execute(missing, output); }, "неизвестная переменная", "rejectMissingVariable");
 }
@@ -37,7 +37,7 @@ TEST(InterpreterFacadeBenchmarks, LongArithmeticLoop) {
     std::ostringstream output;
     Interpreter::execute(ast, output);
     result = output.str();
-  }, [&] { ASSERT_EQ(result, "49995000.0\n"); }, "execute10000IterationLoop");
+  }, [&] { ASSERT_EQ(result, "49995000\n"); }, "execute10000IterationLoop");
 }
 
 TEST(InterpreterFacadeBenchmarks, ReusesPreparedFractionInLoop) {

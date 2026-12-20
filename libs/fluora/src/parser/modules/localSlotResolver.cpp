@@ -149,6 +149,7 @@ private:
   void visit(const ast::Update& node) override { node.localSlot = findSlot(node.variable); }
   void visit(const ast::FieldAccess& node) override { expression(node.object()); }
   void visit(const ast::NumberLiteral&) override {}
+  void visit(const ast::IntegerLiteral&) override {}
   void visit(const ast::StringLiteral&) override {}
   void visit(const ast::StructDeclaration&) override {}
   void visit(const ast::Function&) override {}

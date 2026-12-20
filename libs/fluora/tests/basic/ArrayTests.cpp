@@ -31,15 +31,15 @@ TEST(MiniLangArrayRuntime, CreatesMixedEmptyAndSingleArrays) {
                 "remember b[] = {}\n"
                 "print b\n"
                 "remember c[] = 0\n"
-                "print c"), "{1.0, \"два\", true}\n{}\n{0.0}\n");
+                "print c"), "{1, \"два\", true}\n{}\n{0}\n");
 }
 
 TEST(MiniLangArrayRuntime, PadsAndUpdatesByIndex) {
-  EXPECT_EQ(run("remember a[4] = 7\na[3] = a[0] + 2\nprint a\nprint a[3]"), "{7.0, 0.0, 0.0, 9.0}\n9.0\n");
+  EXPECT_EQ(run("remember a[4] = 7\na[3] = a[0] + 2\nprint a\nprint a[3]"), "{7, 0.0, 0.0, 9}\n9\n");
 }
 
 TEST(MiniLangArrayRuntime, EvaluatesInitializersOnceInOrder) {
-  EXPECT_EQ(run("remember n = 0\nremember a[] = {n++, n++}\nprint a\nprint n"), "{0.0, 1.0}\n2.0\n");
+  EXPECT_EQ(run("remember n = 0\nremember a[] = {n++, n++}\nprint a\nprint n"), "{0, 1}\n2\n");
 }
 
 TEST(MiniLangArrayValue, PreservesIntegersInScalarsAndArrayElements) {
@@ -93,7 +93,7 @@ TEST(MiniLangArrayLexer, PreservesBracketsAndEof) {
 }
 
 TEST(MiniLangArrayRuntime, ResetsEnvironmentAndAllowsScalarReplacement) {
-  EXPECT_EQ(run("remember a[] = {1}\nremember a = 3\nprint a"), "3.0\n");
+  EXPECT_EQ(run("remember a[] = {1}\nremember a = 3\nprint a"), "3\n");
   Parser parser;
   Interpreter interpreter;
   std::ostringstream output;
@@ -112,11 +112,11 @@ TEST(MiniLangArrayRuntime, UsesLocalAndGlobalScopes) {
                 "return b[0]\n"
                 "end\n"
                 "print f()\n"
-                "print a"), "2.0\n{8.0}\n");
+                "print a"), "2\n{8}\n");
 }
 
 TEST(MiniLangArrayRuntime, PrintsArrayAndElement) {
-  EXPECT_EQ(run("remember a[] = 1\nprint a\nprint a[0]"), "{1.0}\n1.0\n");
+  EXPECT_EQ(run("remember a[] = 1\nprint a\nprint a[0]"), "{1}\n1\n");
 }
 
 TEST(MiniLangArrayRuntime, ComputesSizeAndIndexOnce) {
@@ -125,7 +125,7 @@ TEST(MiniLangArrayRuntime, ComputesSizeAndIndexOnce) {
                 "print n\n"
                 "a[n++ - 3] = 4\n"
                 "print n\n"
-                "print a"), "3.0\n4.0\n{4.0, 0.0}\n");
+                "print a"), "3\n4\n{4, 0.0}\n");
 }
 
 TEST(MiniLangArrayRuntime, HandlesSingleStringsAndLoopLocalNames) {
@@ -138,7 +138,7 @@ TEST(MiniLangArrayRuntime, HandlesSingleStringsAndLoopLocalNames) {
                 "remember i[] = {7}\n"
                 "print i\n"
                 "end\n"
-                "print x"), "{5.0}\n{\"s\"}\n{7.0}\n2.0\n");
+                "print x"), "{5}\n{\"s\"}\n{7}\n2\n");
 }
 
 TEST(MiniLangArrayParser, DistinguishesInferredAndZeroSizeAndOwnsAssignment) {
@@ -168,7 +168,7 @@ TEST(MiniLangArrayRuntime, ZeroFillsArrayWithoutInitializerAndEvaluatesSizeOnce)
                 "a[2] = 7\n"
                 "print a[2]\n"
                 "remember empty[0]\n"
-                "print empty"), "{0.0, 0.0, 0.0}\n4.0\n7.0\n{}\n");
+                "print empty"), "{0.0, 0.0, 0.0}\n4\n7\n{}\n");
 }
 
 TEST(MiniLangArrayParser, RejectsMissingSizeAndIncompleteInitializers) {
@@ -200,7 +200,7 @@ TEST(MiniLangArrayRuntime, ReadsAndUpdatesRaggedRows) {
                 "print grid[1][0]\n"
                 "grid[0][1] = 9\n"
                 "print grid[0]\n"
-                "print grid"), "3.0\n{1.0, 9.0}\n{{1.0, 9.0}, {3.0, 4.0, 5.0}, {}}\n");
+                "print grid"), "3\n{1, 9}\n{{1, 9}, {3, 4, 5}, {}}\n");
 }
 
 TEST(MiniLangArrayRuntime, EvaluatesNestedInitializersAndIndicesOnceInOrder) {
@@ -211,7 +211,7 @@ TEST(MiniLangArrayRuntime, EvaluatesNestedInitializersAndIndicesOnceInOrder) {
                 "a[i++][i++] = i\n"
                 "i = 0\n"
                 "print a[i++][i++]\n"
-                "print i"), "{{0.0, 1.0}, {2.0}, 0.0}\n2.0\n2.0\n");
+                "print i"), "{{0, 1}, {2}, 0.0}\n2\n2\n");
 }
 
 TEST(MiniLangArrayRuntime, UsesAllIndicesInLocalProducts) {
@@ -219,7 +219,7 @@ TEST(MiniLangArrayRuntime, UsesAllIndicesInLocalProducts) {
                 "remember cube[] = {{{7}}}\n"
                 "var result = 0\n"
                 "result += cube[i][i][i] * cube[i][i][i]\n"
-                "return result\nend\nprint product(0)"), "49.0\n");
+                "return result\nend\nprint product(0)"), "49\n");
 }
 
 TEST(MiniLangArrayValue, CopiesRowsIndependently) {
@@ -253,5 +253,5 @@ TEST(MiniLangArrayRuntime, RechecksPathAfterNestedIndexAndRightHandSide) {
   EXPECT_EQ(run("remember a[] = {{1}}\n"
                 "function change(x):\nglobal a\nremember a[] = {{x}}\nreturn 0\nend\n"
                 "print a[0][change(3)]\n"
-                "a[0][0] = change(5)\nprint a"), "3.0\n{{0.0}}\n");
+                "a[0][0] = change(5)\nprint a"), "3\n{{0}}\n");
 }

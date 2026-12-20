@@ -88,7 +88,7 @@ TEST_F(AutomataStatementExecutor, NestedLoopsConsumeTheirOwnConditionalSignal) {
         const auto program = block(loop(outerFor, "outer", std::move(outer)));
         executor.executeStatements(program);
         EXPECT_EQ(output.str(), "5.0\n5.0\n5.0\n");
-        EXPECT_EQ(expressions.lookupNumber("inner"), useBreak ? 1.0 : 3.0);
+        EXPECT_EQ(std::get<double>(expressions.lookupNumber("inner")), useBreak ? 1.0 : 3.0);
         EXPECT_EQ(context.currentFrame, &context.rootFrame);
         EXPECT_EQ(context.rootFrame.control.kind(), Control::Kind::Normal);
       }

@@ -10,6 +10,7 @@
 #include "runtime/modules/expressionEvaluator.h"
 #include "runtime/modules/statementExecutor.h"
 
+#include <limits>
 #include <locale>
 #include <sstream>
 #include <stdexcept>
@@ -201,7 +202,7 @@ TEST_F(BasicRuntime, DiscardedUpdateStillChangesVariable) {
   context.environment.assign("x", 2.0);
   ast::Update update("x", TokenType::Increment, false);
   expressions.evaluateDiscarded(update);
-  EXPECT_EQ(expressions.lookupNumber("x"), 3.0);
+  EXPECT_EQ(std::get<double>(expressions.lookupNumber("x")), 3.0);
 }
 
 TEST_F(BasicRuntime, ConditionRequiresBoolean) {
@@ -214,24 +215,50 @@ TEST_F(BasicRuntime, ResolvesVariableAssignmentTarget) {
   context.environment.assign("x", 2.0);
   ast::Identifier name("x");
   expressions.resolveTarget(name) = 3.0;
-  EXPECT_EQ(expressions.lookupNumber("x"), 3.0);
+  EXPECT_EQ(std::get<double>(expressions.lookupNumber("x")), 3.0);
 }
 
 TEST_F(BasicRuntime, ExecutesSinglePrint) {
   const auto program = Parser::parse(Lexer::tokenize("print 2"));
   statements.executeStatements(program);
-  EXPECT_EQ(output.str(), "2.0\n");
+  EXPECT_EQ(output.str(), "2\n");
 }
 
 TEST_F(BasicRuntime, ExecutesFunctionDirectly) {
   const auto program = Parser::parse(Lexer::tokenize("function f(): 2 end"));
   const auto* function = dynamic_cast<const ast::Function*>(program[0].get());
   ASSERT_NE(function, nullptr);
-  EXPECT_EQ(std::get<double>(statements.executeFunction(*function, {}).value()), 2.0);
+  EXPECT_EQ(std::get<int>(statements.executeFunction(*function, {}).value()), 2);
+}
+
+TEST_F(BasicRuntime, EvaluatesIntegerLiteralAndRejectsOutOfRange) {
+  EXPECT_EQ(std::get<int>(expressions.evaluate(ast::IntegerLiteral("-42"))), -42);
+  EXPECT_THROW(expressions.evaluate(ast::IntegerLiteral(std::string(40, '9'))), std::invalid_argument);
+}
+
+TEST(BasicEvaluator, KeepsIntegerArithmeticAndPromotesDivisionAndMixedOperands) {
+  using fluora::ExpressionEvaluator;
+  EXPECT_EQ(std::get<int>(ExpressionEvaluator::applyNumericOperation(TokenType::Plus, 2, 3)), 5);
+  EXPECT_EQ(std::get<double>(ExpressionEvaluator::applyNumericOperation(TokenType::Slash, 5, 2)), 2.5);
+  EXPECT_EQ(std::get<double>(ExpressionEvaluator::applyNumericOperation(TokenType::Star, 2.5, 2)), 5.0);
+  EXPECT_TRUE(std::get<bool>(ExpressionEvaluator::applyNumericOperation(TokenType::EqualEqual, 2, 2.0)));
+  const int minimum = std::numeric_limits<int>::min();
+  EXPECT_EQ(std::get<int>(ExpressionEvaluator::applyNumericOperation(TokenType::Percent, minimum, -1)), 0);
+}
+
+TEST_F(BasicRuntime, RejectsIntegerOverflowBeforeAssignment) {
+  const int maximum = std::numeric_limits<int>::max();
+  const int minimum = std::numeric_limits<int>::min();
+  context.environment.assign("x", maximum);
+  ast::Update update("x", TokenType::Increment, true);
+  EXPECT_THROW(expressions.evaluate(update), std::invalid_argument);
+  EXPECT_EQ(std::get<int>(expressions.lookupNumber("x")), maximum);
+  EXPECT_THROW(expressions.applyNumericOperation(TokenType::Minus, minimum, 1), std::invalid_argument);
+  EXPECT_THROW(expressions.applyNumericOperation(TokenType::Star, minimum, -1), std::invalid_argument);
 }
 
 TEST(BasicEvaluator, AddsNumbersAndFormatsResult) {
-  const auto value = fluora::ExpressionEvaluator::applyNumericOperation(TokenType::Plus, 2, 3);
+  const auto value = fluora::ExpressionEvaluator::applyNumericOperation(TokenType::Plus, 2.0, 3.0);
   EXPECT_EQ(std::get<double>(value), 5.0);
   EXPECT_EQ(fluora::ExpressionEvaluator::formatValue(value), "5.0");
 }

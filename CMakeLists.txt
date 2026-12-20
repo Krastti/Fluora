@@ -27,7 +27,7 @@ add_subdirectory(apps/fluora_cli)
 
 if(BUILD_TESTING)
   add_custom_target(UnitTests DEPENDS
-      ArrayTests DictTests HashTableTests StackTests EnumeratorTests TreesTests
+      ArrayTests DictTests HashTableTests StackTests EnumeratorTests TreesTests GraphTests
       InterpreterTests SmartPointersTests SecondLabTests ThirdLabTests
   )
 endif()

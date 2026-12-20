@@ -22,11 +22,13 @@ public:
   std::string name() const override { return functionName; }
   std::size_t arity() const override { return 2; }
   fluora::Value invoke(const Array<fluora::Value>& arguments) const override {
-    if (arguments.size() != arity() || !std::holds_alternative<double>(arguments[0]) ||
-        !std::holds_alternative<double>(arguments[1])) {
+    if (arguments.size() != arity()) throw std::invalid_argument("Ожидались два числа");
+    const auto number = [](const fluora::Value& value) -> double {
+      if (const auto* integer = std::get_if<int>(&value)) return *integer;
+      if (const auto* real = std::get_if<double>(&value)) return *real;
       throw std::invalid_argument("Ожидались два числа");
-    }
-    return std::get<double>(arguments[0]) * 10 + std::get<double>(arguments[1]);
+    };
+    return number(arguments[0]) * 10 + number(arguments[1]);
   }
 private:
   std::string functionName;
@@ -74,7 +76,7 @@ TEST(NativeFunctionTests, EvaluatesArgumentsOnceFromLeftToRightAndCallsFromLangu
   add(registry);
   EXPECT_EQ(run("remember x = 1\nprint nativeAdd(x++, x++)\nprint x\n"
                 "function wrap(a):\nreturn nativeAdd(a, 4)\nend\nprint wrap(3)", registry),
-            "12.0\n3.0\n34.0\n");
+            "12.0\n3\n34.0\n");
 }
 
 TEST(NativeFunctionTests, ChecksArityBeforeEvaluatingArguments) {
@@ -152,5 +154,5 @@ TEST(NativeFunctionTests, KeepsRegistriesAndLegacyRunsIndependent) {
   std::istringstream input("hello\n");
   Interpreter::execute(parse("function twice(x):\nreturn x * 2\nend\nprint twice(3)\nprint readLine()"),
                        input, output, registry);
-  EXPECT_EQ(output.str(), "6.0\nhello\n");
+  EXPECT_EQ(output.str(), "6\nhello\n");
 }

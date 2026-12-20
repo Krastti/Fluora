@@ -36,7 +36,7 @@ TEST(NativeDescriptorTests, AllocationFailureBeforeCommitPreservesRegistry) {
   Array<UniquePtr<NativeFunction>> batch; batch.push_back(UniquePtr<NativeFunction>(new PluginFunction(d,f)));
   { test::RejectAllocations reject; EXPECT_THROW(registry.addPackage(std::move(batch), &d), std::bad_alloc); }
   EXPECT_EQ(registry.find("echo"), nullptr);
-  add(registry, d); EXPECT_EQ(run("print echo(3)", registry), "3.0\n");
+  add(registry, d); EXPECT_EQ(run("print echo(3)", registry), "3\n");
 }
 TEST(NativeDescriptorTests, NormalizesUnknownStatusAndCopiesError) {
   NativeError error(77, "reason"); EXPECT_EQ(error.category, FLUORA_NATIVE_EXTERNAL); EXPECT_EQ(error.originalStatus, 77);

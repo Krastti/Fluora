@@ -33,7 +33,13 @@ Optional<double> decodeNumberLiteral(const std::string& lexeme) {
   double number = 0.0;
   // Ошибка остаётся отложенной до вычисления узла
   if (!parseNumberLiteral(lexeme, number) || !std::isfinite(number)) return {};
-  return Optional<double>{number};
+  return Optional{number};
+}
+
+Optional<int> decodeIntegerLiteral(const std::string& lexeme) {
+  int number = 0;
+  if (!parseNumberLiteral(lexeme, number) || !std::isfinite(number)) return {};
+  return Optional{number};
 }
 }
 
@@ -62,6 +68,9 @@ void FieldAssignment::accept(StatementVisitor& visitor) const {
 
 NumberLiteral::NumberLiteral(std::string lexeme)
   : lexeme(std::move(lexeme)), parsedNumber(decodeNumberLiteral(this->lexeme)) {}
+
+IntegerLiteral::IntegerLiteral(std::string lexeme)
+  : lexeme(std::move(lexeme)), parsedNumber(decodeIntegerLiteral(this->lexeme)) {}
 
 StringLiteral::StringLiteral(std::string lexeme) : lexeme(std::move(lexeme)) {}
 
@@ -134,6 +143,10 @@ IndexAccess::~IndexAccess() = default;
 IndexAccess::IndexAccess(std::string variable) : variable(std::move(variable)) {}
 
 void NumberLiteral::accept(ExprVisitor& visitor) const {
+  visitor.visit(*this);
+}
+
+void IntegerLiteral::accept(ExprVisitor& visitor) const {
   visitor.visit(*this);
 }
 

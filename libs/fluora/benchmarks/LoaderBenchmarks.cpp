@@ -10,7 +10,7 @@ TEST(LoaderBenchmarks, EditorTextWithoutImports) {
     ASSERT_EQ(result.tokens.size(), 6u);
     std::ostringstream output;
     Interpreter::execute(result.statements, output);
-    ASSERT_EQ(output.str(), "5.0\n");
+    ASSERT_EQ(output.str(), "5\n");
   }, "loadEditorText");
 }
 
@@ -26,7 +26,7 @@ TEST(LoaderBenchmarks, NestedDiamondImportsAndCanonicalDuplicates) {
     ASSERT_EQ(result.statements.size(), 4u);
     std::ostringstream output;
     Interpreter::execute(result.statements, output);
-    ASSERT_EQ(output.str(), "7.0\n");
+    ASSERT_EQ(output.str(), "7\n");
   }, "loadDiamondImports");
 }
 
@@ -40,7 +40,7 @@ TEST(LoaderBenchmarks, AbsoluteAndBaseDirectoryImports) {
       ASSERT_EQ(result.statements.size(), 2u);
       std::ostringstream output;
       Interpreter::execute(result.statements, output);
-      ASSERT_EQ(output.str(), "4.0\n");
+      ASSERT_EQ(output.str(), "4\n");
     }, source.starts_with("using \"lib.flu") ? "loadRelativeImport" : "loadAbsoluteImport");
   }
 }
@@ -56,7 +56,7 @@ TEST(LoaderBenchmarks, DeepChain) {
     ASSERT_EQ(result.statements.size(), 65u);
     std::ostringstream output;
     Interpreter::execute(result.statements, output);
-    ASSERT_EQ(output.str(), "63.0\n");
+    ASSERT_EQ(output.str(), "63\n");
   }, "load64LibraryChain");
 }
 
@@ -95,7 +95,7 @@ TEST(LoaderBenchmarks, ReadsChangedLibraryOnEveryLoad) {
   measure([&] { result = ProgramLoader::load("using \"lib.flu\"\nprint x", {.baseDirectory = files.path}); }, [&] {
     std::ostringstream output;
     Interpreter::execute(result.statements, output);
-    ASSERT_EQ(output.str(), "2.0\n");
+    ASSERT_EQ(output.str(), "2\n");
   }, "reloadChangedLibrary");
 }
 }
