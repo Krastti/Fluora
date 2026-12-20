@@ -1,8 +1,9 @@
 const randomMultiplier = 1664525
 const randomIncrement = 1013904223
-const randomModulus = 4294967296
+const randomModulus = 4294967296.0
 
-var seed = 1
+// В double точно помещаются все промежуточные целые генератора до 2^53
+var seed = 1.0
 
 function random():
     global seed
