@@ -54,7 +54,7 @@ TEST(MiniLangArrayFailure, RevalidatesTargetAfterRightHandSide) {
                                            "global a\n") + replacement + "\nreturn 9\nend\na[1] = change()\nprint a";
     if (std::string(replacement) == "remember a[] = {4,5}") {
       interpreter.execute(parser.parse(Lexer::tokenize(source)), output);
-      EXPECT_EQ(output.str(), "{4.0, 9.0}\n");
+      EXPECT_EQ(output.str(), "{4, 9}\n");
     } else {
       EXPECT_THROW(interpreter.execute(parser.parse(Lexer::tokenize(source)), output), std::invalid_argument);
     }
@@ -140,7 +140,7 @@ TEST(MiniLangArrayFailure, KeepsPreviousValueAndInitializerEffectsOnFailure) {
   auto program = Parser::parse(Lexer::tokenize("remember n = 0\nremember a[] = {n++, 1 / 0}"));
   EXPECT_THROW(statements.executeStatements(program), std::invalid_argument);
   EXPECT_EQ(std::get<double>(context.environment.lookup("a")), 42.0);
-  EXPECT_EQ(std::get<double>(context.environment.lookup("n")), 1.0);
+  EXPECT_EQ(std::get<int>(context.environment.lookup("n")), 1);
 }
 
 TEST(MiniLangArrayFailure, ResolvesCurrentArrayAfterIndexEffects) {
@@ -153,10 +153,10 @@ TEST(MiniLangArrayFailure, ResolvesCurrentArrayAfterIndexEffects) {
       auto program = Parser::parse(Lexer::tokenize(source));
       if (std::string(replacement) == "remember a[] = {4,5}") {
         Interpreter::execute(program, output);
-        EXPECT_EQ(output.str(), std::string(operation).starts_with("print") ? "7.0\n5.0\n" : "7.0\n");
+        EXPECT_EQ(output.str(), std::string(operation).starts_with("print") ? "7\n5\n" : "7\n");
       } else {
         EXPECT_THROW(Interpreter::execute(program, output), std::invalid_argument);
-        EXPECT_EQ(output.str(), "7.0\n");
+        EXPECT_EQ(output.str(), "7\n");
       }
     }
   }

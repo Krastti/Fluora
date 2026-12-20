@@ -9,18 +9,18 @@ namespace fluora {
 
 // Только ошибки языка доступны except. Сохраняем типы исключений прежнего C++ API
 struct RuntimeError : RuntimeDiagnostic {
-  virtual ~RuntimeError() = default;
   [[nodiscard]] virtual const char* what() const noexcept = 0;
+  virtual ~RuntimeError() = default;
 };
 
 struct EvaluationError : std::invalid_argument, RuntimeError {
   using std::invalid_argument::invalid_argument;
-  const char* what() const noexcept override { return std::invalid_argument::what(); }
+  [[nodiscard]] const char* what() const noexcept override { return std::invalid_argument::what(); }
 };
 
 struct InputOutputError : std::runtime_error, RuntimeError {
   using std::runtime_error::runtime_error;
-  const char* what() const noexcept override { return std::runtime_error::what(); }
+  [[nodiscard]] const char* what() const noexcept override { return std::runtime_error::what(); }
 };
 
 }

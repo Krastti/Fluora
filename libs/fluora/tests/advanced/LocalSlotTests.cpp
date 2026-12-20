@@ -71,7 +71,7 @@ print sum(4)
 print sibling(21)
 print sum(1)
 print total
-)"), "10.0\n21.0\n1.0\n90.0\n");
+)"), "10\n21\n1\n90\n");
 }
 
 TEST(LocalSlotTests, InactiveSlotReadsGlobalUntilLocallyAssigned) {
@@ -86,7 +86,7 @@ end
 print conditional(1)
 print conditional(0)
 print value
-)"), "2.0\n40.0\n40.0\n");
+)"), "2\n40\n40\n");
 }
 
 TEST(LocalSlotTests, LoopCounterShadowsParameterAndGlobalUpdatesStayDynamic) {
@@ -103,7 +103,7 @@ function collect(i):
 end
 print collect(10)
 print calls
-)"), "16.0\n4.0\n");
+)"), "16\n4\n");
 }
 
 TEST(LocalSlotTests, SlottedArraysAndConstantsKeepTheirSemantics) {
@@ -116,7 +116,7 @@ function compute(x):
   return items[0] + items[1]
 end
 print compute(5)
-)"), "9.0\n");
+)"), "9\n");
   EXPECT_THROW(runProgram(R"(
 function bad():
   const fixed = 3
@@ -149,5 +149,5 @@ print sample(2)
   identifier->name = "shared";
   std::ostringstream output;
   Interpreter{}.execute(program, output);
-  EXPECT_EQ(output.str(), "7.0\n");
+  EXPECT_EQ(output.str(), "7\n");
 }

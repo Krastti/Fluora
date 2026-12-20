@@ -72,7 +72,7 @@ protected:
 TEST_F(ProgramLoaderTests, LoadsOrdinaryAndEmptyProgramsWithoutContext) {
   EXPECT_EQ(ProgramLoader::load("").statements.size(), 0u);
   const auto program = ProgramLoader::load("remember x = 2\nprint x * 3");
-  EXPECT_EQ(execute(program), "6.0\n");
+  EXPECT_EQ(execute(program), "6\n");
   EXPECT_EQ(program.tokens[0].type, TokenType::Remember);
   EXPECT_EQ(program.tokens[program.tokens.size() - 1].type, TokenType::EndOfFile);
 }
@@ -85,7 +85,7 @@ TEST_F(ProgramLoaderTests, LoadsNestedLibrariesRelativeToTheirFiles) {
   const auto* first = dynamic_cast<const ast::Function*>(program.statements[0].get());
   ASSERT_NE(first, nullptr);
   EXPECT_EQ(first->name, "factor");
-  EXPECT_EQ(execute(program), "50.0\n");
+  EXPECT_EQ(execute(program), "50\n");
   EXPECT_EQ(program.tokens[0].type, TokenType::Using);
   EXPECT_EQ(program.tokens[1].lexeme, "\"lib/math.flu\"");
 }
@@ -95,14 +95,14 @@ TEST_F(ProgramLoaderTests, UsesSuppliedMainTextAndSourceDirectory) {
   write("math.flu", "function square(x): x * x end");
   const auto program = ProgramLoader::load("using \"math.flu\"\nprint square(5)",
                                           LoadContext{.sourcePath = directory / "main.flu"});
-  EXPECT_EQ(execute(program), "25.0\n");
+  EXPECT_EQ(execute(program), "25\n");
 }
 
 TEST_F(ProgramLoaderTests, AcceptsAbsoluteImportsWithoutContext) {
   write("math.flu", "function square(x): x * x end");
   const auto program = ProgramLoader::load("using \"" + (directory / "math.flu").string() +
                                           "\"\nprint square(4)");
-  EXPECT_EQ(execute(program), "16.0\n");
+  EXPECT_EQ(execute(program), "16\n");
 }
 
 TEST_F(ProgramLoaderTests, RequiresContextForRelativeImports) {
@@ -123,7 +123,7 @@ TEST_F(ProgramLoaderTests, PreservesDirectiveOrderAndSkipsSharedDependencies) {
     ASSERT_NE(function, nullptr);
     EXPECT_EQ(function->name, names[i]);
   }
-  EXPECT_EQ(execute(program), "3.0\n");
+  EXPECT_EQ(execute(program), "3\n");
 }
 
 TEST_F(ProgramLoaderTests, CanonicalizesAlternatePathsAndSymbolicLinks) {
@@ -134,7 +134,7 @@ TEST_F(ProgramLoaderTests, CanonicalizesAlternatePathsAndSymbolicLinks) {
   const auto program = load("using \"lib/my math.flu\"\nusing \"lib/../lib/./my math.flu\"\n"
                             "using \"alias.flu\"\nprint square(3)");
   EXPECT_EQ(program.statements.size(), 2u);
-  EXPECT_EQ(execute(program), "9.0\n");
+  EXPECT_EQ(execute(program), "9\n");
 }
 
 TEST_F(ProgramLoaderTests, ReportsCompleteCycleAndSelfImport) {
@@ -211,12 +211,12 @@ TEST_F(ProgramLoaderTests, ReloadsFilesAfterSuccessAndFailure) {
   write("a.flu", "function f(): 1 end");
   auto first = load("using \"a.flu\"\nprint f()");
   write("a.flu", "function f(): 2 end");
-  EXPECT_EQ(execute(first), "1.0\n");
-  EXPECT_EQ(execute(load("using \"a.flu\"\nprint f()")), "2.0\n");
+  EXPECT_EQ(execute(first), "1\n");
+  EXPECT_EQ(execute(load("using \"a.flu\"\nprint f()")), "2\n");
   write("a.flu", "function f(): return + end");
   EXPECT_THROW(load("using \"a.flu\""), std::runtime_error);
   write("a.flu", "function f(): 3 end");
-  EXPECT_EQ(execute(load("using \"a.flu\"\nprint f()")), "3.0\n");
+  EXPECT_EQ(execute(load("using \"a.flu\"\nprint f()")), "3\n");
 }
 
 TEST_F(ProgramLoaderTests, ReloadsChangedTransitiveImportWithSameSizeAndTimestamp) {
@@ -236,7 +236,7 @@ TEST_F(ProgramLoaderTests, ReloadsChangedTransitiveImportWithSameSizeAndTimestam
     const auto* declaration = dynamic_cast<const ast::Remember*>(program.statements[0].get());
     ASSERT_NE(declaration, nullptr);
     EXPECT_EQ(declaration->variable, "value");
-    const auto* literal = dynamic_cast<const ast::NumberLiteral*>(declaration->right.getRoot());
+    const auto* literal = dynamic_cast<const ast::IntegerLiteral*>(declaration->right.getRoot());
     ASSERT_NE(literal, nullptr);
     EXPECT_EQ(literal->lexeme, lexeme);
   };
@@ -282,7 +282,7 @@ TEST_F(ProgramLoaderTests, LoadsEmptyLibrariesAndLongDependencyChains) {
       "using \"" + std::to_string(i + 1) + ".flu\"";
     write(std::to_string(i) + ".flu", source);
   }
-  EXPECT_EQ(execute(load("using \"0.flu\"\nprint f()")), "7.0\n");
+  EXPECT_EQ(execute(load("using \"0.flu\"\nprint f()")), "7\n");
 }
 }
 

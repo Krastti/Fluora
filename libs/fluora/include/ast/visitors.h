@@ -1,5 +1,6 @@
 #ifndef DATASTRUCTURES_AST_VISITORS_H
 #define DATASTRUCTURES_AST_VISITORS_H
+#include "expressions.h"
 
 namespace ast {
 
@@ -11,6 +12,7 @@ struct FieldAccess;
 struct StructDeclaration;
 struct FieldAssignment;
 struct NumberLiteral;
+struct IntegerLiteral;
 struct Identifier;
 struct StringLiteral;
 struct Binary;
@@ -37,6 +39,7 @@ struct ExprVisitor {
   virtual void visit(const IndexAccess& node) = 0;
   virtual void visit(const FieldAccess& node) = 0;
   virtual void visit(const NumberLiteral& node) = 0;
+  virtual void visit(const IntegerLiteral& node) = 0;
   virtual void visit(const Identifier& node) = 0;
   virtual void visit(const StringLiteral& node) = 0;
   virtual void visit(const Call& node) = 0;

@@ -22,7 +22,7 @@ template<typename T> const T& require(const Value& value) {
   return *found;
 }
 uint32_t kindOf(const Value& value) {
-  if (std::holds_alternative<double>(value)) return 0;
+  if (std::holds_alternative<double>(value) || std::holds_alternative<int>(value)) return 0;
   if (std::holds_alternative<bool>(value)) return 1;
   if (std::holds_alternative<std::string>(value)) return 2;
   if (std::holds_alternative<ArrayValue>(value)) return 3;
@@ -93,7 +93,9 @@ FluoraNativeStatus FLUORA_NATIVE_CALL readNumber(FluoraSessionId sessionId, Fluo
     if (!result) throw NativeError(4, "пустой выход");
     auto& store = session.values;
     [[maybe_unused]] const auto valueOf = [&](FluoraValueId id) -> const Value& { return store.get(id, frame); };
-    *result = require<double>(valueOf(value));
+    const auto& number = valueOf(value);
+    if (const auto* integer = std::get_if<int>(&number)) *result = *integer;
+    else *result = require<double>(number);
   });
 }
 FluoraNativeStatus FLUORA_NATIVE_CALL readBool(FluoraSessionId sessionId, FluoraCallId callId, FluoraValueId value, uint32_t* result, FluoraNativeError* error) {

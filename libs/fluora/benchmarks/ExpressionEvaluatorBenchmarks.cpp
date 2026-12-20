@@ -6,20 +6,20 @@
 namespace fluora::bench {
 namespace {
 inline constexpr ScriptCase expressions[] = {
-  {"Number", "12.5", "12.5"}, {"Negative", "-2", "-2.0"},
-  {"String", "\"text\"", "text"}, {"Identifier", "x", "2.0"},
-  {"Plus", "x + 3", "5.0"}, {"Minus", "x - 3", "-1.0"},
-  {"Multiply", "x * 3", "6.0"}, {"Divide", "x / 4", "0.5"},
-  {"Remainder", "-17 % 5", "-2.0"},
+  {"Number", "12.5", "12.5"}, {"Negative", "-2", "-2"},
+  {"String", "\"text\"", "text"}, {"Identifier", "x", "2"},
+  {"Plus", "x + 3", "5"}, {"Minus", "x - 3", "-1"},
+  {"Multiply", "x * 3", "6"}, {"Divide", "x / 4", "0.5"},
+  {"Remainder", "-17 % 5", "-2"},
   {"Less", "x < 3", "true"}, {"LessEqual", "x <= 2", "true"},
   {"Greater", "x > 3", "false"}, {"GreaterEqual", "x >= 2", "true"},
   {"Equal", "x == 2", "true"}, {"NotEqual", "x != 2", "false"},
   {"Precedence", "(x + 3) * 4 - 20 / 2", "10.0"},
-  {"StringLeft", "\"x=\" + x", "x=2.0"}, {"StringRight", "x + \"!\"", "2.0!"},
+  {"StringLeft", "\"x=\" + x", "x=2"}, {"StringRight", "x + \"!\"", "2!"},
   {"BooleanString", "\"b=\" + (x < 3)", "b=true"},
-  {"ArrayIndex", "a[1]", "two"}, {"StructField", "p.x", "7.0"},
-  {"NestedField", "q.p.x", "7.0"}, {"Function", "f(x)", "3.0"},
-  {"StructConstruction", "P(3).x", "3.0"}, {"StructDefault", "Q().p.x", "7.0"}
+  {"ArrayIndex", "a[1]", "two"}, {"StructField", "p.x", "7"},
+  {"NestedField", "q.p.x", "7"}, {"Function", "f(x)", "3"},
+  {"StructConstruction", "P(3).x", "3"}, {"StructDefault", "Q().p.x", "7"}
 };
 class ExpressionEvaluatorBenchmarks : public testing::TestWithParam<ScriptCase> {};
 TEST_P(ExpressionEvaluatorBenchmarks, PreparedExpressionAndEnvironment) {
@@ -57,7 +57,7 @@ TEST(ExpressionHelpersBenchmarks, ConditionsAndNumericLookup) {
   bool result = false;
   double number = 0;
   measure([&] { result = runtime.expressions.evaluateCondition(tree, "when"); }, [&] { ASSERT_TRUE(result); }, "evaluateCondition");
-  measure([&] { number = runtime.expressions.lookupNumber("x"); }, [&] { ASSERT_DOUBLE_EQ(number, 2.0); }, "lookupNumber");
+  measure([&] { number = std::get<double>(runtime.expressions.lookupNumber("x")); }, [&] { ASSERT_DOUBLE_EQ(number, 2.0); }, "lookupNumber");
   const ast::ExpressionTree empty;
   measureError([&] { runtime.expressions.evaluateCondition(empty, "when"); }, "отсутствует условие", "rejectEmptyCondition");
 }
@@ -74,7 +74,7 @@ TEST(ExpressionHelpersBenchmarks, ResolveTargetAndArrayOutput) {
   }, "resolveUninitializedField");
   const auto array = expression("a");
   std::string text;
-  measure([&] { text = runtime.expressions.formatOutput(*array.getRoot()); }, [&] { ASSERT_EQ(text, "{1.0, \"x\"}"); }, "formatArrayOutput");
+  measure([&] { text = runtime.expressions.formatOutput(*array.getRoot()); }, [&] { ASSERT_EQ(text, "{1, \"x\"}"); }, "formatArrayOutput");
   const auto invalid = expression("1");
   measureError([&] { (void)runtime.expressions.resolveTarget(*invalid.getRoot()); }, "путь к полю", "rejectInvalidTarget");
 }
@@ -83,7 +83,7 @@ TEST(ExpressionHelpersBenchmarks, DiscardedExpression) {
   Runtime runtime;
   const auto tree = expression("1 + 2");
   measure([&] { runtime.expressions.evaluateDiscarded(*tree.getRoot()); }, [&] {
-    ASSERT_DOUBLE_EQ(std::get<double>(runtime.expressions.evaluate(*tree.getRoot())), 3.0);
+    ASSERT_EQ(std::get<int>(runtime.expressions.evaluate(*tree.getRoot())), 3);
   }, "evaluateDiscarded");
 }
 

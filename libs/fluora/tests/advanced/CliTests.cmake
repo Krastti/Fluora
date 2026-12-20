@@ -70,24 +70,24 @@ file(WRITE "${TEST_WORK_DIR}/factorial.flu"
 
 check_cli(no_arguments 2 "" "Использование: fluora <путь к файлу .flu>")
 check_cli(extra_arguments 2 "" "Использование:" "one.flu" "two.flu")
-check_cli(success 0 "36.0\ntrue\n18.0\n" "" "${TEST_WORK_DIR}/success with spaces.flu")
+check_cli(success 0 "36\ntrue\n18.0\n" "" "${TEST_WORK_DIR}/success with spaces.flu")
 check_cli(empty_file 0 "" "" "${TEST_WORK_DIR}/empty.flu")
 check_cli(missing_file 1 "" "Ошибка чтения файла:" "${TEST_WORK_DIR}/missing.flu")
 check_cli(directory 1 "" "Ошибка чтения файла:" "${TEST_WORK_DIR}")
 check_cli(lexical_error 1 "" "Ошибка лексического анализа в" "${TEST_WORK_DIR}/lexical.flu")
 check_cli(syntax_error 1 "" "Ошибка синтаксического анализа в" "${TEST_WORK_DIR}/syntax.flu")
-check_cli(runtime_error 1 "1.0\n" "Ошибка выполнения: неизвестная переменная: missing"
+check_cli(runtime_error 1 "1\n" "Ошибка выполнения: неизвестная переменная: missing"
   "${TEST_WORK_DIR}/runtime.flu")
-check_cli(control_flow 0 "0.0\nсередина\n2.0\n3.0\n" ""
+check_cli(control_flow 0 "0\nсередина\n2\n3\n" ""
   "${TEST_WORK_DIR}/control-flow.flu")
 check_cli(unclosed_block 1 "" "Ожидался end для блока when"
   "${TEST_WORK_DIR}/unclosed-block.flu")
 check_cli(when_condition_type 1 "" "Ошибка выполнения: условие when должно быть логическим"
   "${TEST_WORK_DIR}/when-condition.flu")
-check_cli(repeat_condition_type 1 "1.0\n" "Ошибка выполнения: условие while должно быть логическим"
+check_cli(repeat_condition_type 1 "1\n" "Ошибка выполнения: условие while должно быть логическим"
   "${TEST_WORK_DIR}/repeat-condition.flu")
-check_cli(functions 0 "20.0\n" "" "${TEST_WORK_DIR}/functions.flu")
-check_cli(factorial 0 "120.0\n" "" "${TEST_WORK_DIR}/factorial.flu")
+check_cli(functions 0 "20\n" "" "${TEST_WORK_DIR}/functions.flu")
+check_cli(factorial 0 "120\n" "" "${TEST_WORK_DIR}/factorial.flu")
 file(WRITE "${TEST_WORK_DIR}/updates.flu"
   "remember x = 1.5\nprint x++\nx += 2.25\nx -= 0.25\nprint --x")
 check_cli(updates 0 "1.5\n3.5\n" "" "${TEST_WORK_DIR}/updates.flu")
@@ -97,7 +97,7 @@ file(WRITE "${TEST_WORK_DIR}/using/main.flu"
   "using \"lib/math.flu\"\nprint square(5)")
 file(WRITE "${TEST_WORK_DIR}/using/lib/math.flu"
   "function square(x): x * x end")
-check_cli(using_source_directory 0 "25.0\n" "" "${TEST_WORK_DIR}/using/main.flu")
+check_cli(using_source_directory 0 "25\n" "" "${TEST_WORK_DIR}/using/main.flu")
 
 # Рабочий каталог отличается от каталога исходников во всех вызовах ниже.
 file(MAKE_DIRECTORY "${TEST_WORK_DIR}/other-cwd")
@@ -130,10 +130,10 @@ endfunction()
 file(WRITE "${TEST_WORK_DIR}/using/lib/constants.flu" "function factor(): 2 end")
 file(WRITE "${TEST_WORK_DIR}/using/lib/math.flu"
   "using \"constants.flu\"\nfunction square(x): x * x * factor() end")
-check_using_cli(nested_library 0 "50.0\n" "" "../using/main.flu")
+check_using_cli(nested_library 0 "50\n" "" "../using/main.flu")
 file(WRITE "${TEST_WORK_DIR}/using/repeated.flu"
   "using \"lib/math.flu\"\nusing \"lib/./math.flu\"\nprint square(5)")
-check_using_cli(repeated_library 0 "50.0\n" "" "../using/repeated.flu")
+check_using_cli(repeated_library 0 "50\n" "" "../using/repeated.flu")
 file(WRITE "${TEST_WORK_DIR}/using/duplicate.flu"
   "using \"lib/math.flu\"\nfunction square(x): x end\nprint square(5)")
 check_using_cli(duplicate_function 1 "" "повторное объявление функции: square" "../using/duplicate.flu")
@@ -151,13 +151,13 @@ file(WRITE "${TEST_WORK_DIR}/using/cycle.flu" "using \"lib/a.flu\"\nprint 123")
 check_using_cli(library_cycle 1 "" "Циклическая зависимость" "../using/cycle.flu")
 file(WRITE "${TEST_WORK_DIR}/using/lib/bad.flu" "function f(): missing end")
 file(WRITE "${TEST_WORK_DIR}/using/runtime.flu" "using \"lib/bad.flu\"\nprint 1\nprint f()")
-check_using_cli(library_runtime_error 1 "1.0\n" "неизвестная переменная: missing" "../using/runtime.flu")
+check_using_cli(library_runtime_error 1 "1\n" "неизвестная переменная: missing" "../using/runtime.flu")
 
 file(WRITE "${TEST_WORK_DIR}/negative.flu"
   "function identity(n): n end\nremember x = -0.5\nprint -5\nprint 0 - (x * 2)\nprint identity(-3)\nprint -0")
-check_cli(negative_numbers 0 "-5.0\n1.0\n-3.0\n-0.0\n" "" "${TEST_WORK_DIR}/negative.flu")
+check_cli(negative_numbers 0 "-5\n1.0\n-3\n0\n" "" "${TEST_WORK_DIR}/negative.flu")
 file(WRITE "${TEST_WORK_DIR}/using/negative.flu" "using \"lib/math.flu\"\nprint square(-5)")
-check_using_cli(negative_library_argument 0 "50.0\n" "" "../using/negative.flu")
+check_using_cli(negative_library_argument 0 "50\n" "" "../using/negative.flu")
 
 file(WRITE "${TEST_WORK_DIR}/invalid-minus.flu" "print -(2 + 3)")
 check_cli(minus_requires_number 1 "" "Ожидалось число после минуса" "${TEST_WORK_DIR}/invalid-minus.flu")

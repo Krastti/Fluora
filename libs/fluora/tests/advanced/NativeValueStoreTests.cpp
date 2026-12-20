@@ -34,7 +34,7 @@ TEST(NativeValueStoreTests, NamedStructUsesDefaultsAndRejectsUnknownDuplicateFie
   auto value = StructFactory::named(h.context,"Pair",names,values);
   auto id = h.session.values.add(value,*h.frame);
   std::get<StructValue>(value).get().fields.replace("x",9.0);
-  EXPECT_EQ(std::get<double>(std::get<StructValue>(h.session.values.get(id,*h.frame)).get().fields.at("x")),3.0);
+  EXPECT_EQ(std::get<int>(std::get<StructValue>(h.session.values.get(id,*h.frame)).get().fields.at("x")),3);
   names.push_back("missing"); values.push_back(1.0);
   EXPECT_THROW(StructFactory::named(h.context,"Pair",names,values),std::invalid_argument);
   names[0] = "x"; names.push_back("x"); values.push_back(2.0);
@@ -107,4 +107,17 @@ TEST(NativeValueStoreTests, RejectsNestedArraysBeforePassingToPlugin) {
     EXPECT_EQ(error.originalStatus, FLUORA_NATIVE_ARGUMENT);
     EXPECT_NE(std::string(error.what()).find("плоские массивы"), std::string::npos);
   }
+}
+
+TEST(NativeValueStoreTests, ExposesIntegerAsNativeNumberWithoutChangingStoredType) {
+  Harness h;
+  const auto id = h.session.values.add(-42, *h.frame);
+  FluoraNativeError error{};
+  uint32_t kind = FLUORA_NATIVE_BOOL;
+  double number = 0;
+  ASSERT_EQ(h.host->valueKind(h.session.id, h.frame->id, id, &kind, &error), 0);
+  EXPECT_EQ(kind, FLUORA_NATIVE_NUMBER);
+  ASSERT_EQ(h.host->readNumber(h.session.id, h.frame->id, id, &number, &error), 0);
+  EXPECT_EQ(number, -42.0);
+  EXPECT_EQ(std::get<int>(h.session.values.get(id, *h.frame)), -42);
 }

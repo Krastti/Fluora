@@ -27,7 +27,7 @@ TEST(InterpreterTests, RejectsFractionalRemainderOperands) {
 }
 
 TEST(InterpreterTests, AllowsMultilineFunctionWithOnlyAReturnLine) {
-  EXPECT_EQ(runProgram("function f():\nreturn 2\nend\nprint f()"), "2.0\n");
+  EXPECT_EQ(runProgram("function f():\nreturn 2\nend\nprint f()"), "2\n");
 }
 
 TEST(InterpreterTests, EvaluatesDecimalLiteralsInExpressions) {
@@ -36,12 +36,12 @@ TEST(InterpreterTests, EvaluatesDecimalLiteralsInExpressions) {
 }
 
 TEST(InterpreterTests, WhileAcceptsBodyOnSameOrNextLineAfterDo) {
-  EXPECT_EQ(runProgram("var i = 3\nwhile i > 0 do i--\nend\nprint i"), "0.0\n");
-  EXPECT_EQ(runProgram("var i = 3\nwhile i > 0 do\nprint i\ni--\nend"), "3.0\n2.0\n1.0\n");
+  EXPECT_EQ(runProgram("var i = 3\nwhile i > 0 do i--\nend\nprint i"), "0\n");
+  EXPECT_EQ(runProgram("var i = 3\nwhile i > 0 do\nprint i\ni--\nend"), "3\n2\n1\n");
 }
 
 TEST(InterpreterTests, RepeatWhileSkipsTheBodyWhenInitiallyFalse) {
-  EXPECT_EQ(runProgram("while 1 > 2 do\nprint missing\nend\nprint 3"), "3.0\n");
+  EXPECT_EQ(runProgram("while 1 > 2 do\nprint missing\nend\nprint 3"), "3\n");
 }
 
 TEST(InterpreterTests, PrintsStringsWithoutQuotesAndPreservesContents) {
@@ -71,15 +71,15 @@ TEST(InterpreterTests, RejectsDivisionByNegativeZeroLiteral) {
 }
 
 TEST(BasicInterpreter, Adds) {
-  EXPECT_EQ(runProgram("print 2 + 3"), "5.0\n");
+  EXPECT_EQ(runProgram("print 2 + 3"), "5\n");
 }
 
 TEST(BasicInterpreter, Subtracts) {
-  EXPECT_EQ(runProgram("print 3 - 2"), "1.0\n");
+  EXPECT_EQ(runProgram("print 3 - 2"), "1\n");
 }
 
 TEST(BasicInterpreter, Multiplies) {
-  EXPECT_EQ(runProgram("print 2 * 3"), "6.0\n");
+  EXPECT_EQ(runProgram("print 2 * 3"), "6\n");
 }
 
 TEST(BasicInterpreter, Divides) {
@@ -87,7 +87,7 @@ TEST(BasicInterpreter, Divides) {
 }
 
 TEST(BasicInterpreter, Remainder) {
-  EXPECT_EQ(runProgram("print 5 % 2"), "1.0\n");
+  EXPECT_EQ(runProgram("print 5 % 2"), "1\n");
 }
 
 TEST(BasicInterpreter, Compares) {
@@ -95,31 +95,31 @@ TEST(BasicInterpreter, Compares) {
 }
 
 TEST(BasicInterpreter, Assigns) {
-  EXPECT_EQ(runProgram("remember x = 2\nprint x"), "2.0\n");
+  EXPECT_EQ(runProgram("remember x = 2\nprint x"), "2\n");
 }
 
 TEST(BasicInterpreter, SelectsWhen) {
-  EXPECT_EQ(runProgram("when 2 < 3\nprint 1\nend"), "1.0\n");
+  EXPECT_EQ(runProgram("when 2 < 3\nprint 1\nend"), "1\n");
 }
 
 TEST(BasicInterpreter, SelectsOtherwise) {
-  EXPECT_EQ(runProgram("when 2 > 3\nprint 1\notherwise\nprint 2\nend"), "2.0\n");
+  EXPECT_EQ(runProgram("when 2 > 3\nprint 1\notherwise\nprint 2\nend"), "2\n");
 }
 
 TEST(BasicInterpreter, Repeats) {
-  EXPECT_EQ(runProgram("remember x = 0\nwhile x < 1 do\nremember x = x + 1\nend\nprint x"), "1.0\n");
+  EXPECT_EQ(runProgram("remember x = 0\nwhile x < 1 do\nremember x = x + 1\nend\nprint x"), "1\n");
 }
 
 TEST(BasicInterpreter, RunsFor) {
-  EXPECT_EQ(runProgram("for i in range(1)\nprint i\nend"), "0.0\n");
+  EXPECT_EQ(runProgram("for i in range(1)\nprint i\nend"), "0\n");
 }
 
 TEST(BasicInterpreter, CallsFunction) {
-  EXPECT_EQ(runProgram("function f(x): x end\nprint f(2)"), "2.0\n");
+  EXPECT_EQ(runProgram("function f(x): x end\nprint f(2)"), "2\n");
 }
 
 TEST(BasicInterpreter, Updates) {
-  EXPECT_EQ(runProgram("remember x = 2\nx++\nprint x"), "3.0\n");
+  EXPECT_EQ(runProgram("remember x = 2\nx++\nprint x"), "3\n");
 }
 
 TEST(BasicInterpreter, Concatenates) {
@@ -127,7 +127,7 @@ TEST(BasicInterpreter, Concatenates) {
 }
 
 TEST(BasicInterpreter, ReadsStructField) {
-  EXPECT_EQ(runProgram("struct P\nx\nend\nremember p = P(2)\nprint p.x"), "2.0\n");
+  EXPECT_EQ(runProgram("struct P\nx\nend\nremember p = P(2)\nprint p.x"), "2\n");
 }
 
 TEST(BasicInterpreter, ReadsFromSuppliedStream) {
@@ -138,24 +138,24 @@ TEST(BasicInterpreter, ReadsFromSuppliedStream) {
 }
 
 TEST(BasicInterpreter, AssignsStructField) {
-  EXPECT_EQ(runProgram("struct P\nx\nend\nremember p = P(1)\nremember p.x = 2\nprint p.x"), "2.0\n");
+  EXPECT_EQ(runProgram("struct P\nx\nend\nremember p = P(1)\nremember p.x = 2\nprint p.x"), "2\n");
 }
 
 TEST(BasicInterpreter, BreakStopsLoop) {
-  EXPECT_EQ(runProgram("for i in range(2)\nprint i\nbreak\nend"), "0.0\n");
+  EXPECT_EQ(runProgram("for i in range(2)\nprint i\nbreak\nend"), "0\n");
 }
 
 TEST(BasicInterpreter, ContinueSkipsRemainingBody) {
-  EXPECT_EQ(runProgram("for i in range(2)\nprint i\ncontinue\nprint 9\nend"), "0.0\n1.0\n");
+  EXPECT_EQ(runProgram("for i in range(2)\nprint i\ncontinue\nprint 9\nend"), "0\n1\n");
 }
 
 TEST(InterpreterTests, EvaluatesConstantsAndFunctionScopes) {
   EXPECT_EQ(runProgram("const x = 4\nconst text = \"ok\"\nconst flag = 1 < 2\n"
                        "function f():\nconst y = x + 1\nreturn y\nend\n"
                        "print f()\nprint f()\nprint text\nprint flag"),
-            "5.0\n5.0\nok\ntrue\n");
+            "5\n5\nok\ntrue\n");
   EXPECT_EQ(runProgram("const x = 4\nfunction f(x):\nremember x = 8\nreturn x\nend\n"
-                       "print f(1)\nprint x"), "8.0\n4.0\n");
+                       "print f(1)\nprint x"), "8\n4\n");
 }
 
 TEST(InterpreterTests, RejectsConstantMutationAndRedeclaration) {
@@ -172,21 +172,21 @@ TEST(InterpreterTests, ResetsConstantMarksBetweenExecutions) {
   std::ostringstream output;
   interpreter.execute(parseProgram("const x = 1"), output);
   EXPECT_NO_THROW(interpreter.execute(parseProgram("remember x = 2\nprint x"), output));
-  EXPECT_EQ(output.str(), "2.0\n");
+  EXPECT_EQ(output.str(), "2\n");
 }
 
 TEST(InterpreterTests, ProtectsConstantStructFieldsAndAllowsCopies) {
   EXPECT_THROW(runProgram("struct P\nx\nend\nconst p = P(1)\nremember p.x = 2"),
                std::invalid_argument);
   EXPECT_EQ(runProgram("struct P\nx\nend\nconst p = P(1)\nremember q = p\nremember q.x = 2\nprint p.x\nprint q.x"),
-            "1.0\n2.0\n");
+            "1\n2\n");
 }
 
 TEST(InterpreterTests, AssignsDeclaredVariablesFieldsAndArrayElements) {
   EXPECT_EQ(runProgram("struct Point\nx\nend\nvar p = Point(0)\np.x = 2\n"
                        "var data[3]\ndata[1] = p.x\nvar count = 1\ncount = count + data[1]\n"
                        "count += 2\ncount -= 1\ncount++\n--count\nprint count"),
-            "4.0\n");
+            "4\n");
 }
 
 TEST(InterpreterTests, RejectsInvalidVariableDeclarationsAndAssignments) {
@@ -204,5 +204,5 @@ TEST(InterpreterTests, AssignsLocalsAndExplicitlyBoundGlobals) {
                        "function f(n):\nvar x = n\nx = x + 1\nreturn x\nend\n"
                        "function g():\nglobal y\ny = y + 1\nreturn y\nend\n"
                        "print f(3)\nprint f(4)\nprint x\nprint g()\nprint y"),
-            "4.0\n5.0\n1.0\n3.0\n3.0\n");
+            "4\n5\n1\n3\n3\n");
 }

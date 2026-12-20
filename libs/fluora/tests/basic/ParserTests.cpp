@@ -27,7 +27,7 @@ TEST(ParserTests, ParsesRememberAndPrintInOrder) {
   const auto* remember = dynamic_cast<const ast::Remember*>(program[0].get());
   ASSERT_NE(remember, nullptr);
   EXPECT_EQ(remember->variable, "x");
-  const auto* number = dynamic_cast<const ast::NumberLiteral*>(remember->right.getRoot());
+  const auto* number = dynamic_cast<const ast::IntegerLiteral*>(remember->right.getRoot());
   ASSERT_NE(number, nullptr);
   EXPECT_EQ(number->lexeme, "42");
   const auto* print = dynamic_cast<const ast::Print*>(program[1].get());

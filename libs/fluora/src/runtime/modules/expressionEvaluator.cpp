@@ -14,6 +14,7 @@
 #include <filesystem>
 #include <fstream>
 #include <istream>
+#include <limits>
 #include <locale>
 #include <sstream>
 #include <stdexcept>
@@ -89,10 +90,20 @@ std::string formatArray(const ArrayValue& array) {
   return result + "}";
 }
 
-double numericAccumulatorOperand(const Value& operand) {
-  const auto* number = std::get_if<double>(&operand);
-  if (!number) throw EvaluationError("Ошибка выполнения: составное присваивание ожидает число");
-  return *number;
+bool isNumeric(const Value& value) {
+  return std::holds_alternative<int>(value) || std::holds_alternative<double>(value);
+}
+
+Value numericAccumulatorOperand(const Value& operand) {
+  if (!isNumeric(operand)) throw EvaluationError("Ошибка выполнения: составное присваивание ожидает число");
+  return operand;
+}
+
+// Произведение двух int должно помещаться в промежуточный тип до проверки результата
+int checkedInteger(std::int64_t result) {
+  static_assert(2 * std::numeric_limits<int>::digits < std::numeric_limits<std::int64_t>::digits);
+  if (!std::in_range<int>(result)) throw EvaluationError("Ошибка выполнения: переполнение int");
+  return static_cast<int>(result);
 }
 
 template<typename Object>
@@ -153,7 +164,7 @@ Optional<Value> ExpressionEvaluator::evaluateExpression(const ast::Expr& express
   return std::move(lastValue);
 }
 
-double ExpressionEvaluator::evaluateNumericAccumulatorOperand(const ast::Expr& expression) {
+Value ExpressionEvaluator::evaluateNumericAccumulatorOperand(const ast::Expr& expression) {
   const auto& kind = typeid(expression);
   if (kind == typeid(ast::Identifier)) {
     return numericAccumulatorOperand(lookupIdentifier(static_cast<const ast::Identifier&>(expression)));
@@ -185,18 +196,22 @@ double ExpressionEvaluator::evaluateNumericAccumulatorOperand(const ast::Expr& e
       if (left.identifier && right.identifier) {
         const auto read = [this](const SimpleRead& operand) {
           const auto& value = lookupIdentifier(*operand.identifier);
-          return operand.array
-              ? std::get_if<double>(&arrayElementAt(context.environment.lookup(operand.array->variable,
-                  operand.array->localSlot), {arrayPosition(value), {}}))
-              : std::get_if<double>(&value);
+          const auto number = [](const auto& source) -> Optional<Value> {
+            if (const auto* integer = std::get_if<int>(&source)) return Optional<Value>{Value{*integer}};
+            if (const auto* real = std::get_if<double>(&source)) return Optional<Value>{Value{*real}};
+            return {};
+          };
+          if (!operand.array) return number(value);
+          return number(arrayElementAt(context.environment.lookup(operand.array->variable,
+              operand.array->localSlot), {arrayPosition(value), {}}));
         };
-        // Не проверяем тип слева до чтения справа: правый операнд может сообщить свою ошибку.
-        const auto* leftNumber = read(left);
-        const auto* rightNumber = read(right);
-        if (!leftNumber || !rightNumber) {
+        // Сначала читаем оба операнда, чтобы сохранить порядок ошибок
+        const auto leftNumber = read(left);
+        const auto rightNumber = read(right);
+        if (!leftNumber.has_value() || !rightNumber.has_value()) {
           throw EvaluationError("Ошибка выполнения: оператор ожидает два числа");
         }
-        return *leftNumber * *rightNumber;
+        return applyNumericOperation(TokenType::Star, leftNumber.value(), rightNumber.value());
       }
     }
   }
@@ -208,10 +223,10 @@ void ExpressionEvaluator::evaluateDiscarded(const ast::Expr& expression) {
   evaluateExpression(expression, false);
 }
 
-double ExpressionEvaluator::lookupNumber(const std::string& name, std::size_t slot) const {
-  const auto* number = std::get_if<double>(&context.environment.lookup(name, slot));
-  if (!number) throw EvaluationError("Ошибка выполнения: переменная должна быть числом: " + name);
-  return *number;
+Value ExpressionEvaluator::lookupNumber(const std::string& name, std::size_t slot) const {
+  const auto& number = context.environment.lookup(name, slot);
+  if (!isNumeric(number)) throw EvaluationError("Ошибка выполнения: переменная должна быть числом: " + name);
+  return number;
 }
 
 bool ExpressionEvaluator::evaluateCondition(const ast::ExpressionTree& condition, const char* instruction) {
@@ -271,7 +286,29 @@ std::string ExpressionEvaluator::formatValue(const Value& value) {
   throw EvaluationError("Ошибка выполнения: вывод структуры не поддерживается");
 }
 
-Value ExpressionEvaluator::applyNumericOperation(const TokenType operation, const double left, const double right) {
+Value ExpressionEvaluator::applyNumericOperation(const TokenType operation, const Value& lhs, const Value& rhs) {
+  if (!isNumeric(lhs) || !isNumeric(rhs)) {
+    throw EvaluationError("Ошибка выполнения: оператор ожидает два числа");
+  }
+  const auto* leftInteger = std::get_if<int>(&lhs);
+  const auto* rightInteger = std::get_if<int>(&rhs);
+  if (leftInteger && rightInteger) {
+    const std::int64_t a = *leftInteger;
+    const std::int64_t b = *rightInteger;
+    switch (operation) {
+      case TokenType::Plus: return checkedInteger(a + b);
+      case TokenType::Minus: return checkedInteger(a - b);
+      case TokenType::Star: return checkedInteger(a * b);
+      case TokenType::Percent:
+        if (b == 0) throw EvaluationError("Ошибка выполнения: деление на ноль");
+        return static_cast<int>(a % b);
+      default: break;
+    }
+  }
+
+  // Деление всегда вещественное, сравнения и смешанные операции используют общий тип
+  const double left = leftInteger ? *leftInteger : std::get<double>(lhs);
+  const double right = rightInteger ? *rightInteger : std::get<double>(rhs);
   switch (operation) {
     case TokenType::Plus: return left + right;
     case TokenType::Minus: return left - right;
@@ -321,6 +358,14 @@ void ExpressionEvaluator::visit(const ast::FieldAccess& node) {
   // Проходим цепочку по ссылкам и копируем только итоговое поле
   Value owner;
   lastValue = lookupField(evaluateObject(*node.object(), owner), node.field);
+}
+
+void ExpressionEvaluator::visit(const ast::IntegerLiteral& node) {
+  const auto& integer = node.integer();
+  if (!integer.has_value()) {
+    throw EvaluationError("Ошибка выполнения: некорректное число: " + node.lexeme);
+  }
+  lastValue = Value{integer.value()};
 }
 
 void ExpressionEvaluator::visit(const ast::NumberLiteral& node) {
@@ -531,18 +576,13 @@ void ExpressionEvaluator::visit(const ast::Binary& node) {
     return;
   }
 
-  const auto* left = std::get_if<double>(&leftValue);
-  const auto* right = std::get_if<double>(&rightValue);
-  if (!left || !right) {
-    throw EvaluationError("Ошибка выполнения: оператор ожидает два числа");
-  }
-  lastValue = applyNumericOperation(node.operation, *left, *right);
+  lastValue = applyNumericOperation(node.operation, leftValue, rightValue);
 }
 
 void ExpressionEvaluator::visit(const ast::Update& node) {
-  const double previous = lookupNumber(node.variable, node.localSlot);
-  const double change = node.operation == TokenType::Increment ? 1.0 : -1.0;
-  const double updated = previous + change;
+  const Value previous = lookupNumber(node.variable, node.localSlot);
+  const auto operation = node.operation == TokenType::Increment ? TokenType::Plus : TokenType::Minus;
+  const Value updated = applyNumericOperation(operation, previous, 1);
   context.environment.assign(node.variable, updated, node.localSlot);
   lastValue = Value{node.postfix ? previous : updated};
 }
