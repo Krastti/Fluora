@@ -2,15 +2,12 @@
 
 template<typename Vertex, typename Weight>
 void Graph<Vertex, Weight>::addVertex(const Vertex& vertex) {
-  if (!storage.containsKey(vertex)) storage.insert(vertex, NodeVicinity(vertex));
+  if (!storage.containsKey(vertex)) storage.insert(vertex, NodeVicinity{});
 }
 
 template<typename Vertex, typename Weight>
 bool Graph<Vertex, Weight>::upsertEdge(const Vertex& from, const Vertex& to, const Weight& weight) {
-  auto& vicinity = storage.at(from);
-  const size_t previousSize = vicinity.size();
-  vicinity.insert(to, weight);
-  return vicinity.size() != previousSize;
+  return storage.at(from).insertOrAssign(to, weight);
 }
 
 template<typename Vertex, typename Weight>

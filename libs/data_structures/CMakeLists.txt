@@ -34,6 +34,7 @@ add_library(Graph INTERFACE
     "${CMAKE_CURRENT_SOURCE_DIR}/include/ds/graph/Graph.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/ds/graph/IGraph.h"
     "${CMAKE_CURRENT_SOURCE_DIR}/include/ds/graph/Graph.tpp"
+    "${CMAKE_CURRENT_SOURCE_DIR}/include/ds/graph/NodeVicinity.tpp"
 )
 
 target_include_directories(BinaryTree INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
@@ -47,6 +48,10 @@ foreach(module IN ITEMS Array Sequence Stack Optional Graph)
 endforeach()
 
 if(BUILD_TESTING)
+  add_executable(GraphTests "${CMAKE_CURRENT_SOURCE_DIR}/tests/graph/GraphTests.cpp")
+  target_link_libraries(GraphTests PRIVATE Graph GTest::gtest_main)
+  gtest_discover_tests(GraphTests PROPERTIES LABELS Graph)
+
   add_executable(ArrayTests "${CMAKE_CURRENT_SOURCE_DIR}/tests/array/ArrayTests.cpp")
 
   target_link_libraries(ArrayTests PRIVATE TestSupport Array GTest::gtest_main)

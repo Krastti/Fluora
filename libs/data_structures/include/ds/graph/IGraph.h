@@ -2,9 +2,7 @@
 #define DATASTRUCTURES_IGRAPH_H
 
 #include "ds/array/Array.h"
-#include "ds/trees/RedBlackTree.h"
 #include <cstddef>
-#include <stdexcept>
 
 template<typename Vertex, typename Weight>
 class IGraph {
@@ -16,60 +14,41 @@ public:
   };
 
   class NodeVicinity {
-  private:
-    Vertex center;
-    Map<Vertex, Weight> adjacency;
-
   public:
-    explicit NodeVicinity(const Vertex& center) : center(center) {}
+    struct Neighbor {
+      Vertex to;
+      Weight weight;
+    };
 
-    [[nodiscard]] auto begin() const noexcept {
-      return adjacency.begin();
-    }
+    class ConstIterator {
+    public:
+      explicit ConstIterator(const Neighbor* current) noexcept;
 
-    [[nodiscard]] auto end() const noexcept {
-      return adjacency.end();
-    }
+      [[nodiscard]] const Neighbor& operator*() const noexcept;
+      ConstIterator& operator++() noexcept;
+      bool operator==(const ConstIterator&) const noexcept = default;
 
-    // Интерфейс множества
-    [[nodiscard]] bool contains(const Vertex& vertex) const {
-      return adjacency.containsKey(vertex);
-    }
+    private:
+      const Neighbor* current;
+    };
 
-    [[nodiscard]] size_t size() const {
-      return adjacency.size();
-    }
+    [[nodiscard]] ConstIterator begin() const noexcept;
+    [[nodiscard]] ConstIterator end() const noexcept;
 
-    [[nodiscard]] bool empty() const {
-      return size() == 0;
-    }
+    [[nodiscard]] std::size_t size() const noexcept;
 
-    // Интерфейс словаря
-    [[nodiscard]] const Weight& operator[](const Vertex& vertex) const {
-      return adjacency.at(vertex);
-    }
+    [[nodiscard]] bool empty() const noexcept;
 
-    void insert(const Vertex& vertex, const Weight& weight) {
-      if (auto* current = adjacency.find(vertex)) {
-        *current = weight;
-      } else {
-        adjacency.insert(vertex, weight);
-      }
-    }
+    [[nodiscard]] bool contains(const Vertex& to) const;
 
-    void insert(const Edge& edge) {
-      if (edge.from != center) {
-        throw std::invalid_argument("Дуга должна исходить из центра окрестности");
-      }
-      insert(edge.to, edge.weight);
-    }
+    // Возвращает указатель на вес или nullptr. Указатель заимствует память массива
+    [[nodiscard]] const Weight* findWeight(const Vertex& to) const;
 
-    void remove(const Vertex& vertex) {
-      if (empty()) {
-        throw std::out_of_range("Вершина отсутствует в окрестности");
-      }
-      adjacency.remove(vertex);
-    }
+    // Возвращает true для новой дуги, false при обновлении веса
+    bool insertOrAssign(const Vertex& to, const Weight& weight);
+
+  private:
+    Array<Neighbor> entries;
   };
 
   virtual void addVertex(const Vertex& vertex) = 0;
@@ -86,5 +65,7 @@ public:
 
   virtual ~IGraph() = default;
 };
+
+#include "NodeVicinity.tpp"
 
 #endif // DATASTRUCTURES_IGRAPH_H
